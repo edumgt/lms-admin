@@ -1,0 +1,411 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="ultarischool.hpenv">
+	<resultMap id="BaseResultMap"
+		type="com.ultarischool.hpenv.hpenv">
+
+		<id column="sn" jdbcType="INTEGER" property="sn" />
+		<result column="cmstype" jdbcType="VARCHAR" property="cmstype" />
+		<result column="ord" jdbcType="INTEGER" property="ord" />
+		<result column="title" jdbcType="VARCHAR" property="title" />
+		<result column="cmstag" jdbcType="VARCHAR" property="cmstag" />
+
+		<result column="cspk" jdbcType="VARCHAR" property="cspk" />
+
+	</resultMap>
+	<sql id="Example_Where_Clause">
+
+		<where>
+			<foreach collection="oredCriteria" item="criteria"
+				separator="or">
+				<if test="criteria.valid">
+					<trim prefix="(" prefixOverrides="and" suffix=")">
+						<foreach collection="criteria.criteria" item="criterion">
+							<choose>
+								<when test="criterion.noValue">
+									and ${criterion.condition}
+								</when>
+								<when test="criterion.singleValue">
+									and ${criterion.condition} #{criterion.value}
+								</when>
+								<when test="criterion.betweenValue">
+									and ${criterion.condition} #{criterion.value}
+									and
+									#{criterion.secondValue}
+								</when>
+								<when test="criterion.listValue">
+									and ${criterion.condition}
+									<foreach close=")" collection="criterion.value"
+										item="listItem" open="(" separator=",">
+										#{listItem}
+									</foreach>
+								</when>
+							</choose>
+						</foreach>
+					</trim>
+				</if>
+			</foreach>
+		</where>
+	</sql>
+	<sql id="Update_By_Example_Where_Clause">
+
+		<where>
+			<foreach collection="example.oredCriteria" item="criteria"
+				separator="or">
+				<if test="criteria.valid">
+					<trim prefix="(" prefixOverrides="and" suffix=")">
+						<foreach collection="criteria.criteria" item="criterion">
+							<choose>
+								<when test="criterion.noValue">
+									and ${criterion.condition}
+								</when>
+								<when test="criterion.singleValue">
+									and ${criterion.condition} #{criterion.value}
+								</when>
+								<when test="criterion.betweenValue">
+									and ${criterion.condition} #{criterion.value}
+									and
+									#{criterion.secondValue}
+								</when>
+								<when test="criterion.listValue">
+									and ${criterion.condition}
+									<foreach close=")" collection="criterion.value"
+										item="listItem" open="(" separator=",">
+										#{listItem}
+									</foreach>
+								</when>
+							</choose>
+						</foreach>
+					</trim>
+				</if>
+			</foreach>
+		</where>
+	</sql>
+	<sql id="Base_Column_List">
+
+		sn,cmstype,ord,title,cmstag
+	</sql>
+	<select id="selectByExampleHe"
+		parameterType="com.ultarischool.hpenv.hpenvExample"
+		resultType="com.ultarischool.hpenv.hpenv">
+
+		select
+		sn,cmstype,ord,title,cmstag,cspk
+		,(select codename
+		from
+		usercode where
+		usercode.code = cmsbig.cmstype) cmstypename
+
+		,ifnull(cmcnt.cnt,0) cscnt
+
+		,(select elsname from etcgo where sn =
+		etcgoid) elsname
+
+		from cmsbig
+
+		LEFT OUTER
+		join
+		(SELECT cmsbigid,COUNT(*) cnt
+		FROM cmsmid GROUP BY
+		cmsbigid) cmcnt
+		ON cmcnt.cmsbigid = cmsbig.sn
+
+
+		order
+		by ord
+	</select>
+
+	<select id="selectByPrimaryKeyHe"
+		parameterType="java.lang.Integer"
+		resultType="com.ultarischool.hpenv.hpenv">
+
+		select
+		sn,cmstype,ord,title,cmstag,cspk
+
+		,(select elsname from
+		etcgo where sn = etcgoid) elsname
+
+		,(select etcgoid from etcgo where sn
+		= etcgoid) etcgoid
+
+		,(select codename from
+		usercode where usercode.code =
+		cmsbig.cmstype)
+		cmstypename
+
+		from cmsbig
+		where sn = #{sn,jdbcType=INTEGER}
+	</select>
+	
+	<select id="selectCvoUniq"
+		parameterType="com.ultarischool.hpenv.hpenv"
+		resultType="com.ultarischool.hpenv.hpenv">
+
+		SELECT distinct title,ord FROM cmsbig WHERE title LIKE #{title} AND ORD = #{ord}
+	</select>
+
+
+	<select id="selETCHP" resultType="com.ultarischool.hpenv.hpenv">
+		SELECT sn,elsname FROM etcgo
+		order by elsname
+	</select>
+
+
+	<select id="selListCmsBig"
+		resultType="com.ultarischool.hpenv.hpenv">
+
+		select
+		sn,cmstype,ord,title,cmstag,cspk
+		from cmsbig
+		order by
+		ord
+
+	</select>
+
+
+
+	<select id="selectByExampleLine"
+		parameterType="java.lang.Integer"
+		resultType="com.ultarischool.hpenv.hpenv">
+
+		SELECT cm.cmsbigid,cm.courseid,cm.ord,cb.title
+		cbtitle,cs.sn,cs.title,cb.cspk
+
+		,(select elsname from etcgo where
+		etcgo.sn =
+		cb.etcgoid) elsname
+
+		FROM cmsmid cm
+		JOIN cmsbig cb ON cb.sn =
+		cm.cmsbigid
+		JOIN course cs ON cs.sn
+		= cm.courseid
+
+		WHERE cb.sn =
+		#{sn,jdbcType=INTEGER}
+		order by cm.ord
+
+	</select>
+	
+	<select id="selectByExampleLinePkg"
+		parameterType="java.lang.Integer"
+		resultType="com.ultarischool.hpenv.hpenv">
+
+		SELECT cm.cmsbigid,cm.courseid,cm.ord,cb.title
+		cbtitle,cs.sn,cs.pkgtitle title,cb.cspk
+
+		,(select elsname from etcgo where
+		etcgo.sn =
+		cb.etcgoid) elsname
+
+		FROM cmsmid cm
+		JOIN cmsbig cb ON cb.sn =
+		cm.cmsbigid
+		JOIN package cs ON cs.sn
+		= cm.courseid
+
+		WHERE cb.sn =
+		#{sn,jdbcType=INTEGER}
+		order by cm.ord
+
+	</select>
+
+	<select id="countByExampleLine"
+		parameterType="java.lang.Integer" resultType="java.lang.Integer">
+
+		select count(*) from
+		(
+		SELECT
+		cm.cmsbigid,cm.courseid,cm.ord,cb.title cbtitle,cs.sn,cs.title
+		FROM
+		cmsmid cm
+		JOIN cmsbig cb ON cb.sn = cm.cmsbigid
+		JOIN course cs ON
+		cs.sn = cm.courseid
+		WHERE cb.sn = #{sn,jdbcType=INTEGER}
+		) z
+
+	</select>
+	
+	<select id="countByExampleLinePkg"
+		parameterType="java.lang.Integer" resultType="java.lang.Integer">
+
+		select count(*) from
+		(
+		SELECT
+		cm.cmsbigid,cm.courseid,cm.ord,cb.title cbtitle,cs.sn
+		FROM
+		cmsmid cm
+		JOIN cmsbig cb ON cb.sn = cm.cmsbigid
+		JOIN package cs ON
+		cs.sn = cm.courseid
+		WHERE cb.sn = #{sn,jdbcType=INTEGER}
+		) z
+
+	</select>
+
+	<select id="selCmbTitle" parameterType="java.lang.Integer"
+		resultType="com.ultarischool.hpenv.hpenv">
+		SELECT title,cspk FROM cmsbig WHERE sn =
+		#{sn,jdbcType=INTEGER}
+	</select>
+
+
+
+
+	<delete id="deleteByPrimaryKeyHe"
+		parameterType="java.lang.Integer">
+
+		delete from cmsbig
+		where sn = #{sn,jdbcType=INTEGER}
+	</delete>
+	<delete id="deleteByExampleHe"
+		parameterType="com.ultarischool.hpenv.hpenvExample">
+
+		delete from cmsbig
+		<if test="_parameter != null">
+			<include refid="Example_Where_Clause" />
+		</if>
+	</delete>
+	<insert id="insertHe"
+		parameterType="com.ultarischool.hpenv.hpenv">
+
+		insert into cmsbig
+		(cmstype,ord,title,cmstag,etcgoid,cspk)
+		values
+		(#{cmstype},#{ord},#{title},#{cmstag},#{etcgoid},#{cspk})
+	</insert>
+	<insert id="insertCmsCos"
+		parameterType="com.ultarischool.hpenv.hpenv">
+		INSERT INTO cmsmid ( cmsbigid,courseid,ord,cspktype)
+		values (
+		#{cmsbigid2},#{cosid2},#{ord2},#{cspktype})
+	</insert>
+
+	<insert id="insertSelectiveHe"
+		parameterType="com.ultarischool.hpenv.hpenv">
+
+
+	</insert>
+	<select id="countByExampleHe"
+		parameterType="com.ultarischool.hpenv.hpenvExample"
+		resultType="java.lang.Integer">
+
+		select count(*) from cmsbig
+		<if test="_parameter != null">
+			<include refid="Example_Where_Clause" />
+		</if>
+	</select>
+
+	<select id="selCmsCode"
+
+		resultType="com.ultarischool.hpenv.hpenv">
+		SELECT code tgcode,codename tgname FROM usercode WHERE
+		CODE3 = 'CMS'
+	</select>
+
+	<delete id="delhpenv2"
+
+		parameterType="com.ultarischool.hpenv.hpenv">
+
+		delete FROM cmsmid where cmsbigid = #{cmsbid2} and
+		courseid = #{cosid2}
+	</delete>
+
+
+	<update id="updateByExampleSelectiveHe" parameterType="map">
+
+
+	</update>
+	<update id="updateByExampleHe" parameterType="map">
+
+
+	</update>
+	<update id="updateByPrimaryKeySelectiveHe"
+		parameterType="com.ultarischool.hpenv.hpenv">
+
+
+	</update>
+	<update id="updateByPrimaryKeyHe"
+		parameterType="com.ultarischool.hpenv.hpenv">
+
+		update cmsbig
+		set
+		title = #{title,jdbcType=VARCHAR},
+		cmstype = #{cmstype,jdbcType=VARCHAR},
+		ord = #{ord},
+		cmstag =
+		#{cmstag,jdbcType=VARCHAR},
+		etcgoid=#{etcgoid},
+		cspk=#{cspk}
+		where sn =
+		#{sn,jdbcType=INTEGER}
+	</update>
+
+	<delete id="hpenvChildDelete"
+
+		parameterType="com.ultarischool.hpenv.hpenv">
+
+		delete FROM cmsmid where cmsbigid = #{sn}
+	</delete>
+	<delete id="hpenvDelete"
+
+		parameterType="com.ultarischool.hpenv.hpenv">
+
+		delete FROM cmsbig where sn = #{sn}
+	</delete>
+
+	<select id="hpenvMaxOrd" parameterType="java.lang.Integer"
+		resultType="java.lang.Integer">
+
+		SELECT mxord FROM ( SELECT cmsbigid,MAX(ord) mxord FROM
+		cmsmid GROUP BY cmsbigid ) z WHERE cmsbigid = #{sn}
+	</select>
+	
+	<select id="cmsbMaxOrd" parameterType="java.lang.Integer"
+		resultType="java.lang.Integer">
+
+		SELECT max(ord) FROM cmsbig
+	</select>
+
+
+	<select id="hpenv2Up"
+
+		parameterType="com.ultarischool.hpenv.hpenv">
+
+		UPDATE cmsmid SET ORD =
+		ORD - 1 WHERE cmsbigid =
+		#{cmsbid2} AND courseid = #{cosid2}
+	</select>
+
+	<select id="hpenv2Down"
+
+		parameterType="com.ultarischool.hpenv.hpenv">
+
+		UPDATE cmsmid SET ORD =
+		ORD + 1 WHERE cmsbigid =
+		#{cmsbid2} AND courseid = #{cosid2}
+	</select>
+	
+	
+	<select id="hpenvUp"
+
+		parameterType="com.ultarischool.hpenv.hpenv">
+
+		UPDATE cmsbig SET ORD =
+		ORD - 1 WHERE sn =
+		#{sn} 
+	</select>
+
+	<select id="hpenvDown"
+
+		parameterType="com.ultarischool.hpenv.hpenv">
+
+		UPDATE cmsbig SET ORD =
+		ORD + 1 WHERE sn =
+		#{sn} 
+	</select>
+
+
+
+</mapper>

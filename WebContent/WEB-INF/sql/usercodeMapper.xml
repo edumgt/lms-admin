@@ -1,0 +1,223 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="ultarischool.usercode">
+
+	<select id="selBBSCode" parameterType="String"
+		resultType="com.ultarischool.usercode.UsercodeVO">
+		SELECT id,code,codename,code1,code2,code3 FROM usercode
+		where id = #{id}
+	</select>
+
+
+	<select id="selLecCdList" parameterType="String"
+		resultType="com.ultarischool.usercode.UsercodeVO">
+		SELECT id,code,codename,code1,code2,code3 FROM usercode
+		where code1 = 'LEC'
+	</select>
+	
+	<select id="selLecCdList2" parameterType="String"
+		resultType="com.ultarischool.usercode.UsercodeVO">
+		SELECT id,code,codename,code1,code2,code3 FROM usercode
+		where code1 = 'TTT'
+	</select>
+
+	<select id="getUsercodeListByCode2"
+		parameterType="com.ultarischool.usercode.UsercodeExample"
+		resultType="com.ultarischool.usercode.UsercodeVO">
+		SELECT code, codename from usercode where code2 = #{code2}
+	</select>
+
+
+	<insert id="insertCodet"
+		parameterType="com.ultarischool.usercode.UsercodeVO">
+
+		insert into usercode ( code1,
+		code2,code3,codename,code)
+		values (#{code1,jdbcType=VARCHAR},
+		#{code2,jdbcType=VARCHAR},
+		#{code3,jdbcType=VARCHAR},
+		#{codename,jdbcType=VARCHAR},#{code,jdbcType=VARCHAR})
+	</insert>
+
+	<insert id="insertBBSCat"
+		parameterType="com.ultarischool.usercode.UsercodeVO">
+
+		INSERT INTO wiz_bbscat ( gubun,code,catname)
+		VALUES('A',#{code},#{codename})
+
+
+	</insert>
+
+
+	<delete id="delCode" parameterType="String">
+
+		delete from usercode where
+		code = #{code}
+	</delete>
+
+	<update id="updateCodet"
+		parameterType="com.ultarischool.usercode.UsercodeVO">
+
+		update usercode
+
+		<set>
+
+			<if test="code1 != null">
+				code1 = #{code1,jdbcType=VARCHAR},
+			</if>
+
+			<if test="code2 != null">
+				code2 = #{code2,jdbcType=VARCHAR},
+			</if>
+
+			<if test="code3 != null">
+				code3 = #{code3,jdbcType=VARCHAR},
+			</if>
+
+			<if test="codename != null">
+				codename = #{codename,jdbcType=VARCHAR},
+			</if>
+
+			<if test="code != null">
+				code = #{code,jdbcType=VARCHAR},
+			</if>
+
+		</set>
+
+		where id = #{id,jdbcType=INTEGER}
+
+
+	</update>
+
+	<select id="selectAllCode"
+		parameterType="com.ultarischool.usercode.UsercodeExample"
+		resultType="com.ultarischool.usercode.UsercodeVO">
+
+		SELECT id,code,codename,code1,code2,code3 FROM usercode
+
+		<if test="code2 != null and code2 !=''">
+			WHERE code1 like #{code2}
+		</if>
+
+		LIMIT ${rowStart-1}, 10
+	</select>
+
+	<select id="countAllCode"
+		parameterType="com.ultarischool.usercode.UsercodeExample"
+		resultType="java.lang.Integer">
+		SELECT count(* )FROM usercode
+
+
+		<if test="code2 != null and code2 !=''">
+			WHERE code1 like #{code2}
+		</if>
+
+	</select>
+
+	<select id="selUnionCode"
+		parameterType="com.ultarischool.usercode.UsercodeExample"
+		resultType="com.ultarischool.usercode.UsercodeVO">
+
+		SELECT distinct code1 FROM usercode WHERE CODE1 != ''
+
+	</select>
+
+	<select id="selRadarCode"
+
+		resultType="com.ultarischool.usercode.UsercodeVO">
+
+		SELECT code,codename FROM usercode WHERE code1 = 'MED'
+
+	</select>
+
+
+	<select id="selectListCode2"
+		parameterType="com.ultarischool.usercode.UsercodeExample"
+		resultType="com.ultarischool.usercode.UsercodeVO">
+
+		SELECT distinct concat(code1,'-',code2) codename,code2 FROM usercode
+
+		<if test="code1 != null and code1 !=''">
+			WHERE code1 = #{code1}
+		</if>
+
+		ORDER by CODE1,CODE2
+
+	</select>
+
+
+	<select id="selectAllCode2"
+
+		resultType="com.ultarischool.usercode.UsercodeVO">
+		SELECT id,code,codename,code1,code2,code3 FROM usercode
+		ORDER BY CODE1,CODE2,CODE3,codename
+
+
+	</select>
+
+
+	<select id="selectCodeOne" parameterType="java.lang.Integer"
+		resultType="com.ultarischool.usercode.UsercodeVO">
+		SELECT id,code,codename,code1,code2,code3 FROM usercode
+		where id = #{id}
+	</select>
+
+	<select id="selectByCodeUni" parameterType="java.lang.String"
+		resultType="java.lang.String">
+		SELECT code FROM usercode
+		where code = #{code}
+	</select>
+
+
+	<select id="selectByCode3" parameterType="java.lang.String"
+		resultType="com.ultarischool.usercode.UsercodeVO">
+		SELECT id,code,codename,code1,code2,code3 FROM usercode
+		WHERE code3 =
+		#{code3,jdbcType=VARCHAR}
+	</select>
+
+	<select id="selectByCode2" parameterType="java.lang.String"
+		resultType="com.ultarischool.usercode.UsercodeVO">
+		SELECT id,code,codename,code1,code2,code3 FROM usercode
+		WHERE code2 = #{code2,jdbcType=VARCHAR}
+	</select>
+	
+	<select id="selUserAdmin" 
+		resultType="com.ultarischool.usercode.UsercodeVO">
+		SELECT id,code,codename,code1,code2,code3 FROM usercode
+		WHERE code2 = '회원종류' and code in ( 'SA','SB','SC' )
+		order by code
+	</select>
+
+
+	<select id="selectByCode1"
+		resultType="com.ultarischool.usercode.UsercodeVO">
+		SELECT DISTINCT CODE1 FROM usercode ORDER BY CODE1
+	</select>
+
+
+	<select id="selectByCode1Name" parameterType="java.lang.String"
+		resultType="java.lang.String">
+
+
+
+		SELECT distinct code1 FROM usercode WHERE CODE2 = #{code}
+
+	</select>
+
+
+
+
+
+
+
+	<select id="selectFieldSep"
+		resultType="com.ultarischool.usercode.Separation">
+		SELECT ut.sn as usertsn, ut.fieldtypeid AS id, uc.code2 AS
+		large,
+		uc.code3 AS medium, uc.codename as small FROM usert AS ut JOIN
+		usercode AS uc ON ut.fieldtypeid = uc.id
+		WHERE ut.usertypeid = 19;
+	</select>
+
+</mapper>
