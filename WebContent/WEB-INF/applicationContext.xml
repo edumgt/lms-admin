@@ -23,8 +23,9 @@
 
 
 		p:driverClassName="com.mysql.cj.jdbc.Driver"
-		p:url="jdbc:mysql://14.63.218.244/kheng?characterEncoding=utf8"
-		p:username="kheng" p:password="edumgtkheng9741!"
+		p:url="jdbc:mysql://?characterEncoding=utf8"
+		p:username="" 
+		p:password=""
 		p:validationQuery="SELECT 1 FROM DUAL" 
 		p:maxTotal="-1" 
 		p:maxIdle="-1"
