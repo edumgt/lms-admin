@@ -98,36 +98,37 @@
 		parameterType="com.ultarischool.course.CourseExample"
 		resultType="com.ultarischool.course.CourseVO">
 		SELECT
-		0 as
-		sn,attcode,courseid,userid,billtype,''
-		order_date,orgprice,tx,username,title,pkgusersn
+		0 as sn,
+		attcode,
+		courseid,
+		userid,
+		billtype,
+		'' order_date,
+		orgprice,
+		tx,
+		username,
+		title,
+		pkgusersn, 
+		'' ttname,
+		vtype,
+		STATUS,
+		cancelmsg,
 
-		, '' ttname,vtype
-
-		,STATUS,cancelmsg,
-
-		case pay_date
-		when
-		'0000-00-00 00:00:00'
-		then
-		DATE_FORMAT(pay_date , '2000-00-00
-		00:00:00')
+		case pay_date when '0000-00-00 00:00:00' then
+		DATE_FORMAT(pay_date , '2000-00-00 00:00:00')
 		ELSE pay_date END AS
 		pay_date,
 
 
-		case cancel_date
-		when
-		'0000-00-00 00:00:00'
-		then
-		DATE_FORMAT(cancel_date , '2000-00-00
-		00:00:00')
+		case cancel_date when
+		'0000-00-00 00:00:00' then
+		DATE_FORMAT(cancel_date , '2000-00-00 00:00:00')
 		ELSE cancel_date END AS
 		cancel_date
 
 		, (SELECT sdate from wiz_lecatt where wiz_lecatt.attcode =
 		vwcosuser.attcode) wdate
-		, '' price
+		, 0 as price
 
 		FROM
 		vwcosuser
