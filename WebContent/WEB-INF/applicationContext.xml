@@ -22,10 +22,10 @@
 		class="org.apache.commons.dbcp2.BasicDataSource"
 
 
-		p:driverClassName="com.mysql.cj.jdbc.Driver"
-		p:url="jdbc:mysql://?characterEncoding=utf8"
-		p:username="" 
-		p:password=""
+		p:driverClassName="org.mariadb.jdbc.Driver"
+		p:url="jdbc:mysql://127.0.0.1/kheng?characterEncoding=utf8"
+		p:username="root" p:password="123456"
+
 		p:validationQuery="SELECT 1 FROM DUAL" 
 		p:maxTotal="-1" 
 		p:maxIdle="-1"
