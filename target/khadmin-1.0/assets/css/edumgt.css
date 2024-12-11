@@ -1,0 +1,178 @@
+@import url('//fonts.googleapis.com/earlyaccess/amstelvaralpha.css');
+@import url('//fonts.googleapis.com/css?family=Prata&display=swap');
+@import url('//fonts.googleapis.com/css?family=Noto+Sans+SC&display=swap');
+@import url('//fonts.googleapis.com/css?family=Roboto&display=swap');
+@import url('//fonts.googleapis.com/css?family=Noto+Sans+KR&display=swap');
+@import url('//fonts.googleapis.com/earlyaccess/nanumgothic.css');
+@import url('//fonts.googleapis.com/earlyaccess/nanummyeongjo.css');
+
+a[href*="http"] {
+}
+
+a:link {
+	text-decoration: none;
+	font-weight:600;
+	cursor: pointer;
+}
+
+a:visited {
+	text-decoration: none;
+	color:#555;
+	cursor: pointer;
+}
+
+a:hover {
+	text-decoration: none;
+	cursor: pointer;
+	color:#E3B448;
+	font-weight:700;
+}
+
+a:active {
+	text-decoration: none;
+	background-color: #efefef;
+	color: #555;
+	cursor: pointer;
+}
+
+#customers {
+	font-family: 'Nanum Gothic' , Helvetica, sans-serif;
+	border-collapse: collapse;
+	width: 100%;
+}
+
+#customers td, #customers th {
+	border: 1px solid #888888;
+	padding: 8px;
+}
+
+.tdl {
+	background-color: #f1f1f1;
+	color: #111;
+	font-weight:600;
+	text-align:center;
+	
+}
+
+table {
+	font-size: 14px;
+}
+
+.td_h {
+	background-color: #595959;
+	text-align: center;
+	color: #fff;
+	border: 1px solid #ddd;
+	height: 33px;
+	width: 8%;
+	font-size: 14px;
+	text-align:center;
+}
+
+.td_d {
+	background-color: #eee;
+	text-align: left;
+	padding-left: 10px;
+	color: #555;
+	border: 1px solid #ddd;
+	height: 33px;
+	width: 15%;
+	font-size: 14px;
+	padding: 6px;
+}
+
+.td_b {
+	background-color: #eee;
+	text-align: center;
+	font-size: 14px;
+	color: #555;
+	border: 1px solid #ddd;
+	height: 33px;
+	width: *;
+}
+
+input[type="radio"] {
+
+  margin: 0;
+  font: inherit;
+  color: currentColor;
+  width: 1.0em;
+  height: 1.0em;
+  border: 0.2em solid currentColor;
+  border-radius: 50%;
+  display: grid;
+  
+}
+
+input[type="radio"]::before {
+  
+  width: 0.65em;
+  height: 0.65em;
+  border-radius: 50%;
+  transform: scale(0);
+
+}
+
+input[type="radio"]:checked::before {
+  
+}
+
+input[type="radio"]:focus {
+  
+  
+}
+
+
+label {
+	color: #ef8536;
+	font-size: 14px;
+	margin-top:-30px;
+	margin-left:-10px;
+	postion:absolute;
+	
+}
+
+.contym {
+	background: #ef8536;
+	margin-top: 20px;
+	padding: 20px;
+	font-size: 22px;
+	
+	border-radius: 20px;
+	text-align:center;
+}
+
+.contym:hover {
+	background-color: #f9f9f9;
+	color:#888;
+}
+
+.contym2 {
+	background: #95b977;
+	margin-top: 20px;
+	padding: 20px;
+	font-size: 22px;
+	
+	border-radius: 20px;
+	text-align:center;
+}
+
+.contym2:hover {
+	background-color: #f9f9f9;
+	color:#888;
+}
+
+.contym3 {
+	background: #365c69;
+	margin-top: 20px;
+	padding: 20px;
+	font-size: 22px;
+	color:#fefefe;
+	border-radius: 20px;
+	text-align:center;
+}
+
+.contym3:hover {
+	background-color: #f9f9f9;
+	color:#888;
+}

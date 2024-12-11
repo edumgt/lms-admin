@@ -1,0 +1,712 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="ultarischool.course">
+
+	<select id="selCourseOneHong"
+		resultType="com.ultarischool.course.CourseVO"
+		parameterType="java.lang.Integer">
+		SELECT
+		teacheridx,teacheridx2,
+		sn,
+		info_use,
+		leccode,
+		lecname,
+		term,
+		conprice,
+		sellprice,
+		newsign,
+		best,
+		popular,
+		recom,
+		sale,
+		info_name1,
+		lecimg_r,lecimg_l1,lecimg_m1,lecimg_s1,lecimg_s5,
+		prdcode,
+		wdate,
+		experi, info_value6, info_value5
+		FROM wiz_lecture
+		WHERE sn = #{sn}
+
+	</select>
+
+	<select id="countAllCourseHtt"
+		parameterType="com.ultarischool.course.CourseExample"
+		resultType="java.lang.Integer">
+
+		select count(*) from wiz_lecture
+		where 1=1
+
+
+		<if test=" title != null and title != ''  ">
+			and lecname LIKE CONCAT('%',#{title},'%' )
+		</if>
+
+		<if test=" typecode != null and typecode != ''  ">
+			and info_value6 = #{typecode}
+		</if>
+
+
+
+
+
+	</select>
+
+	<select id="selectAllCourseHtt"
+		parameterType="com.ultarischool.course.CourseExample"
+		resultType="com.ultarischool.course.CourseVO">
+
+		select
+		sn, leccode , lecname , info_value1 ,sellprice ,
+		term ,
+		wdate,
+		lecimg_r,
+		info_use, info_value6
+		FROM wiz_lecture
+		where 1=1
+
+
+
+		<if test=" title != null and title != ''  ">
+			and lecname LIKE CONCAT('%',#{title},'%' )
+		</if>
+
+		<if test=" typecode != null and typecode != ''  ">
+			and info_value6 = #{typecode}
+		</if>
+
+		<if test=' orderKeyword != null and orderKeyword == ""  '>
+			ORDER BY wdate desc
+		</if>
+
+
+		<if test='orderKeyword=="1"'>
+			ORDER BY lecname asc
+		</if>
+		<if test='orderKeyword=="2"'>
+			ORDER BY lecname desc
+		</if>
+
+		<if test='orderKeyword=="3"'>
+			ORDER BY wdate asc
+		</if>
+		<if test='orderKeyword=="4"'>
+			ORDER BY wdate desc
+		</if>
+
+
+
+		LIMIT ${rowStart-1}, 10;
+	</select>
+
+
+
+	<update id="updateCourse"
+		parameterType="com.ultarischool.course.CourseVO">
+		update wiz_lecture
+		<set>
+			<if test="ckbest != null and ckbest != ''">
+			best = #{ckbest},
+			</if>
+			<if test="ckpopular != null and ckpopular != ''">
+			popular = #{ckpopular},
+			</if>
+			<if test="ckrecom != null and ckrecom != ''">
+			recom = #{ckrecom},
+			</if>
+			<if test="info_value5 != null and info_value5 != ''">
+			info_value5 = #{info_value5},
+			</if>
+			<if test="teacheridx != null and teacheridx != ''">
+				teacheridx = #{teacheridx},
+			</if>
+			<if test="term != null and term != ''">
+				term = #{term},
+			</if>
+			<if test="teacheridx2 != null and teacheridx2 != ''">
+				teacheridx2 = #{teacheridx2},
+			</if>
+			<if test="info_use != null and info_use != ''">
+				info_use = #{info_use},
+			</if>
+			<if test="conprice != null and conprice != ''">
+				conprice = #{conprice},
+			</if>
+			<if test="sellprice != null and sellprice != ''">
+				sellprice = #{sellprice},
+			</if>
+			<if test="lecname != null and lecname != ''">
+				lecname = #{lecname},
+			</if>
+			<if test="cosimg1 != null and cosimg1 != ''">
+				lecimg_r = #{cosimg1,jdbcType=VARCHAR},
+			</if>
+			<if test="cosimg2 != null and cosimg2 != ''">
+				lecimg_l1 = #{cosimg2,jdbcType=VARCHAR},
+			</if>
+			<if test="cosimg3 != null and cosimg3 != ''">
+				lecimg_m1 = #{cosimg3,jdbcType=VARCHAR},
+			</if>
+			<if test="cosimg4 != null and cosimg4 != ''">
+				lecimg_s1 = #{cosimg4,jdbcType=VARCHAR},
+			</if>
+			<if test="cosimg5 != null and cosimg5 != ''">
+				lecimg_s5 = #{cosimg5,jdbcType=VARCHAR},
+			</if>
+			<if test="info_name1 != null and info_name1 != ''">
+				info_name1 = #{info_name1,jdbcType=VARCHAR},
+			</if>
+			<if test="catcode != null and catcode != ''">
+				info_value6 = #{catcode,jdbcType=VARCHAR},
+			</if>
+			
+			<if test="prdcode != null and prdcode != ''">
+				prdcode = #{prdcode,jdbcType=VARCHAR},
+			</if>
+		</set>
+		where sn = #{sn}
+	</update>
+
+
+	<select id="selPackageOne"
+		resultType="com.ultarischool.course.CourseVO"
+		parameterType="java.lang.Integer">
+		SELECT 'A' info_use</select>
+
+
+
+	<select id="selCodeType"
+		resultType="com.ultarischool.course.CourseVO">
+		SELECT code catcode ,codename catname from usercode WHERE
+		CODE1 = 'LEC'
+	</select>
+
+	<select id="slTTList"
+		resultType="com.ultarischool.course.CourseVO">
+		SELECT id as tutorid ,name from wiz_member where memo = 'Y'
+	</select>
+
+	<select id="slBBList"
+		resultType="com.ultarischool.course.CourseVO">
+		SELECT prdcode,prdname from wiz_product
+	</select>
+
+	<select id="selListPkg"
+
+		resultType="com.ultarischool.course.CourseVO">
+
+		SELECT leccode sn,lecname pkgtitle,wp.pcode,cnt FROM
+		wiz_lecture JOIN
+
+		(SELECT pcode,COUNT(*) cnt FROM wiz_package GROUP BY
+		pcode) wp ON
+		wp.pcode = leccode
+
+		WHERE vtype = 'package'
+
+
+	</select>
+
+
+
+
+	<select id="selectAllPackage"
+		parameterType="com.ultarischool.course.CourseExample"
+		resultType="com.ultarischool.course.CourseVO">
+		SELECT
+		leccode sn,
+		sellprice pkgprice,
+		info_value2 pkgmemo,
+		info_value3 pkgmemo2,
+		lecname pkgtitle ,
+
+		(SELECT COUNT(*) FROM
+		wiz_package WHERE pcode =
+		wiz_lecture.leccode) cscnt,
+		'0' pzcnt,
+		'0'
+		pucnt,
+
+		sellprice porgprice,
+		'' pdcr,
+		ordercnt
+
+		,info_use
+
+		from
+
+		wiz_lecture
+		WHERE vtype
+		= 'package'
+
+		LIMIT ${rowStart-1}, 10;
+	</select>
+
+
+	<select id="countAllPackage"
+		parameterType="com.ultarischool.course.CourseExample"
+		resultType="java.lang.Integer">
+
+	</select>
+
+
+	<select id="selCourseOne"
+		resultType="com.ultarischool.course.CourseVO"
+		parameterType="java.lang.Integer">
+		select
+		wiz_lecture.leccode sn,
+		wiz_lecture.leccode coid,
+		lecname title,
+		term tottime,
+		0 as
+		totheartnum,
+		info_value4 intro,
+		info_value1 tutorid,
+
+		info_value1 ttname,
+
+		sellprice price,
+		info_value2
+		curriculum,
+		content detaildesc,
+		term dday,
+		wiz_lecture.leccode typecode
+
+		,'' as large
+
+		,(SELECT
+		COUNT(*) FROM wiz_lecatt where wiz_lecatt.leccode=
+		wiz_lecture.leccode) as cucnt
+
+		,(
+
+		SELECT COUNT(*) FROM
+		wiz_lecmov WHERE
+		wiz_lecmov.leccode =
+		wiz_lecture.leccode
+
+		) as cpcnt
+
+		,0
+		as ord
+		,0 as pkgid
+		,0 as pkgcosn
+		,0 as
+		pkgstcnt
+
+		,wdate
+		,mdate
+		,strprice
+
+		,lecimg_r,lecimg_l1,lecimg_m1,lecimg_s1,lecimg_s5
+
+		,wiz_leccat.catname
+		,wiz_leccat.catcode
+
+		FROM wiz_lecture
+
+		LEFT OUTER JOIN
+		wiz_clrelation ON
+		wiz_clrelation.leccode =
+		wiz_lecture.leccode
+		LEFT
+		OUTER JOIN wiz_leccat
+		ON wiz_leccat.catcode =
+		wiz_clrelation.catcode
+
+		where wiz_lecture.leccode
+		= #{sn}
+
+	</select>
+
+	<select id="selectAllCourseForPck"
+
+		resultType="com.ultarischool.course.CourseVO">
+		SELECT sn,title from course
+
+
+	</select>
+
+
+	<select id="selectAllPckForCms"
+
+		resultType="com.ultarischool.course.CourseVO">
+		SELECT sn,pkgtitle title FROM package
+
+
+	</select>
+
+
+
+
+	<select id="selPckCsOne"
+
+		resultType="com.ultarischool.course.CourseVO">
+
+		SELECT pkgid pkgid2,cosid cosid2,ord ord2 from pkgcos where
+		sn = #{sn}
+	</select>
+
+
+	<select id="delPckCsOne" resultType="java.lang.Integer">
+
+		delete from pkgcos where sn
+		= #{sn}
+	</select>
+
+	<select id="delCourse" parameterType="String">
+
+		delete from wiz_lecture
+		where sn = #{sn}
+	</select>
+
+	<insert id="insertPkgCos"
+		parameterType="com.ultarischool.course.CourseVO">
+		INSERT INTO pkgcos(
+		pkgid,cosid,ord)
+		values(#{pkgid2},#{cosid2},#{ord2})
+	</insert>
+
+	<insert id="insertPkg"
+		parameterType="com.ultarischool.course.CourseVO">
+		INSERT INTO package(
+		cotag1,
+		cotag2,
+		cotag3,
+		pkgprice,
+		dday,
+		pkgmemo,
+		pkgmemo2,
+		pkgtitle,
+
+		img1,
+		img2,
+		img3, porgprice, pdcr
+
+
+		)
+		VALUES (
+		#{cotag1},
+		#{cotag2},
+		#{cotag3},
+		#{pkgprice},
+		#{dday},
+		#{pkgmemo},
+		#{pkgmemo2},
+		#{pkgtitle},
+
+		#{img1},
+		#{img2},
+		#{img3}, #{porgprice} ,
+		#{pdcr}
+		)
+
+	</insert>
+
+	<update id="updatePkg"
+		parameterType="com.ultarischool.course.CourseVO">
+		update package
+
+		<set>
+			<if test="cotag1 != null">
+				cotag1 = #{cotag1,jdbcType=VARCHAR},
+			</if>
+			<if test="cotag2 != null">
+				cotag2 = #{cotag2,jdbcType=VARCHAR},
+			</if>
+			<if test="cotag3 != null">
+				cotag3 = #{cotag3,jdbcType=VARCHAR},
+			</if>
+
+			<if test="pkgprice != null">
+				pkgprice = #{pkgprice,jdbcType=VARCHAR},
+			</if>
+
+			<if test="dday != null">
+				dday = #{dday,jdbcType=VARCHAR},
+			</if>
+
+			<if test="pkgmemo != null">
+				pkgmemo = #{pkgmemo,jdbcType=VARCHAR},
+			</if>
+
+			<if test="pkgmemo2 != null">
+				pkgmemo2 = #{pkgmemo2,jdbcType=VARCHAR},
+			</if>
+
+			<if test="pkgtitle != null">
+				pkgtitle = #{pkgtitle,jdbcType=VARCHAR},
+			</if>
+
+			<if test="img1 != null">
+				img1 = #{img1,jdbcType=VARCHAR},
+			</if>
+			<if test="img2 != null">
+				img2 = #{img2,jdbcType=VARCHAR},
+			</if>
+			<if test="img3 != null">
+				img3 = #{img3,jdbcType=VARCHAR},
+			</if>
+
+			<if test="porgprice != null">
+				porgprice = #{porgprice,jdbcType=VARCHAR},
+			</if>
+			<if test="pdcr != null">
+				pdcr = #{pdcr,jdbcType=VARCHAR},
+			</if>
+
+
+
+
+		</set>
+		where sn = #{sn,jdbcType=INTEGER}
+
+	</update>
+
+
+
+
+
+
+	<select id="selMxCsn" resultType="java.lang.Integer">
+		SELECT ifnull(MAX(sn),0) sn
+		FROM course
+	</select>
+
+
+
+	<insert id="insertCourse"
+		parameterType="com.ultarischool.course.CourseVO">
+		insert into
+		wiz_lecture (
+
+		teacheridx,
+		teacheridx2,
+		leccode,
+		lecname,
+		sellprice,
+		conprice,
+
+		term,
+		info_use,
+		info_name1,
+
+		lecimg_r,
+		lecimg_l1,
+		lecimg_m1,
+
+		lecimg_s1,
+		lecimg_s5,
+		wdate, 
+		prdcode,
+		info_value6,
+		info_value5
+
+		)
+		values (
+
+		#{teacheridx},
+		#{teacheridx2},
+
+		CONCAT(
+		DATE_FORMAT(SYSDATE(),
+		'%y%h%i%s'),FLOOR(10 +
+		(RAND() * 89))
+		),
+		#{lecname},
+		#{sellprice},
+		#{conprice},
+
+		#{term},
+		#{info_use},
+		#{info_name1},
+
+
+		#{cosimg1},
+		#{cosimg2},
+		#{cosimg3},
+
+		#{cosimg4},
+		#{cosimg5},
+		current_date(),
+		#{prdcode},
+		#{catcode},
+		#{info_value5}
+
+		)
+
+	</insert>
+
+
+	<select id="selTGCode"
+
+		resultType="com.ultarischool.course.CourseVO">
+		SELECT code tgcode,codename tgname FROM usercode WHERE
+		CODE3 = '수강타겟'
+	</select>
+
+	<select id="selTaG"
+
+		resultType="com.ultarischool.course.CourseVO">
+		SELECT code tgcode,codename tgname FROM usercode WHERE
+		CODE3 = '태그'
+	</select>
+
+
+	<select id="selETC"
+
+		resultType="com.ultarischool.course.CourseVO">
+		SELECT sn,elsname FROM etcgo order by elsname
+	</select>
+
+	<select id="selBBB"
+
+		resultType="com.ultarischool.course.CourseVO">
+		SELECT cu_no,cu_memo FROM bunban
+	</select>
+
+
+	<select id="selBBBinfo" parameterType="String"
+		resultType="com.ultarischool.course.CourseVO">
+		SELECT cu_no,cu_memo,cu_use_day,cu_use_time,cu_opt3 FROM
+		bunban WHERE cu_no
+		IN ( SELECT skin FROM wiz_meminfo WHERE agreement = #{uid} )
+	</select>
+
+
+
+
+
+	<select id="selCTT"
+
+		resultType="com.ultarischool.course.CourseVO">
+		SELECT userid, concat(username,' ( ',email,' )') ttname
+		FROM usert WHERE usertypecode = 'TT'
+	</select>
+
+
+
+
+
+
+
+
+	<select id="selectAllCourse"
+		parameterType="com.ultarischool.course.CourseExample"
+		resultType="com.ultarischool.course.CourseVO">
+
+
+	</select>
+
+	<select id="countAllCourse"
+		parameterType="com.ultarischool.course.CourseExample"
+		resultType="java.lang.Integer">
+
+
+
+
+
+	</select>
+
+	<select id="selectAllCoursePkg"
+		parameterType="com.ultarischool.course.CourseExample"
+		resultType="com.ultarischool.course.CourseVO">
+
+		select
+		leccode sn,
+		leccode coid,
+		lecname title,
+		term tottime,
+		0 as
+		totheartnum,
+		info_value4 intro,
+		info_value1 tutorid,
+
+		info_value1 ttname,
+
+		sellprice price,
+		info_value2 curriculum,
+		content detaildesc,
+		term dday,
+		leccode
+		typecode
+
+		,'' as large
+
+		,0 as cucnt
+		,(
+
+		SELECT COUNT(*) FROM
+		wiz_lecmov WHERE wiz_lecmov.leccode =
+		wiz_lecture.leccode
+
+		) as cpcnt
+
+		,0
+		as ord
+		,0 as pkgid
+		,0 as pkgcosn
+		,0 as pkgstcnt
+
+		,wdate
+		,mdate
+		,strprice
+
+
+
+		FROM
+		wiz_lecture
+		where vtype != 'package'
+
+		and leccode in (select leccode from
+		wiz_package where pcode = #{pkgid})
+
+		<if test="searchKeyword != null and searchKeyword != ''">
+			and c.${searchType} LIKE
+			CONCAT('%',#{searchKeyword},'%')
+		</if>
+
+
+
+
+		LIMIT ${rowStart-1}, 10;
+	</select>
+
+	<select id="countAllCoursePkg"
+		parameterType="com.ultarischool.course.CourseExample"
+		resultType="java.lang.Integer">
+		SELECT COUNT(*) FROM wiz_lecture
+		where vtype != 'package'
+
+		and leccode in
+		(select leccode from wiz_package where pcode = #{pkgid})
+
+		<if test="searchKeyword != null and searchKeyword != ''">
+			and c.${searchType} LIKE
+			CONCAT('%',#{searchKeyword},'%')
+		</if>
+
+	</select>
+
+
+
+
+
+
+
+	<delete id="courseDelete"
+		parameterType="com.ultarischool.course.CourseVO">
+		delete from course where sn = #{sn}
+
+
+	</delete>
+
+	<delete id="packageDelete"
+		parameterType="com.ultarischool.course.CourseVO">
+		delete from package where sn = #{sn}
+
+
+	</delete>
+
+
+
+</mapper>

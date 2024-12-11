@@ -265,6 +265,20 @@
 			<version>2.10.1</version>
 		</dependency>
 
+		<!-- https://mvnrepository.com/artifact/kr.dogfoot/hwplib -->
+<dependency>
+    <groupId>kr.dogfoot</groupId>
+    <artifactId>hwplib</artifactId>
+    <version>1.1.8</version>
+</dependency>
+<!-- https://mvnrepository.com/artifact/org.xhtmlrenderer/core-renderer -->
+<dependency>
+    <groupId>org.xhtmlrenderer</groupId>
+    <artifactId>core-renderer</artifactId>
+    <version>R8</version>
+</dependency>
+
+
 
 	</dependencies>
 

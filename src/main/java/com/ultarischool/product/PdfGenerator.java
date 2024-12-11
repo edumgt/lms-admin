@@ -7,7 +7,7 @@ import javax.xml.parsers.DocumentBuilderFactory;
 
 import org.xhtmlrenderer.pdf.ITextFontResolver;
 import org.xhtmlrenderer.pdf.ITextRenderer;
-import com.itextpdf.text.pdf.BaseFont;
+//import com.itextpdf.text.pdf.BaseFont;
 
 /*
 import com.itextpdf.text.BaseColor;
@@ -54,8 +54,8 @@ public class PdfGenerator {
 		
 		ITextRenderer renderer = new ITextRenderer();
 
-		ITextFontResolver fontResolver = renderer.getFontResolver();
-		fontResolver.addFont(ttfpath + "/NanumGothic.ttf", BaseFont.IDENTITY_H, true);
+		// ITextFontResolver fontResolver = renderer.getFontResolver();
+		// fontResolver.addFont(ttfpath + "/NanumGothic.ttf", BaseFont.IDENTITY_H, true);
 
 		renderer.setDocument(doc1, null);
 		renderer.layout();
