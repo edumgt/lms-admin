@@ -44,11 +44,11 @@ ensure_maven() {
 
 MVN_CMD="$(ensure_maven)"
 
-"${MVN_CMD}" -DskipTests package
+"${MVN_CMD}" -f "${REPO_ROOT}/pom.xml" -DskipTests package
 
-rm -rf tomcat/webapps/ROOT tomcat/webapps/ROOT.war
-cp target/khadmin-1.0.war tomcat/webapps/ROOT.war
+rm -rf "${REPO_ROOT}/tomcat/webapps/ROOT" "${REPO_ROOT}/tomcat/webapps/ROOT.war"
+cp "${REPO_ROOT}/target/khadmin-1.0.war" "${REPO_ROOT}/tomcat/webapps/ROOT.war"
 
 export CATALINA_OPTS="${CATALINA_OPTS:-} -Ddb.host=${DB_HOST} -Ddb.port=${DB_PORT} -Ddb.name=${DB_NAME} -Ddb.user=${DB_USER} -Ddb.password=${DB_PASSWORD}"
 
-exec tomcat/bin/catalina.sh run
+exec "${REPO_ROOT}/tomcat/bin/catalina.sh" run
