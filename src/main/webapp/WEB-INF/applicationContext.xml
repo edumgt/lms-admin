@@ -12,6 +12,8 @@
 
 	<context:annotation-config />
 
+	<context:property-placeholder ignore-resource-not-found="true" ignore-unresolvable="true"/>
+
 	<tx:annotation-driven
 		transaction-manager="transactionManager" />
 
@@ -23,8 +25,8 @@
 
 
 		p:driverClassName="org.mariadb.jdbc.Driver"
-		p:url="jdbc:mariadb://127.0.0.1/kheng?characterEncoding=utf8"
-		p:username="root" p:password="123456"
+		p:url="jdbc:mariadb://${db.host:127.0.0.1}:${db.port:3306}/${db.name:kheng}?characterEncoding=utf8"
+		p:username="${db.user:root}" p:password="${db.password:123456}"
 
 		p:validationQuery="SELECT 1 FROM DUAL" 
 		p:maxTotal="-1" 
