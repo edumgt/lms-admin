@@ -1,7 +1,9 @@
 version: '3.8'
 services:
   app:
-    image: mcr.microsoft.com/devcontainers/java:1-17-bullseye
+    build:
+      context: .
+      dockerfile: Dockerfile
     volumes:
       - ..:/workspace/khadmin_kheng:cached
     working_dir: /workspace/khadmin_kheng

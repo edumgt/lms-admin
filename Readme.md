@@ -90,7 +90,7 @@ docker run --name khadmin-db -e MARIADB_ROOT_PASSWORD=123456 -e MARIADB_DATABASE
 
 동작 방식:
 1. Codespace 생성 시 `app`(Java 개발 컨테이너) + `db`(MariaDB) 서비스가 함께 뜹니다.
-2. `postCreateCommand`에서 Maven 패키징을 1회 수행합니다.
+2. `app` 개발 컨테이너 빌드 시 Maven을 설치하고, `postCreateCommand`에서 Maven 패키징을 1회 수행합니다.
 3. 터미널에서 아래 명령만 실행하면 Tomcat이 구동됩니다.
 
 ```bash

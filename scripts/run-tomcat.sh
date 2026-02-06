@@ -7,7 +7,14 @@ DB_NAME="${DB_NAME:-kheng}"
 DB_USER="${DB_USER:-root}"
 DB_PASSWORD="${DB_PASSWORD:-123456}"
 
-mvn -DskipTests package
+if command -v mvn >/dev/null 2>&1; then
+  MVN_CMD="mvn"
+else
+  echo "Error: Maven (mvn) is not installed. In Codespaces, rebuild the devcontainer to apply Maven installation." >&2
+  exit 1
+fi
+
+"${MVN_CMD}" -DskipTests package
 
 rm -rf tomcat/webapps/ROOT tomcat/webapps/ROOT.war
 cp target/khadmin-1.0.war tomcat/webapps/ROOT.war
