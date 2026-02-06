@@ -7,12 +7,42 @@ DB_NAME="${DB_NAME:-kheng}"
 DB_USER="${DB_USER:-root}"
 DB_PASSWORD="${DB_PASSWORD:-123456}"
 
-if command -v mvn >/dev/null 2>&1; then
-  MVN_CMD="mvn"
-else
-  echo "Error: Maven (mvn) is not installed. In Codespaces, rebuild the devcontainer to apply Maven installation." >&2
-  exit 1
-fi
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
+CACHE_DIR="${REPO_ROOT}/.cache"
+MAVEN_VERSION="3.9.9"
+MAVEN_DIST_DIR="${CACHE_DIR}/apache-maven-${MAVEN_VERSION}"
+
+ensure_maven() {
+  if command -v mvn >/dev/null 2>&1; then
+    echo "mvn"
+    return 0
+  fi
+
+  local mvn_local="${MAVEN_DIST_DIR}/bin/mvn"
+  if [[ -x "${mvn_local}" ]]; then
+    echo "${mvn_local}"
+    return 0
+  fi
+
+  mkdir -p "${CACHE_DIR}"
+
+  local archive="${CACHE_DIR}/apache-maven-${MAVEN_VERSION}-bin.tar.gz"
+  local url="https://archive.apache.org/dist/maven/maven-3/${MAVEN_VERSION}/binaries/apache-maven-${MAVEN_VERSION}-bin.tar.gz"
+
+  echo "Maven (mvn) not found. Downloading Apache Maven ${MAVEN_VERSION}..."
+  curl -fsSL "${url}" -o "${archive}"
+  tar -xzf "${archive}" -C "${CACHE_DIR}"
+
+  if [[ ! -x "${mvn_local}" ]]; then
+    echo "Error: Failed to prepare local Maven at ${mvn_local}." >&2
+    exit 1
+  fi
+
+  echo "${mvn_local}"
+}
+
+MVN_CMD="$(ensure_maven)"
 
 "${MVN_CMD}" -DskipTests package
 
