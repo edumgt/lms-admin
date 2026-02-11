@@ -69,7 +69,7 @@ mvn -DskipTests package
 
 ### MariaDB 준비 (예시)
 ```bash
-docker run --name khadmin-db -e MARIADB_ROOT_PASSWORD=123456 -e MARIADB_DATABASE=kheng -e MARIADB_USER=kheng -e MARIADB_PASSWORD=kheng1234 -p 3306:3306 -d mariadb:10.11
+docker run --name khadmin-db -e MARIADB_ROOT_PASSWORD=123456 -e MARIADB_DATABASE=kheng -e MARIADB_USER=kheng -e MARIADB_PASSWORD=kheng1234 -p 3306:3306 -d mariadb:10.6
 ```
 
 ### 앱 실행
