@@ -69,11 +69,15 @@ mvn -DskipTests package
 
 ### MariaDB 준비 (예시)
 ```bash
-docker run --name khadmin-db -e MARIADB_ROOT_PASSWORD=123456 -e MARIADB_DATABASE=kheng -p 3306:3306 -d mariadb:10.11
+docker run --name khadmin-db -e MARIADB_ROOT_PASSWORD=123456 -e MARIADB_DATABASE=kheng -e MARIADB_USER=kheng -e MARIADB_PASSWORD=kheng1234 -p 3306:3306 -d mariadb:10.11
 ```
 
 ### 앱 실행
 ```bash
+# WSL + Docker MariaDB 사용 시 (기본값: kheng/kheng1234)
+./scripts/run-tomcat-wsl-docker.sh
+
+# 또는 기존 실행 스크립트 사용
 ./scripts/run-tomcat.sh
 ```
 
