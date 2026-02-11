@@ -4,8 +4,8 @@ set -euo pipefail
 DB_HOST="${DB_HOST:-127.0.0.1}"
 DB_PORT="${DB_PORT:-3306}"
 DB_NAME="${DB_NAME:-kheng}"
-DB_USER="${DB_USER:-root}"
-DB_PASSWORD="${DB_PASSWORD:-123456}"
+DB_USER="${DB_USER:-kheng}"
+DB_PASSWORD="${DB_PASSWORD:-kheng1234}"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
@@ -51,4 +51,5 @@ cp "${REPO_ROOT}/target/khadmin-1.0.war" "${REPO_ROOT}/tomcat/webapps/ROOT.war"
 
 export CATALINA_OPTS="${CATALINA_OPTS:-} -Ddb.host=${DB_HOST} -Ddb.port=${DB_PORT} -Ddb.name=${DB_NAME} -Ddb.user=${DB_USER} -Ddb.password=${DB_PASSWORD}"
 
+echo "Starting Tomcat with MariaDB ${DB_HOST}:${DB_PORT}/${DB_NAME} (user: ${DB_USER})"
 exec "${REPO_ROOT}/tomcat/bin/catalina.sh" run
