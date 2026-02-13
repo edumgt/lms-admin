@@ -1,0 +1,4 @@
+13-Feb-2026 15:49:03.492 INFO [main] org.apache.catalina.core.ApplicationContext.log No Spring WebApplicationInitializer types detected on classpath
+13-Feb-2026 15:49:04.149 INFO [main] org.apache.catalina.core.ApplicationContext.log Initializing Spring root WebApplicationContext
+13-Feb-2026 15:49:08.704 INFO [main] org.apache.catalina.core.ApplicationContext.log Set web app root system property: 'webapp.root' = [/home/Java-Spring_MVC_JSP_Backoffice/tomcat/webapps/ROOT/]
+13-Feb-2026 15:49:08.751 INFO [main] org.apache.catalina.core.ApplicationContext.log Initializing Spring FrameworkServlet 'dispatcher'

@@ -1,0 +1,40 @@
+13-Feb-2026 15:48:57.796 INFO [main] org.apache.catalina.startup.VersionLoggerListener.log Server version name:   Apache Tomcat/9.0.89
+13-Feb-2026 15:48:57.801 INFO [main] org.apache.catalina.startup.VersionLoggerListener.log Server built:          May 3 2024 20:22:11 UTC
+13-Feb-2026 15:48:57.801 INFO [main] org.apache.catalina.startup.VersionLoggerListener.log Server version number: 9.0.89.0
+13-Feb-2026 15:48:57.801 INFO [main] org.apache.catalina.startup.VersionLoggerListener.log OS Name:               Linux
+13-Feb-2026 15:48:57.801 INFO [main] org.apache.catalina.startup.VersionLoggerListener.log OS Version:            6.6.87.2-microsoft-standard-WSL2
+13-Feb-2026 15:48:57.802 INFO [main] org.apache.catalina.startup.VersionLoggerListener.log Architecture:          amd64
+13-Feb-2026 15:48:57.802 INFO [main] org.apache.catalina.startup.VersionLoggerListener.log Java Home:             /usr/lib/jvm/java-21-openjdk-amd64
+13-Feb-2026 15:48:57.802 INFO [main] org.apache.catalina.startup.VersionLoggerListener.log JVM Version:           21.0.10+7-Ubuntu-124.04
+13-Feb-2026 15:48:57.802 INFO [main] org.apache.catalina.startup.VersionLoggerListener.log JVM Vendor:            Ubuntu
+13-Feb-2026 15:48:57.802 INFO [main] org.apache.catalina.startup.VersionLoggerListener.log CATALINA_BASE:         /home/Java-Spring_MVC_JSP_Backoffice/tomcat
+13-Feb-2026 15:48:57.802 INFO [main] org.apache.catalina.startup.VersionLoggerListener.log CATALINA_HOME:         /home/Java-Spring_MVC_JSP_Backoffice/tomcat
+13-Feb-2026 15:48:57.821 INFO [main] org.apache.catalina.startup.VersionLoggerListener.log Command line argument: --add-opens=java.base/java.lang=ALL-UNNAMED
+13-Feb-2026 15:48:57.821 INFO [main] org.apache.catalina.startup.VersionLoggerListener.log Command line argument: --add-opens=java.base/java.io=ALL-UNNAMED
+13-Feb-2026 15:48:57.822 INFO [main] org.apache.catalina.startup.VersionLoggerListener.log Command line argument: --add-opens=java.base/java.util=ALL-UNNAMED
+13-Feb-2026 15:48:57.822 INFO [main] org.apache.catalina.startup.VersionLoggerListener.log Command line argument: --add-opens=java.base/java.util.concurrent=ALL-UNNAMED
+13-Feb-2026 15:48:57.822 INFO [main] org.apache.catalina.startup.VersionLoggerListener.log Command line argument: --add-opens=java.rmi/sun.rmi.transport=ALL-UNNAMED
+13-Feb-2026 15:48:57.822 INFO [main] org.apache.catalina.startup.VersionLoggerListener.log Command line argument: -Djava.util.logging.config.file=/home/Java-Spring_MVC_JSP_Backoffice/tomcat/conf/logging.properties
+13-Feb-2026 15:48:57.822 INFO [main] org.apache.catalina.startup.VersionLoggerListener.log Command line argument: -Djava.util.logging.manager=org.apache.juli.ClassLoaderLogManager
+13-Feb-2026 15:48:57.822 INFO [main] org.apache.catalina.startup.VersionLoggerListener.log Command line argument: -Djdk.tls.ephemeralDHKeySize=2048
+13-Feb-2026 15:48:57.823 INFO [main] org.apache.catalina.startup.VersionLoggerListener.log Command line argument: -Djava.protocol.handler.pkgs=org.apache.catalina.webresources
+13-Feb-2026 15:48:57.823 INFO [main] org.apache.catalina.startup.VersionLoggerListener.log Command line argument: -Dorg.apache.catalina.security.SecurityListener.UMASK=0027
+13-Feb-2026 15:48:57.823 INFO [main] org.apache.catalina.startup.VersionLoggerListener.log Command line argument: -Ddb.host=127.0.0.1
+13-Feb-2026 15:48:57.823 INFO [main] org.apache.catalina.startup.VersionLoggerListener.log Command line argument: -Ddb.port=3306
+13-Feb-2026 15:48:57.823 INFO [main] org.apache.catalina.startup.VersionLoggerListener.log Command line argument: -Ddb.name=kheng
+13-Feb-2026 15:48:57.823 INFO [main] org.apache.catalina.startup.VersionLoggerListener.log Command line argument: -Ddb.user=kheng
+13-Feb-2026 15:48:57.824 INFO [main] org.apache.catalina.startup.VersionLoggerListener.log Command line argument: -Ddb.password=kheng1234
+13-Feb-2026 15:48:57.824 INFO [main] org.apache.catalina.startup.VersionLoggerListener.log Command line argument: -Dignore.endorsed.dirs=
+13-Feb-2026 15:48:57.824 INFO [main] org.apache.catalina.startup.VersionLoggerListener.log Command line argument: -Dcatalina.base=/home/Java-Spring_MVC_JSP_Backoffice/tomcat
+13-Feb-2026 15:48:57.824 INFO [main] org.apache.catalina.startup.VersionLoggerListener.log Command line argument: -Dcatalina.home=/home/Java-Spring_MVC_JSP_Backoffice/tomcat
+13-Feb-2026 15:48:57.824 INFO [main] org.apache.catalina.startup.VersionLoggerListener.log Command line argument: -Djava.io.tmpdir=/home/Java-Spring_MVC_JSP_Backoffice/tomcat/temp
+13-Feb-2026 15:48:57.827 INFO [main] org.apache.catalina.core.AprLifecycleListener.lifecycleEvent The Apache Tomcat Native library which allows using OpenSSL was not found on the java.library.path: [/usr/java/packages/lib:/usr/lib/x86_64-linux-gnu/jni:/lib/x86_64-linux-gnu:/usr/lib/x86_64-linux-gnu:/usr/lib/jni:/lib:/usr/lib]
+13-Feb-2026 15:48:58.302 INFO [main] org.apache.coyote.AbstractProtocol.init Initializing ProtocolHandler ["http-nio-8080"]
+13-Feb-2026 15:48:58.332 INFO [main] org.apache.catalina.startup.Catalina.load Server initialization in [742] milliseconds
+13-Feb-2026 15:48:58.382 INFO [main] org.apache.catalina.core.StandardService.startInternal Starting service [Catalina]
+13-Feb-2026 15:48:58.382 INFO [main] org.apache.catalina.core.StandardEngine.startInternal Starting Servlet engine: [Apache Tomcat/9.0.89]
+13-Feb-2026 15:48:58.407 INFO [main] org.apache.catalina.startup.HostConfig.deployWAR Deploying web application archive [/home/Java-Spring_MVC_JSP_Backoffice/tomcat/webapps/ROOT.war]
+13-Feb-2026 15:49:03.450 INFO [main] org.apache.jasper.servlet.TldScanner.scanJars At least one JAR was scanned for TLDs yet contained no TLDs. Enable debug logging for this logger for a complete list of JARs that were scanned but no TLDs were found in them. Skipping unneeded JARs during scanning can improve startup time and JSP compilation time.
+13-Feb-2026 15:49:10.959 INFO [main] org.apache.catalina.startup.HostConfig.deployWAR Deployment of web application archive [/home/Java-Spring_MVC_JSP_Backoffice/tomcat/webapps/ROOT.war] has finished in [12,552] ms
+13-Feb-2026 15:49:10.964 INFO [main] org.apache.coyote.AbstractProtocol.start Starting ProtocolHandler ["http-nio-8080"]
+13-Feb-2026 15:49:10.984 INFO [main] org.apache.catalina.startup.Catalina.start Server startup in [12650] milliseconds
