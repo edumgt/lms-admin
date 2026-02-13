@@ -1,0 +1,37 @@
+services:
+  mariadb:
+    image: mariadb:10.6
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-123456}
+      MARIADB_DATABASE: ${DB_NAME:-kheng}
+      MARIADB_USER: ${DB_USERNAME:-kheng}
+      MARIADB_PASSWORD: ${DB_PASSWORD:-kheng1234}
+      TZ: Asia/Seoul
+    volumes:
+      - mariadb_data:/var/lib/mysql
+      - ./db.sql:/docker-entrypoint-initdb.d/db.sql:ro
+    ports:
+      - "3306:3306"
+
+  tomcat:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      DB_HOST: mariadb
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-kheng}
+      DB_USERNAME: ${DB_USERNAME:-kheng}
+      DB_PASSWORD: ${DB_PASSWORD:-kheng1234}
+    ports:
+      - "8080:8080"
+    depends_on:
+      - mariadb
+    volumes:
+      - tomcat_logs:/usr/local/tomcat/logs
+
+volumes:
+  mariadb_data:
+  tomcat_logs:
