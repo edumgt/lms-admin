@@ -309,13 +309,13 @@ public class FileUtil {
 
 	public void ajax_send() throws Exception {
 		String url = "https://kko.emfo-api.co.kr:8080/rest/kakao/send";
-		String data = "messages=[{\"phone\":\"01098183974\",\"sender_key\":\"52826b66301009cf41c8a8da5ca901f3f1316394\",\"tmpl_cd\":\"K524_0002\",\"send_msg\":\"테스트입니다.\"}]";
+		String data = "messages=[{\"phone\":\"01098183974\",\"sender_key\":\"1111\",\"tmpl_cd\":\"K524_0002\",\"send_msg\":\"테스트입니다.\"}]";
 		sendPost(url, data);
 	}
 
 	public void ajax_send2() throws Exception {
 		String url = "https://kko.emfo-api.co.kr:8080/rest/kakao/send";
-		String data = "messages=[{\"phone\":\"01023875836\",\"sender_key\":\"52826b66301009cf41c8a8da5ca901f3f1316394\",\"tmpl_cd\":\"K524_0002\",\"send_msg\":\"테스트입니다.\"}]";
+		String data = "messages=[{\"phone\":\"01023875836\",\"sender_key\":\"1111\",\"tmpl_cd\":\"K524_0002\",\"send_msg\":\"테스트입니다.\"}]";
 		sendPost(url, data);
 	}
 
