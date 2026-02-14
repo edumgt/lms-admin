@@ -4,7 +4,7 @@
  * @author  Jan Kondratowicz <jan@kondratowicz.pl>
  * @author  Uriy Efremochkin <efremochkin@uriy.me>
  * @author  Michał Połtyn <mike@poltyn.com>
- * @author  Damian Zajkowski <damian.zajkowski@gmail.com>
+ * @author  Damian Zajkowski <damian.zajkowski@test.co.kr>
  */
 (function($) {
     "use strict";

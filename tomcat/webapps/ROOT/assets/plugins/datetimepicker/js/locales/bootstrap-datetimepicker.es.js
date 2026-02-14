@@ -1,6 +1,6 @@
 /**
  * Spanish translation for bootstrap-datetimepicker
- * Bruno Bonamin <bruno.bonamin@gmail.com>
+ * Bruno Bonamin <bruno.bonamin@test.co.kr>
  */
 ;(function($){
 	$.fn.datetimepicker.dates['es'] = {

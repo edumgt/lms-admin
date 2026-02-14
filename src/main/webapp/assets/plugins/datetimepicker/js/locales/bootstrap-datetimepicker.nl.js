@@ -1,6 +1,6 @@
 /**
  * Dutch translation for bootstrap-datetimepicker
- * Reinier Goltstein <mrgoltstein@gmail.com>
+ * Reinier Goltstein <mrgoltstein@test.co.kr>
  */
 ;(function($){
 	$.fn.datetimepicker.dates['nl'] = {

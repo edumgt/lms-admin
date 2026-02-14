@@ -1,7 +1,7 @@
 /**
  * Select2 Galician translation
  * 
- * Author: Leandro Regueiro <leandro.regueiro@gmail.com>
+ * Author: Leandro Regueiro <leandro.regueiro@test.co.kr>
  */
 (function ($) {
     "use strict";

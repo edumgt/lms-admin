@@ -1,7 +1,7 @@
 /**
  * Select2 Catalan translation.
  * 
- * Author: David Planella <david.planella@gmail.com>
+ * Author: David Planella <david.planella@test.co.kr>
  */
 (function ($) {
     "use strict";

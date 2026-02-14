@@ -1,7 +1,7 @@
 /**
  * Select2 Serbian translation.
  *
- * @author  Limon Monte <limon.monte@gmail.com>
+ * @author  Limon Monte <limon.monte@test.co.kr>
  */
 (function ($) {
     "use strict";

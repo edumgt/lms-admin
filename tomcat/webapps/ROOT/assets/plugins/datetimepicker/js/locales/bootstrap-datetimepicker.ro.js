@@ -1,6 +1,6 @@
 /**
  * Romanian translation for bootstrap-datetimepicker
- * Cristian Vasile <cristi.mie@gmail.com>
+ * Cristian Vasile <cristi.mie@test.co.kr>
  */
 ;(function($){
 	$.fn.datetimepicker.dates['ro'] = {

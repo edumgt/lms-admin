@@ -1,7 +1,7 @@
 /**
  * Select2 Macedonian translation.
  * 
- * Author: Marko Aleksic <psybaron@gmail.com>
+ * Author: Marko Aleksic <psybaron@test.co.kr>
  */
 (function ($) {
     "use strict";

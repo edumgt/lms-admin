@@ -1,6 +1,6 @@
 /**
  * jQuery Line Progressbar
- * Author: KingRayhan<rayhan095@gmail.com>
+ * Author: KingRayhan<rayhan095@test.co.kr>
  * Author URL: https://electronthemes.com
  * Version: 1.1.2
  */

@@ -1,6 +1,6 @@
 /**
  * Serbian latin translation for bootstrap-datetimepicker
- * Bojan Milosavlević <milboj@gmail.com>
+ * Bojan Milosavlević <milboj@test.co.kr>
  */
 ;(function($){
 	$.fn.datetimepicker.dates['rs'] = {

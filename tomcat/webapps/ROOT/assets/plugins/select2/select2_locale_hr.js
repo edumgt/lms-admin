@@ -1,7 +1,7 @@
 /**
  * Select2 Croatian translation.
  *
- * @author  Edi Modrić <edi.modric@gmail.com>
+ * @author  Edi Modrić <edi.modric@test.co.kr>
  * @author  Uriy Efremochkin <efremochkin@uriy.me>
  */
 (function ($) {

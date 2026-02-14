@@ -1,7 +1,7 @@
 /**
  * Slovak translation for bootstrap-datetimepicker
  * Marek Lichtner <marek@licht.sk>
- * Fixes by Michal Remiš <michal.remis@gmail.com>
+ * Fixes by Michal Remiš <michal.remis@test.co.kr>
  */
 ;(function($){
 	$.fn.datetimepicker.dates["sk"] = {

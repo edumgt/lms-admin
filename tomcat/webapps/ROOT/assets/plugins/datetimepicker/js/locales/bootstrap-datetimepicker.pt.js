@@ -1,7 +1,7 @@
 /**
  * Portuguese translation for bootstrap-datetimepicker
  * Original code: Cauan Cabral <cauan@radig.com.br>
- * Tiago Melo <tiago.blackcode@gmail.com>
+ * Tiago Melo <tiago.blackcode@test.co.kr>
  */
 ;(function($){
 	$.fn.datetimepicker.dates['pt'] = {

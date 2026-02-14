@@ -1,7 +1,7 @@
 /**
  * Select2 Malay translation.
  * 
- * Author: Kepoweran <kepoweran@gmail.com>
+ * Author: Kepoweran <kepoweran@test.co.kr>
  */
 (function ($) {
     "use strict";

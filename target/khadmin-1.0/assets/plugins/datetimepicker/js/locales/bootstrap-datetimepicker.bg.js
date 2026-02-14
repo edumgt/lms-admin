@@ -1,6 +1,6 @@
 /**
  * Bulgarian translation for bootstrap-datetimepicker
- * Apostol Apostolov <apostol.s.apostolov@gmail.com>
+ * Apostol Apostolov <apostol.s.apostolov@test.co.kr>
  */
 ;(function($){
 	$.fn.datetimepicker.dates['bg'] = {

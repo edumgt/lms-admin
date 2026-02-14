@@ -1,6 +1,6 @@
 /**
  * Simplified Chinese translation for bootstrap-datetimepicker
- * Yuan Cheung <advanimal@gmail.com>
+ * Yuan Cheung <advanimal@test.co.kr>
  */
 ;(function($){
 	$.fn.datetimepicker.dates['zh-CN'] = {

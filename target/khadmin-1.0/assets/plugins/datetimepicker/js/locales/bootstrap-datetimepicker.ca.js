@@ -1,6 +1,6 @@
 /**
  * Catalan translation for bootstrap-datetimepicker
- * J. Garcia <jogaco.en@gmail.com>
+ * J. Garcia <jogaco.en@test.co.kr>
  */
 ;(function($){
 	$.fn.datetimepicker.dates['ca'] = {

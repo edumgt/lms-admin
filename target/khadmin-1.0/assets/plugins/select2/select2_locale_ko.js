@@ -1,7 +1,7 @@
 /**
  * Select2 Korean translation.
  * 
- * @author  Swen Mun <longfinfunnel@gmail.com>
+ * @author  Swen Mun <longfinfunnel@test.co.kr>
  */
 (function ($) {
     "use strict";

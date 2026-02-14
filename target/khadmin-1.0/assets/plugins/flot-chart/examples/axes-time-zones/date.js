@@ -27,7 +27,7 @@
  * Contributions:
  * Jan Niehusmann
  * Ricky Romero
- * Preston Hunt (prestonhunt@gmail.com)
+ * Preston Hunt (prestonhunt@test.co.kr)
  * Dov. B Katz (dov.katz@morganstanley.com)
  * Peter Bergström (pbergstr@mac.com)
  * Long Ho

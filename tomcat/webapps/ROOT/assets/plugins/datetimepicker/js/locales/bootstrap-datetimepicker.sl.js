@@ -1,6 +1,6 @@
 /**
  * Slovene translation for bootstrap-datetimepicker
- * Gregor Rudolf <gregor.rudolf@gmail.com>
+ * Gregor Rudolf <gregor.rudolf@test.co.kr>
  */
 ;(function($){
 	$.fn.datetimepicker.dates['sl'] = {

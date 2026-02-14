@@ -1,7 +1,7 @@
 /**
  * Select2 Azerbaijani translation.
  *
- * Author: Farhad Safarov <farhad.safarov@gmail.com>
+ * Author: Farhad Safarov <farhad.safarov@test.co.kr>
  */
 (function ($) {
     "use strict";

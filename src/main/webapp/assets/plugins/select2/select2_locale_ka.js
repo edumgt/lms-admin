@@ -1,7 +1,7 @@
 /**
  * Select2 Georgian (Kartuli) translation.
  * 
- * Author: Dimitri Kurashvili dimakura@gmail.com
+ * Author: Dimitri Kurashvili dimakura@test.co.kr
  */
 (function ($) {
     "use strict";

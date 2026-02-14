@@ -1,6 +1,6 @@
 /**
  * Thai translation for bootstrap-datetimepicker
- * Suchau Jiraprapot <seroz24@gmail.com>
+ * Suchau Jiraprapot <seroz24@test.co.kr>
  */
 ;(function($){
 	$.fn.datetimepicker.dates['th'] = {

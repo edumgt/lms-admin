@@ -1,7 +1,7 @@
 /**
  * Select2 Turkish translation.
  * 
- * Author: Salim KAYABAŞI <salim.kayabasi@gmail.com>
+ * Author: Salim KAYABAŞI <salim.kayabasi@test.co.kr>
  */
 (function ($) {
     "use strict";

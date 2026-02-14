@@ -1,7 +1,7 @@
 /**
  * Select2 Norwegian Bokmål translation.
  *
- * Author: Torgeir Veimo <torgeir.veimo@gmail.com>
+ * Author: Torgeir Veimo <torgeir.veimo@test.co.kr>
  * Author: Bjørn Johansen <post@bjornjohansen.no>
  */
 (function ($) {

@@ -1,6 +1,6 @@
 /**
  * Bahasa translation for bootstrap-datetimepicker
- * Azwar Akbar <azwar.akbar@gmail.com>
+ * Azwar Akbar <azwar.akbar@test.co.kr>
  */
 ;(function($){
 	$.fn.datetimepicker.dates['id'] = {

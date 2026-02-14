@@ -1,7 +1,7 @@
 /**
  * Select2 Bulgarian translation.
  * 
- * @author  Lubomir Vikev <lubomirvikev@gmail.com>
+ * @author  Lubomir Vikev <lubomirvikev@test.co.kr>
  * @author  Uriy Efremochkin <efremochkin@uriy.me>
  */
 (function ($) {

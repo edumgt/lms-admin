@@ -1,7 +1,7 @@
 /**
  * Select2 Vietnamese translation.
  * 
- * Author: Long Nguyen <olragon@gmail.com>
+ * Author: Long Nguyen <olragon@test.co.kr>
  */
 (function ($) {
     "use strict";
