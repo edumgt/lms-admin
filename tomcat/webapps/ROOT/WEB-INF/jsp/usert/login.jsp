@@ -31,6 +31,7 @@
 
 <link href="assets/css/style.css" rel="stylesheet" type="text/css" />
 <link href="assets/css/responsive.css" rel="stylesheet" type="text/css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
 
 
 <style>
@@ -43,6 +44,9 @@
 	background-position: center;
 	background-repeat: no-repeat;
 	background-size: cover;
+}
+body, input, button {
+	font-family: 'Pretendard', 'Nanum Gothic', Helvetica, sans-serif;
 }
 </style>
 </head>
@@ -67,13 +71,13 @@
 				<p>
 
 					<input type="text" name="userid" id="user_login" class="input"
-						value="" size="30" maxlength="12" placeholder="아이디" />
+						value="" size="30" maxlength="50" placeholder="아이디" />
 				</p>
 				<p>
 					<input type="password" name="userpw" id="user_pass" class="input"
 						value="" 
 						style="color:#111"
-						size="30" maxlength="12" placeholder="비번" />
+						size="30" maxlength="30" placeholder="비번" />
 				</p>
 
 

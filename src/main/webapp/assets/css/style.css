@@ -1,5 +1,6 @@
 @import url(https://fonts.googleapis.com/css?family=Open+Sans:100,400,300,500,600,700);
 @import url(https://fonts.googleapis.com/css?family=Oswald:100,400,300,600,700);
+@import url(https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css);
 
 html {
     font-size: 100%;
@@ -14,7 +15,7 @@ html.boxed{
 body {
     background-color: #f1f2f7;
     color: rgba(118, 118, 118, 1.0);
-    font-family: 'Nanum Gothic' , Helvetica, sans-serif;
+    font-family: 'Pretendard', 'Nanum Gothic', Helvetica, sans-serif;
     font-size: 14px;
     padding: 0px !important;
     margin: 0px !important;

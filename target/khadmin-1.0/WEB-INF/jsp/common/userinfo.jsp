@@ -29,6 +29,7 @@
 	
 <link href="assets/css/style.css" rel="stylesheet" type="text/css" />
 <link href="assets/css/responsive.css" rel="stylesheet" type="text/css" />
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
 
 <link href="assets/plugins/icheck/skins/minimal/minimal.css"
 	rel="stylesheet" type="text/css" media="screen" />
@@ -46,7 +47,7 @@
 	</script>
 </c:if>
 
-<body style="font-family: 'Nanum Gothic';">
+<body style="font-family: 'Pretendard', 'Nanum Gothic', sans-serif;">
 
 	<div class='page-topbar '>
 
