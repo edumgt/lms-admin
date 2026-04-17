@@ -100,7 +100,6 @@ canvas = document.getElementById("testcanvas");
 							    startX = curX; startY = curY;
 							}
 							function out(e) { drawing = false; }
-							init();
 							</script>
 <script>
 							
