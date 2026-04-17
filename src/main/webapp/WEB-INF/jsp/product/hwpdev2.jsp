@@ -2,6 +2,16 @@
 	pageEncoding="UTF-8"%>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core"%>
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions"%>
+<!-- 한글 폰트: NanumGothic (Google Fonts CDN) - 캔버스 한글 깨짐 방지 -->
+<style>
+@font-face {
+    font-family: 'NanumGothic';
+    src: url('https://fonts.gstatic.com/s/nanumgothic/v23/PN_3Rut9vws5zB9YqrwCq7un.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+</style>
 <jsp:include page="/WEB-INF/jsp/common/userinfo.jsp" />
 <jsp:include page="/WEB-INF/jsp/common/menu.jsp" />
 <%
@@ -58,7 +68,8 @@ var canvas;
 function init() {
 canvas = document.getElementById("testcanvas");
 							    
-							    ctx.font = '13pt Gulim';
+							    // NanumGothic: 한글이 포함된 캔버스 이미지를 캡쳐할 때 한글 깨짐 방지
+							    ctx.font = '13pt NanumGothic';
 							 
 							    
 							    canvas.addEventListener("mousemove", function (e) { move(e) }, false);
@@ -89,7 +100,6 @@ canvas = document.getElementById("testcanvas");
 							    startX = curX; startY = curY;
 							}
 							function out(e) { drawing = false; }
-							init();
 							</script>
 <script>
 							
@@ -123,13 +133,14 @@ canvas = document.getElementById("testcanvas");
 								}
 							
 							
-drawTextBox(ctx, document.getElementById("hiddendata").innerText.trim(), 10, 10, 920, 1.8);
-var sPos = document.getElementById("hiddendata").innerText.indexOf("작성하세요");
-var tmpTxt = document.getElementById("hiddendata").innerText.substr(sPos+7,document.getElementById("hiddendata").innerText.length);
-</script>
-<script>
-document.getElementById("qstn").value = tmpTxt;
-</script>
+// NanumGothic 폰트가 로딩된 후 캔버스에 한글 텍스트를 그려야 깨짐 없이 표시됨
+document.fonts.load('13pt NanumGothic').then(function() {
+    init();
+    drawTextBox(ctx, document.getElementById("hiddendata").innerText.trim(), 10, 10, 920, 1.8);
+    var sPos = document.getElementById("hiddendata").innerText.indexOf("작성하세요");
+    var tmpTxt = document.getElementById("hiddendata").innerText.substr(sPos+7,document.getElementById("hiddendata").innerText.length);
+    document.getElementById("qstn").value = tmpTxt;
+});
 
 <script>
 	function fn_save() {
