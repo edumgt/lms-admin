@@ -14,7 +14,7 @@ services:
     ports:
       - "3306:3306"
 
-  tomcat:
+  app:
     build:
       context: .
       dockerfile: Dockerfile
@@ -25,13 +25,14 @@ services:
       DB_NAME: ${DB_NAME:-kheng}
       DB_USERNAME: ${DB_USERNAME:-kheng}
       DB_PASSWORD: ${DB_PASSWORD:-kheng1234}
+      TZ: Asia/Seoul
     ports:
       - "8080:8080"
     depends_on:
       - mariadb
     volumes:
-      - tomcat_logs:/usr/local/tomcat/logs
+      - app_logs:/app/logs
 
 volumes:
   mariadb_data:
-  tomcat_logs:
+  app_logs:

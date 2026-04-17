@@ -1,0 +1,204 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="ultarischool.chapter">
+
+	<select id="selListCourseHong2"
+
+		resultType="com.ultarischool.chapter.ChapterVO">
+		SELECT leccode, lecname FROM wiz_lecture
+	</select>
+
+	<select id="selectChapterOneOrd"
+		parameterType="com.ultarischool.chapter.ChapterVO"
+		resultType="com.ultarischool.chapter.ChapterVO">
+		SELECT ord FROM chapter WHERE coid = #{coid} AND ord =
+		#{ord}
+
+
+	</select>
+
+
+	<select id="selectChapterOne" parameterType="java.lang.Integer"
+		resultType="com.ultarischool.chapter.ChapterVO">
+		SELECT
+		idx ,
+		title,
+		time,
+		sample ,
+		url,
+		upfile_name,
+		mtype,
+		html,
+		upfile
+
+		FROM
+		wiz_lecmov
+		where idx = #{sn}
+	</select>
+
+	<insert id="insertChapter"
+		parameterType="com.ultarischool.chapter.ChapterVO">
+		INSERT INTO wiz_lecmov(
+		leccode,
+		title,
+		url,
+		time,
+		sample,
+		mtype,
+		html,
+		upfile_name
+		)
+		VALUES (
+		#{leccode},
+		#{title},
+		#{url},
+		#{time},
+		#{sample},
+		#{mtype},
+		#{html},
+		#{upfile_name}
+		)
+
+	</insert>
+
+	<insert id="insertUsercodeExcel"
+		parameterType="com.ultarischool.chapter.ChapterVO">
+		INSERT INTO usercode ( code1, code2, code3, codename ,
+		code )
+
+		VALUES (
+		#{code1}, #{code2}, #{code3}, #{codename}, #{code}
+		)
+
+	</insert>
+
+	<delete id="deleteChapter"
+		parameterType="com.ultarischool.chapter.ChapterVO">
+		delete from wiz_lecmov where idx = #{idx}
+
+
+	</delete>
+
+	<update id="updateChapter"
+		parameterType="com.ultarischool.chapter.ChapterVO">
+		update wiz_lecmov
+
+		set
+
+		<if test="upfile_name != null and upfile_name != ''">
+			upfile_name = #{upfile_name},
+		</if>
+
+
+		title=#{title},
+		url=#{url},
+		sample=#{sample},
+		time=#{time},
+		mtype=#{mtype}
+		where idx = #{idx}
+
+	</update>
+
+	<select id="selCourseTitle"
+		resultType="com.ultarischool.chapter.ChapterVO"
+		parameterType="java.lang.Integer">
+		SELECT leccode sn, lecname title FROM wiz_lecture WHERE
+		leccode = #{sn}
+	</select>
+
+	<select id="selListCourse"
+
+		resultType="com.ultarischool.chapter.ChapterVO">
+		SELECT sn cosn,title cotitle FROM course
+	</select>
+
+	<select id="selListCourseHong"
+
+		resultType="com.ultarischool.chapter.ChapterVO">
+		SELECT leccode cosn,lecname cotitle FROM wiz_lecture
+	</select>
+
+
+	<select id="selListExam"
+
+		resultType="com.ultarischool.chapter.ChapterVO">
+		SELECT sn cosn,testname cotitle , testcode FROM wiz_test
+	</select>
+
+	<select id="selListBook"
+
+		resultType="com.ultarischool.chapter.ChapterVO">
+		SELECT prdcode,prdname FROM wiz_product
+	</select>
+
+	<select id="selListProductHJ"
+
+		resultType="com.ultarischool.chapter.ChapterVO">
+		SELECT leccode cosn,CONCAT('[동영상강좌] ' , lecname) cotitle
+		FROM wiz_lecture
+		UNION
+		SELECT testcode cosn,CONCAT('[시험] ',testname)
+		cotitle FROM wiz_test
+		UNION
+		SELECT prdcode cosn, concat('[기타] ',prdname)
+		cotitle FROM wiz_product
+	</select>
+
+
+
+
+	<select id="selListPkg2"
+
+		resultType="com.ultarischool.chapter.ChapterVO">
+		SELECT sn cosn,pkgtitle cotitle FROM package
+	</select>
+
+	<select id="selectAllChapter"
+		parameterType="com.ultarischool.chapter.ChapterExample"
+		resultType="com.ultarischool.chapter.ChapterVO">
+		SELECT
+		ch.idx sn,
+		co.leccode coid,
+		ch.title AS chaptitle,
+		ch.mtype AS cotitle,
+		ch.idx ord,
+		ch.time runtime,
+		sample as prv,
+		ch.url
+		mp4url,
+		upfile,
+		upfile_name,
+		html
+
+
+
+		FROM
+		wiz_lecmov AS ch
+		JOIN wiz_lecture AS
+		co ON
+		ch.leccode =
+		co.leccode
+
+		WHERE
+		co.leccode = #{code2}
+
+		ORDER BY ch.title
+		LIMIT ${rowStart-1}, 10
+	</select>
+
+	<select id="countAllChapter"
+		parameterType="com.ultarischool.chapter.ChapterExample"
+		resultType="java.lang.Integer">
+		SELECT COUNT(*)
+		FROM
+		wiz_lecmov AS ch
+		JOIN wiz_lecture AS co
+		ON ch.leccode
+		= co.leccode
+
+
+		WHERE co.leccode = #{code2}
+
+
+	</select>
+</mapper>

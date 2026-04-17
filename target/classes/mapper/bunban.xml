@@ -1,0 +1,296 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//ibatis.apache.org//DTD Mapper 3.0//EN" "http://ibatis.apache.org/dtd/ibatis-3-mapper.dtd">
+
+<mapper namespace="kheng.kr">
+	<sql id="includeCoupon1">
+		WHERE cu_no != 0
+		<if
+			test="searchKeyword!=null and searchKeyword!='' and searchType!=''">
+			<foreach item="item" index="index" collection="searchTypeArr"
+				separator=" OR " open="AND (" close=")">
+				${item} LIKE CONCAT('%',
+				#{searchKeyword},'%' )
+			</foreach>
+		</if>
+
+		<if test="orderKeyword=='1'">
+			ORDER BY cu_status asc, cu_no desc
+		</if>
+		<if test="orderKeyword=='2'">
+			ORDER BY cu_status desc, cu_no desc
+		</if>
+		<if test="orderKeyword=='' or orderKeyword==' '">
+			ORDER BY cu_no desc
+		</if>
+	</sql>
+
+	<select id="selBunbanBBs" parameterType="String"
+		resultType="com.kheng.kr.bunbanVO">
+
+		SELECT
+		sn,bbstype,title,memo1,wdate
+		FROM
+		bbs
+
+
+		where
+		bbstype = #{bbstype}
+
+		ORDER BY sn desc
+
+
+	</select>
+
+	<insert id="bbBbsSave" parameterType="com.kheng.kr.bunbanVO">
+
+		insert into bbs
+		(bbstype,title,memo1)
+
+		values(#{bbstype},#{title},#{memo1})
+
+	</insert>
+
+	<delete id="bbBbsDel" parameterType="String">
+
+		delete from bbs where sn =
+		#{param}
+
+	</delete>
+
+	<select id="selectBunbanCount" resultType="Integer"
+		parameterType="edumgt.common.util.SearchVO">
+		SELECT COUNT(*) FROM bunban
+		<include refid="includeCoupon1" />
+	</select>
+
+	<select id="selectMaxBBNO" resultType="String">
+		SELECT max(cu_no) FROM
+		bunban
+
+	</select>
+
+	<insert id="insCalBunSche" parameterType="com.kheng.kr.bunbanVO">
+		insert into tsche (
+		adminuid,customerid,cuhp,cuemail,cumemo,
+		yyyy,mm,dd,hh,mi,status,prgcode,userid )
+		values (
+		'superadmin','superadmin','','',#{cu_memo},
+		#{yyyy},#{mm},#{dd},'16','0','1',#{cu_no} ,'superadmin')
+	</insert>
+
+	<delete id="delCalBunSche" parameterType="String">
+		delete from tsche where
+		prgcode = #{cu_no}
+	</delete>
+
+
+	<select id="selCalBunSche" parameterType="com.kheng.kr.bunbanVO"
+		resultType="Integer">
+		SELECT count(*) cnt FROM tsche
+		where yyyy = #{yyyy} and mm =
+		#{mm} and dd = #{dd} and prgcode = #{cu_no}
+	</select>
+
+	<select id="selectBunbanList" resultType="com.kheng.kr.bunbanVO"
+		parameterType="edumgt.common.util.SearchVO">
+
+		SELECT cu_no,
+		cu_kind,
+		cu_category,
+		cu_memo cu_subject,
+		cu_number,
+		case
+		cu_status
+		when '1' then '미사용' else cu_memo end cu_status,
+		cu_memo,
+		cu_use_day,
+		cu_use_time,
+
+		cu_opt1,
+
+		cu_opt2,
+
+		cu_opt3,
+
+		cu_opt4,
+
+		cu_opt5,
+		cu_explan,
+		cu_datetime
+		FROM bunban
+
+		<include refid="includeCoupon1" />
+
+		LIMIT ${rowStart-1}, 10
+	</select>
+
+	<insert id="insertBunban" parameterType="com.kheng.kr.bunbanVO">
+		INSERT INTO
+		bunban(cu_kind,
+		cu_category,
+		cu_subject,
+
+		cu_status,
+		cu_memo,
+		cu_use_day,
+		cu_use_time,
+		cu_opt1,
+		cu_opt2,
+		cu_opt3,
+		cu_opt4,
+		cu_opt5,
+		cu_explan
+		)
+		VALUES (
+		#{cu_kind},
+		#{cu_category},
+		#{cu_subject},
+
+		'1',
+		#{cu_memo},
+		#{cu_use_day},
+		#{cu_use_time},
+		#{cu_opt1},
+		#{cu_opt2},
+		'',
+		'',
+		#{cu_opt5},
+		#{cu_explan}
+		)
+
+	</insert>
+
+	<update id="updateBunban" parameterType="com.kheng.kr.bunbanVO">
+		UPDATE bunban
+		SET
+		cu_explan = #{cu_explan},
+		cu_number = #{cu_number},
+		cu_use_day =
+		#{cu_use_day},
+		cu_use_time = #{cu_use_time},
+		cu_opt1 = #{cu_opt1},
+		cu_opt2 = #{cu_opt2},
+		cu_opt5 = #{cu_opt5},
+		cu_opt3 = #{cu_opt3},
+		cu_memo = #{cu_memo}
+
+		WHERE
+		cu_no=#{cu_no}
+	</update>
+
+	<select id="delBUmeminfo" parameterType="com.kheng.kr.bunbanVO">
+		delete FROM wiz_meminfo
+		WHERE skin = #{skin} and agreement = #{agreement}
+	</select>
+
+	<select id="delBUsugang" parameterType="com.kheng.kr.bunbanVO">
+		delete FROM wiz_lecatt
+		where memid = #{agreement}
+	</select>
+
+
+
+	<select id="insBUmeminfo" parameterType="com.kheng.kr.bunbanVO">
+		insert wiz_meminfo
+		(skin,agreement) values ( #{skin} , #{agreement} )
+	</select>
+
+	<select id="delBUotherinfo"
+		parameterType="com.kheng.kr.bunbanVO">
+		delete FROM wiz_otherinfo
+		WHERE idx = #{skin} and type =
+		#{agreement}
+	</select>
+
+
+
+	<select id="insBUotherinfo"
+		parameterType="com.kheng.kr.bunbanVO">
+		insert wiz_otherinfo
+		(idx,type) values ( #{skin} ,
+		#{agreement} )
+	</select>
+
+	<select id="selbunuser1" parameterType="String"
+		resultType="com.kheng.kr.bunbanVO">
+		SELECT id,NAME,addinfo3,addinfo4,addinfo5 FROM wiz_member
+		WHERE id NOT in
+		(SELECT agreement FROM wiz_meminfo WHERE skin =
+		#{cu_no})
+		and bgubun != '탈퇴'
+		and memo = 'Y'
+		ORDER BY name
+	</select>
+
+	<select id="selbunuser2" parameterType="String"
+		resultType="com.kheng.kr.bunbanVO">
+		SELECT id,NAME,addinfo3,addinfo4,addinfo5 FROM wiz_member
+		WHERE id in
+		(SELECT agreement FROM wiz_meminfo WHERE skin = #{cu_no})
+		and bgubun != '탈퇴'
+		and memo = 'Y'
+		ORDER BY name
+	</select>
+
+	<select id="selbunlec1" parameterType="String"
+		resultType="com.kheng.kr.bunbanVO">
+		SELECT leccode,lecname FROM wiz_lecture
+		WHERE leccode not in
+		(SELECT type FROM wiz_otherinfo WHERE idx = #{cu_no})
+
+		ORDER BY lecname
+	</select>
+
+	<select id="selbunlec2" parameterType="String"
+		resultType="com.kheng.kr.bunbanVO">
+		SELECT leccode,lecname FROM wiz_lecture
+		WHERE leccode in
+		(SELECT type FROM wiz_otherinfo WHERE idx = #{cu_no})
+
+		ORDER BY lecname
+	</select>
+
+
+	<select id="selectBunbanOne" parameterType="String"
+		resultType="com.kheng.kr.bunbanVO">
+		SELECT cu_no,
+		cu_kind,
+		cu_category,
+		cu_subject,
+		cu_number,
+		case
+		cu_status when '1' then '미사용' else cu_memo end cu_status,
+		cu_memo,
+		cu_use_day,
+		cu_use_time,
+
+		cu_opt1,
+
+		cu_opt2,
+		cu_opt3,
+
+		cu_opt1,
+
+		cu_opt4,
+		cu_opt5,
+		cu_explan,
+		cu_datetime
+		FROM bunban
+
+		WHERE cu_no=#{cu_no}
+	</select>
+
+	<delete id="deleteBunbanOne" parameterType="String">
+		delete from bunban
+		WHERE CAST(cu_no AS CHAR ) = #{cu_no}
+	</delete>
+
+
+
+
+
+
+
+
+</mapper>
+

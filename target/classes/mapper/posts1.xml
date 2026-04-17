@@ -1,0 +1,349 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="ultarischool.school">
+
+
+	<update id="postUpMain" parameterType="Integer">
+		update wiz_bbs set
+		recom='1'
+
+		where
+		idx=#{sn}
+
+	</update>
+
+	<update id="postUpMain2" parameterType="Integer">
+		update wiz_bbs set
+		recom='0'
+
+		where
+		idx=#{sn}
+
+	</update>
+
+	<select id="selectPosts1List"
+		resultType="com.ultarischool.notice.Posts1VO"
+		parameterType="com.ultarischool.notice.SearchVO">
+
+		SELECT
+		wiz_bbs.idx,prdcode,tidx,leccode,wiz_bbs.code,wiz_bbscat.catname,prino,
+		grpno,depno,star,memid,memgrp,NAME,email,subject,content,wdate
+		FROM
+		wiz_bbs LEFT OUTER JOIN wiz_bbscat ON wiz_bbs.code = wiz_bbscat.code
+
+		<include refid="includeposts1" />
+
+		LIMIT ${rowStart-1}, 10
+	</select>
+
+	<select id="selectPosts1One" parameterType="String"
+		resultType="com.ultarischool.notice.Posts1VO">
+		SELECT
+		wiz_bbs.idx,prdcode,tidx,leccode,wiz_bbs.code,wiz_bbscat.catname,prino,
+		grpno,depno,star,memid,memgrp,name,email,subject,content,wdate,upfile5
+		FROM
+		wiz_bbs LEFT OUTER JOIN wiz_bbscat ON wiz_bbs.code =
+		wiz_bbscat.code
+
+		where wiz_bbs.idx=#{sn}
+	</select>
+
+	<delete id="deleteCalOne" parameterType="String">
+		delete from tsche where
+		sn = #{sn}
+	</delete>
+
+	<select id="selectCalOne"
+		resultType="com.ultarischool.notice.calendar" parameterType="String">
+		SELECT
+		sn,adminuid,customerid,cuhp,cuemail,cumemo,userid,
+
+		ifnull(yyyy,'2021')
+		yyyy,
+		ifnull(mm,'11') mm,
+		ifnull(dd,'11') dd,
+		ifnull(hh,'11') hh,
+		ifnull(mi,'0') mi,
+
+		status,
+		case
+		when (
+		DATEDIFF(str_to_date(concat(yyyy,'-',mm,'-',dd),'%Y-%m-%d') ,
+		curdate()) ) > 0 then concat('+',(
+		DATEDIFF(str_to_date(concat(yyyy,'-',mm,'-',dd),'%Y-%m-%d') ,
+		curdate()) ))
+		when 0 > (
+		DATEDIFF(str_to_date(concat(yyyy,'-',mm,'-',dd),'%Y-%m-%d') ,
+		curdate()) ) then concat('',(
+		DATEDIFF(str_to_date(concat(yyyy,'-',mm,'-',dd),'%Y-%m-%d') ,
+		curdate()) ))
+		when (
+		DATEDIFF(str_to_date(concat(yyyy,'-',mm,'-',dd),'%Y-%m-%d') ,
+		curdate()) ) = 0 then concat('',(
+		DATEDIFF(str_to_date(concat(yyyy,'-',mm,'-',dd),'%Y-%m-%d') ,
+		curdate()) ))
+		end ddd, 
+		prgcode,
+		(SELECT cu_memo FROM bunban WHERE cu_no = prgcode) title
+		from tsche where sn = #{sn}
+	</select>
+
+
+
+	<insert id="insertCalOne"
+		parameterType="com.ultarischool.notice.calendar">
+		insert into tsche (
+		adminuid,customerid,cuhp,cuemail,cumemo,
+		yyyy,mm,dd,hh,mi,status,prgcode,userid )
+		values (
+		#{adminuid},#{customerid},#{cuhp},#{cuemail},#{cumemo},
+		#{yyyy},#{mm},#{dd},#{hh},#{mi},#{status},#{prgcode} ,#{userid})
+	</insert>
+
+	<update id="updateCalOne"
+		parameterType="com.ultarischool.notice.calendar">
+		update tsche set
+		adminuid=#{adminuid},customerid=#{customerid},cuhp=#{cuhp},cuemail=#{cuemail},cumemo=#{cumemo},
+		yyyy=#{yyyy},mm=#{mm},dd=#{dd},hh=#{hh},mi=#{mi},status=#{status},userid=#{userid}
+		,prgcode=#{prgcode}
+		where sn = #{sn}
+	</update>
+
+	<select id="selectCalList"
+		resultType="com.ultarischool.notice.calendar">
+		SELECT sn,adminuid,customerid,cuhp,cuemail,cumemo,userid,
+
+		ifnull(yyyy,'2023') yyyy,
+		ifnull(mm,'11') mm,
+		ifnull(dd,'11') dd,
+		ifnull(hh,'11') hh,
+		ifnull(mi,'0') mi,
+
+		status,
+		case
+		when (
+		DATEDIFF(str_to_date(concat(yyyy,'-',mm,'-',dd),'%Y-%m-%d') ,
+		curdate()) ) > 0 then concat('+',(
+		DATEDIFF(str_to_date(concat(yyyy,'-',mm,'-',dd),'%Y-%m-%d') ,
+		curdate()) ))
+		when 0 > (
+		DATEDIFF(str_to_date(concat(yyyy,'-',mm,'-',dd),'%Y-%m-%d') ,
+		curdate()) ) then concat('',(
+		DATEDIFF(str_to_date(concat(yyyy,'-',mm,'-',dd),'%Y-%m-%d') ,
+		curdate()) ))
+		when (
+		DATEDIFF(str_to_date(concat(yyyy,'-',mm,'-',dd),'%Y-%m-%d') ,
+		curdate()) ) = 0 then concat('',(
+		DATEDIFF(str_to_date(concat(yyyy,'-',mm,'-',dd),'%Y-%m-%d') ,
+		curdate()) ))
+		end ddd,
+		prgcode,
+		(SELECT cu_memo FROM bunban WHERE cu_no = prgcode) title
+		from tsche where hh != ''
+
+	</select>
+
+	<delete id="posts1Delete" parameterType="String">
+		delete from
+		wiz_bbs
+		where
+		idx = #{sn}
+	</delete>
+
+
+	<insert id="insertPosts1One"
+		parameterType="com.ultarischool.notice.Posts1VO">
+		insert into tposts (
+		userid,wdate,title,post,memo,imgfile )
+		values ( #{userid}
+		,
+		current_timestamp() , #{title},#{post},#{memo},#{imgfile})
+	</insert>
+
+	<insert id="insNotice"
+		parameterType="com.ultarischool.notice.Posts1VO">
+		insert into wiz_bbs (
+		memid,subject,content,testcode,content_m , code,upfile5 )
+		values (
+		#{memid},
+		#{subject},#{content},'','','notice',#{upfile5})
+	</insert>
+
+	<update id="updatePosts1One"
+		parameterType="com.ultarischool.notice.Posts1VO">
+		update tposts set userid=#{userid},
+		imgfile=#{imgfile},title=#{title},post=#{post},memo=#{memo}
+
+		where
+		sn=#{sn}
+
+	</update>
+
+	<update id="updNotice"
+		parameterType="com.ultarischool.notice.Posts1VO">
+		update wiz_bbs set
+
+		<if test="upfile5 != null and upfile5 != ''">
+			upfile5 = #{upfile5},
+		</if>
+
+		subject=#{subject},
+		content=#{content}
+
+		where
+		idx=#{idx}
+
+	</update>
+
+
+
+	<update id="updatePosts11One"
+		parameterType="com.ultarischool.notice.Posts1VO">
+		update tposts set userid=#{userid},
+		title=#{title},post=#{post},memo=#{memo}
+
+		where sn=#{sn}
+
+	</update>
+
+
+
+
+	<sql id="includeposts1">
+		where wiz_bbs.code = 'notice'
+		<if
+			test="searchKeyword!=null and searchKeyword!='' and searchType!=''">
+			<foreach item="item" index="index" collection="searchTypeArr"
+				separator=" OR " open="AND (" close=")">
+				${item} LIKE
+				CONCAT('%',#{searchKeyword},'%' )
+			</foreach>
+		</if>
+
+		<if test="orderKeyword=='1'">
+			ORDER BY wdate DESC
+		</if>
+		<if test="orderKeyword=='2'">
+			ORDER BY wdate DESC
+		</if>
+		<if test="orderKeyword=='' or orderKeyword==' '">
+			ORDER BY wdate DESC
+		</if>
+
+
+	</sql>
+
+	<sql id="includeposts2">
+		WHERE 1 = 1
+		<if
+			test="searchKeyword!=null and searchKeyword!='' and searchType!=''">
+			<foreach item="item" index="index" collection="searchTypeArr"
+				separator=" OR " open="AND (" close=")">
+				${item} LIKE
+				CONCAT('%',#{searchKeyword},'%' )
+			</foreach>
+		</if>
+
+		<if test="orderKeyword=='1'">
+			ORDER BY regdate DESC
+		</if>
+		<if test="orderKeyword=='2'">
+			ORDER BY regdate DESC
+		</if>
+		<if test="orderKeyword=='' or orderKeyword==' '">
+			ORDER BY regdate DESC
+		</if>
+
+
+	</sql>
+
+
+
+
+	<select id="selectPosts1Count" resultType="Integer"
+		parameterType="com.ultarischool.notice.SearchVO">
+		select count(*) from wiz_bbs
+		<include refid="includeposts1" />
+	</select>
+
+
+
+
+	<select id="selectB2BBoardCount" resultType="Integer"
+		parameterType="com.ultarischool.notice.SearchVO">
+		SELECT COUNT(*) FROM b2bboard
+		where etcgoid = #{code2}
+	</select>
+
+	<select id="selectB2BBoardList"
+		resultType="com.ultarischool.notice.Posts1VO"
+		parameterType="com.ultarischool.notice.SearchVO">
+		SELECT
+		sn,etcgoid,wrid,btype,title,memo,vcnt,fileup,wdate from b2bboard
+
+
+		where
+		etcgoid = #{code2}
+
+		LIMIT ${rowStart-1}, 10
+	</select>
+
+	<select id="selListB2B"
+		resultType="com.ultarischool.notice.Posts1VO"
+		parameterType="com.ultarischool.notice.SearchVO">
+		SELECT sn , elsname FROM etcgo
+
+	</select>
+
+
+
+	<select id="selectStudyPosts1Count" resultType="Integer"
+		parameterType="com.ultarischool.notice.SearchVO">
+		SELECT count(*)
+		FROM wiz_bbs LEFT OUTER JOIN wiz_bbscat ON wiz_bbs.code
+		= wiz_bbscat.code
+
+		where wiz_bbs.code = 'lec_review'
+
+		<if test="wdate1 != null and wdate1 != ''">
+			AND wdate between
+			#{wdate1} and #{wdate2}
+		</if>
+
+
+		<if test="code2 != null and code2 != ''">
+			and leccode = #{code2}
+		</if>
+
+	</select>
+
+	<select id="selectStudyPosts1List"
+		resultType="com.ultarischool.notice.Posts1VO"
+		parameterType="com.ultarischool.notice.SearchVO">
+		SELECT
+		wiz_bbs.idx,prdcode,tidx,leccode,wiz_bbs.code,wiz_bbscat.catname,prino,
+		grpno,depno,star,
+		memid,
+		memgrp,
+		(select name from wiz_member where id = memid ) name,
+		email,
+		subject,content,wdate,ifnull(recom,0)recom
+		FROM
+		wiz_bbs LEFT OUTER JOIN wiz_bbscat ON wiz_bbs.code =
+		wiz_bbscat.code
+		where wiz_bbs.code = 'lec_review'
+		<if test="wdate1 != null and wdate1 != ''">
+			AND wdate between
+			#{wdate1} and #{wdate2}
+		</if>
+		<if test="code2 != null and code2 != ''">
+			and leccode = #{code2}
+		</if>
+		ORDER BY wdate desc
+		LIMIT ${rowStart-1}, 10
+	</select>
+
+
+
+</mapper>
+

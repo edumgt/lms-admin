@@ -2,7 +2,7 @@ package main.java.app.hgm.bbs;
 
 import java.io.File;
 import java.util.List;
-import javax.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletRequest;
 import main.java.app.hgm.bbs.BbsCtr;
 import main.java.app.hgm.bbs.BbsSvc;
 import main.java.app.hgm.bbs.bbs;

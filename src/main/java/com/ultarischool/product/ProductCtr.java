@@ -4,10 +4,11 @@ import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.util.List;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.xssf.usermodel.XSSFCell;
@@ -91,7 +92,7 @@ public class ProductCtr {
 			if (faqinfo.getImgfile().indexOf(".pdf") > 1) {
 
 				File source = new File(path + "/" + faqinfo.getImgfile());
-				PDDocument pdfDoc = PDDocument.load(source);
+				PDDocument pdfDoc = Loader.loadPDF(source);
 				String text = new PDFTextStripper().getText(pdfDoc);
 				
 				output = text;

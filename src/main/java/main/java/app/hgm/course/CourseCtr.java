@@ -1,8 +1,8 @@
 package main.java.app.hgm.course;
 
 import java.util.List;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 import main.java.app.hgm.chapter.ChapterVO;
 import main.java.app.hgm.product.ProductSvc;
 import org.springframework.beans.factory.annotation.Autowired;

@@ -1,7 +1,7 @@
 package main.java.app.hgm.product;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import main.java.app.hgm.bbs.bbsExample;
 
@@ -18,10 +18,12 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.client.ResponseErrorHandler;
 import org.springframework.web.client.RestTemplate;
 
-import javax.annotation.PostConstruct;
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpSession;
+import jakarta.annotation.PostConstruct;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 
+import java.io.IOException;
+import java.net.URI;
 import java.util.Base64;
 import java.util.HashMap;
 import java.util.Map;
@@ -40,12 +42,12 @@ public class PaymentController {
 	private void init() {
 		restTemplate.setErrorHandler(new ResponseErrorHandler() {
 			@Override
-			public boolean hasError(ClientHttpResponse response) {
+			public boolean hasError(ClientHttpResponse response) throws IOException {
 				return false;
 			}
 
 			@Override
-			public void handleError(ClientHttpResponse response) {
+			public void handleError(URI url, HttpMethod method, ClientHttpResponse response) throws IOException {
 			}
 		});
 	}

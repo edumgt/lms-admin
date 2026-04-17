@@ -1,6 +1,6 @@
 package com.tistory.pentode.service;
 
-import javax.annotation.Resource;
+import jakarta.annotation.Resource;
 
 
 import org.springframework.stereotype.Controller;

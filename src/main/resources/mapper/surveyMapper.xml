@@ -1,0 +1,268 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="khsmart.survey">
+
+	<select id="getSurveyList"
+		parameterType="com.khsmart.survey.SurveyExample"
+		resultType="com.khsmart.survey.Survey">
+
+		SELECT
+		ws.testcode,idx,
+
+		testicon,
+
+		title,
+		question,
+		time,
+		testname,
+		showset,
+		searchkey,
+		(SELECT codename lectpname from usercode
+		where CODE = searchkey) lectpname,
+		info_name1,
+		info_value1,
+		wdate,
+		testimg_r,
+		testimg_l1,
+		testimg_m1,
+		testimg_s1,
+		(SELECT COUNT(*) FROM
+		wiz_question WHERE
+		wiz_question.testcode = wt.testcode and
+		wiz_question.subidx = ws.idx)
+		svcnt
+
+		,kqs.qcnt,mdate
+
+		FROM wiz_testsub ws JOIN
+		wiz_test wt
+		ON ws.testcode = wt.testcode
+
+		LEFT OUTER JOIN (select
+		tsn,COUNT(*) qcnt from khtestqstn group by tsn)
+		kqs ON kqs.tsn = wt.sn
+		
+		where 1=1
+		
+		<if test="showset != null and showset != ''">
+			and showset = #{showset}
+		</if>
+		
+		<if test="testname != null and testname != ''">
+			and testname like concat('%',#{testname},'%')
+		</if>
+
+
+		order by qcnt DESC, idx DESC, testicon
+		LIMIT ${rowStart-1},10
+	</select>
+
+	<select id="countBySvtype"
+		parameterType="com.khsmart.survey.SurveyExample"
+		resultType="java.lang.Integer">
+
+		select count(*) from wiz_test 
+		where 1=1
+		
+		<if test="showset != null and showset != ''">
+			and showset = #{showset}
+		</if>
+		
+		<if test="testname != null and testname != ''">
+			and testname like concat('%',#{testname},'%')
+		</if>
+		
+		
+	</select>
+
+	<select id="getSurvey" parameterType="java.lang.Integer"
+		resultType="com.khsmart.survey.Survey">
+		SELECT
+		ws.testcode,idx,
+
+		testicon,
+
+		title,
+		question,
+		time,
+		testname,
+		showset,
+
+		searchkey,
+		
+		prior,
+		ordercnt,
+		mdate,
+
+		info_name1,
+		info_value1,
+		wdate,
+		wt.testimg_r,
+		wt.testimg_l1,
+		wt.testimg_m1,
+		wt.testimg_s1,
+		wt.content,
+		sellprice,
+		conprice,
+		(SELECT
+		COUNT(*) FROM
+		wiz_question WHERE
+		wiz_question.testcode =
+		wt.testcode
+		and
+		wiz_question.subidx = ws.idx)
+		svcnt
+
+		FROM wiz_testsub ws
+		JOIN
+		wiz_test wt
+		ON ws.testcode = wt.testcode
+		where idx
+		= #{idx}
+	</select>
+
+	<update id="updateSurveyBySn"
+		parameterType="com.khsmart.survey.Survey">
+		update survey set
+		svname = #{svname},
+		svmemo = #{svmemo},
+		time = #{time},
+		question = #{question},
+		conprice =
+		#{conprice},
+		sellprice
+		= #{sellprice},
+		content = #{content}
+		where sn =
+		#{sn};
+	</update>
+
+	<update id="updateSurveyByTcode1"
+		parameterType="com.khsmart.survey.Survey">
+		update wiz_testsub set
+		title = #{title},
+
+		time = #{time},
+		question = #{question}
+
+		where testcode = #{testcode};
+	</update>
+	<update id="updateSurveyByTcode2"
+		parameterType="com.khsmart.survey.Survey">
+		update wiz_test set
+
+		<if test="testimg_r != null and testimg_r != ''">
+			testimg_r = #{testimg_r},
+		</if>
+		<if test="testimg_l1 != null and testimg_l1 != ''">
+			testimg_l1 = #{testimg_l1},
+		</if>
+		testname = #{testname},
+		conprice = #{conprice},
+		sellprice = #{sellprice},
+		testicon = #{testicon},
+		searchkey = #{searchkey},
+		content = #{content},
+		
+		prior = #{prior},
+		ordercnt = #{ordercnt},
+		
+		mdate = #{mdate},
+		showset = #{showset}
+		
+		where
+		testcode = #{testcode};
+	</update>
+
+	<insert id="insertSurvey"
+		parameterType="com.khsmart.survey.Survey">
+		insert into survey(svname, svtype, svmemo) values
+		(#{svname}, #{svtype},
+		#{svmemo});
+	</insert>
+
+	<insert id="testInsert"
+		parameterType="com.khsmart.survey.Survey">
+		insert into wiz_test(
+		testcode,
+		testname,
+		showset,
+		
+		sellprice,
+		content,
+		
+		testimg_r,testimg_l1,conprice,testicon,searchkey,
+		
+		prior,ordercnt,mdate)
+		values
+		(
+		CONCAT(
+		DATE_FORMAT(SYSDATE(),'%y%h%i%s'),FLOOR(10 + (RAND() * 89)) ),
+		#{testname},
+		#{showset},
+		
+		#{sellprice},
+		#{content},
+		
+		#{testimg_r},#{testimg_l1},#{conprice},#{testicon},#{searchkey},
+		
+		#{prior},#{ordercnt},#{mdate});
+	</insert>
+
+	<insert id="testInsertSub"
+		parameterType="com.khsmart.survey.Survey">
+		insert into wiz_testsub(testcode,title, question,time)
+		values
+		(#{testcode},#{title}, #{question},#{time});
+	</insert>
+
+	<delete id="deleteSurvey" parameterType="java.lang.Integer">
+		delete from survey where
+		sn = #{sn}
+	</delete>
+
+	<delete id="delTest" parameterType="String">
+		delete from wiz_test where
+		testcode = #{testcode}
+	</delete>
+	<delete id="delTestSub" parameterType="String">
+		delete from wiz_testsub
+		where
+		testcode = #{testcode}
+	</delete>
+	<delete id="delTestAns" parameterType="String">
+		delete from edmsaveexam where
+		examno = #{testcode}
+	</delete>
+	<delete id="delTestQQQ" parameterType="String">
+		delete from khtestqstn WHERE tsn = (SELECT sn FROM wiz_test WHERE testcode = #{testcode}) 
+	</delete>
+	<delete id="delTestORDER1" parameterType="String">
+		delete from wiz_test_order WHERE testcode = #{testcode}
+	</delete>
+	
+
+
+	<select id="getMxSN" resultType="String">
+		SELECT testcode FROM wiz_test
+		WHERE sn = (SELECT MAX(sn) FROM wiz_test)
+	</select>
+
+	<select id="getAllSurveyList"
+		resultType="com.khsmart.survey.Survey">
+		SELECT
+		ws.testcode,
+		idx,
+		title,
+		testname,testicon,
+		(SELECT
+		COUNT(*) FROM
+		wiz_question WHERE wiz_question.testcode = wt.testcode
+		and
+		wiz_question.subidx = ws.idx) svcnt
+		FROM wiz_testsub ws JOIN
+		wiz_test
+		wt ON ws.testcode = wt.testcode
+		order by title desc
+	</select>
+</mapper>
