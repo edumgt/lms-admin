@@ -23,8 +23,8 @@ export const SCREENS = {
     listKey: 'listView',
     filters: [{ name: 'code1', label: '대분류', type: 'select', options: fromList('code2List', 'code1', 'code1'), all: '전체' }],
     columns: [link(text('code', '코드')), text('codename', '코드명', { flex: 2 }), text('code1', '대분류'), text('code2', '중분류'), text('code3', '소분류')],
-    open: (r, f) => `usercodeRead?idx=${q(r.id)}&code2=${q(f.code2)}`,
-    actions: [{ label: '신규 코드', legacy: 'codetForm', primary: true }],
+    open: (r, f) => ({ route: `/codes/${r.id}?code2=${q(f.code2)}` }),
+    actions: [{ label: '신규 코드', route: '/codes/new', primary: true }],
   },
   etcgoList: {
     title: '보호자 관리', group: 'member',
@@ -39,8 +39,8 @@ export const SCREENS = {
     listKey: 'listview',
     filters: [],
     columns: [link(text('userid', '아이디')), text('username', '이름'), text('codename', '분류'), text('mobile', '연락처')],
-    open: (r) => `staffRead?userid=${q(r.userid)}`,
-    actions: [{ label: '신규 관리자', legacy: 'staffForm', primary: true }],
+    open: (r) => ({ route: `/staff/${q(r.userid)}` }),
+    actions: [{ label: '신규 관리자', route: '/staff/new', primary: true }],
   },
   chapterList: {
     title: '강의/과제 관리', group: 'course',
@@ -51,8 +51,8 @@ export const SCREENS = {
       link(text('chaptitle', '이름', { flex: 2, minWidth: 220 })), num('runtime', '러닝타임(분)'), text('prv', '맛보기'),
       text('mp4url', 'Youtube URL', { minWidth: 180 }), text('upfile_name', '첨부파일', { minWidth: 160 }),
     ],
-    open: (r) => `chapterRead?sn=${q(r.sn)}`,
-    actions: [{ label: '신규 강의', legacy: 'chapterForm', primary: true }],
+    open: (r, f) => ({ route: `/chapters/${r.sn}?code2=${q(f.code2)}` }),
+    actions: [{ label: '신규 강의', route: (f) => `/chapters/new?code2=${q(f.code2)}`, primary: true }],
   },
   worklist: {
     title: '첨삭과제 관리', group: 'course',
@@ -175,8 +175,8 @@ export const SCREENS = {
       link(text('prdname', '교재명', { flex: 2, minWidth: 240 })), won('sellprice', '가격'),
       flagCol('pirnt', '프린트물', { onLabel: '프린트', offLabel: '-' }), flagCol('showset', '노출'),
     ],
-    open: (r) => `productRead?prdcode=${q(r.prdcode)}`,
-    actions: [{ label: '신규 교재', legacy: 'productForm', primary: true }],
+    open: (r) => ({ route: `/products/${r.prdcode}` }),
+    actions: [{ label: '신규 교재', route: '/products/new', primary: true }],
   },
   basketList: {
     title: '주문관리', group: 'book',
@@ -238,7 +238,7 @@ export const SCREENS = {
     listKey: 'listview',
     filters: [],
     columns: [link(text('title', '대문구', { flex: 2, minWidth: 200 })), text('subtitle', '소문구', { flex: 2, minWidth: 200 }), text('info', '링크주소', { minWidth: 180 }), text('img1', '이미지', { minWidth: 160 })],
-    open: (r) => `slbannerRead?sn=${q(r.sn)}`,
-    actions: [{ label: '신규 배너', legacy: 'slbannerForm', primary: true }],
+    open: (r) => ({ route: `/banners/${r.sn}` }),
+    actions: [{ label: '신규 배너', route: '/banners/new', primary: true }],
   },
 };

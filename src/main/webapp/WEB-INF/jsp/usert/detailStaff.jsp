@@ -31,7 +31,7 @@
 											type="text" value="${staffVO.userid}"
 											style="width: 49%; height: 33px; border: 1px solid #ee3333"
 											placeholder="아이디 입력" required> <input name="userpw"
-											id="userpw" type="password" value="${staffVO.userpw}"
+											id="userpw" type="password" value="" placeholder="변경 시에만 입력"
 											style="width: 49%; height: 33px; border: 1px solid #ee3333"
 											placeholder="비번 입력" required></td>
 									</tr>

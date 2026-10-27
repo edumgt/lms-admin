@@ -80,7 +80,9 @@ button, input, select { font-family: inherit; }
 .form-grid { display: grid; grid-template-columns: 140px minmax(0, 640px); gap: 14px 20px; align-items: start; }
 .form-grid > label { padding-top: 9px; font-weight: 600; color: var(--ink-2); }
 .form-grid .req { color: var(--danger); }
-.form-grid .input { width: 100%; }
+.form-grid .input, .form-grid .select { width: 100%; }
+.form-grid .textarea { height: auto; padding: 8px 12px; line-height: 1.5; resize: vertical; }
+.form-grid .file-preview { max-width: 220px; max-height: 120px; border-radius: 6px; box-shadow: inset 0 0 0 1px var(--line); display: block; }
 .form-grid .stack { display: grid; gap: 8px; }
 .form-grid .row { display: flex; gap: 8px; }
 .form-grid .static { padding-top: 9px; }

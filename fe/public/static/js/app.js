@@ -9,10 +9,18 @@ import { renderMonthlyStats, renderCourseStats, renderExamStats } from './pages/
 import { renderScreen } from './pages/screen.js';
 import { SCREENS } from './screens.js';
 import { renderGuardianForm } from './pages/guardian.js';
+import { renderStaffForm } from './pages/staff.js';
+import { renderLegacyForm } from './pages/legacyform.js';
+import { FORMS } from './forms.js';
 
 // Detail/form screens migrated from JSP: pattern -> { title, menu route to highlight, render(view, id) }
 const FORM_ROUTES = [
   { pattern: /^\/guardians\/(new|\d+)$/, title: '보호자', menu: '/s/etcgoList', render: renderGuardianForm },
+  { pattern: /^\/staff\/(new|[^/]+)$/, title: '관리자', menu: '/s/staffList', render: renderStaffForm },
+  { pattern: /^\/codes\/(new|\d+)$/, title: '코드', menu: '/s/usercodeList', render: renderLegacyForm(FORMS.codes) },
+  { pattern: /^\/banners\/(new|\d+)$/, title: '홈피 배너', menu: '/s/slbannerList', render: renderLegacyForm(FORMS.banners) },
+  { pattern: /^\/chapters\/(new|\d+)$/, title: '강의/과제', menu: '/s/chapterList', render: renderLegacyForm(FORMS.chapters) },
+  { pattern: /^\/products\/(new|\d+)$/, title: '교재', menu: '/s/productList', render: renderLegacyForm(FORMS.products) },
 ];
 
 const ROUTES = {
@@ -30,7 +38,9 @@ const root = document.getElementById('app');
 let cleanup = null;
 
 async function navigate() {
-  const path = (window.location.hash.replace(/^#/, '') || '/dashboard').split('?')[0];
+  const [rawPath, rawQuery] = (window.location.hash.replace(/^#/, '') || '/dashboard').split('?');
+  const path = decodeURIComponent(rawPath);
+  const query = Object.fromEntries(new URLSearchParams(rawQuery || ''));
 
   if (typeof cleanup === 'function') cleanup();
   cleanup = null;
@@ -56,7 +66,7 @@ async function navigate() {
   }
 
   const form = FORM_ROUTES.map((r) => ({ r, m: path.match(r.pattern) })).find((x) => x.m);
-  const route = ROUTES[path] || (form && { title: form.r.title, render: (v) => form.r.render(v, form.m[1]) });
+  const route = ROUTES[path] || (form && { title: form.r.title, render: (v) => form.r.render(v, form.m[1], query) });
   if (!route) { window.location.replace('#/dashboard'); return; }
 
   const view = mountShell(root, form ? form.r.menu : path);

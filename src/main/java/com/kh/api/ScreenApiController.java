@@ -39,7 +39,7 @@ import jakarta.servlet.http.HttpServletResponse;
  * The legacy @Controller for /{screen} is invoked in-process, without rendering its JSP, so its search
  * binding, permission check (tuserpermi -> "common/Permi") and paging stay exactly as they are.
  * The model's lists and paging come back as JSON:
- *   { page, size, totalPages, totalItems, lists: { listview: [...], courseList: [...] } }
+ *   { page, size, totalPages, totalItems, lists: { listview: [...], courseList: [...] }, objects: { faqinfo: {...} } }
  * Query parameters are passed through (page, displayRowCount, search fields …).
  * The legacy code reads USERID/USERTYPE from the session; it gets a request-scoped session filled
  * from the JWT, so no server session is created.
@@ -52,7 +52,10 @@ public class ScreenApiController {
             "usercodeList", "etcgoList", "staffList", "chapterList", "worklist",
             "CosUserList", "ExamUserList", "BookUserList", "CosExUserList",
             "khqslist", "surveyList", "surveypoolList", "selectVwResponse",
-            "productList", "basketList", "bbsList", "StudyPList", "bunbanList", "slbannerList");
+            "productList", "basketList", "bbsList", "StudyPList", "bunbanList", "slbannerList",
+            // detail / form screens (read side of the SPA forms; saving goes to the legacy *Save endpoints)
+            "usercodeRead", "codetForm", "slbannerRead", "slbannerForm", "chapterRead", "chapterForm",
+            "productRead", "productForm");
 
     private static final String PERMISSION_DENIED_VIEW = "common/Permi";
     private static final Pattern SECRET_FIELD = Pattern.compile("(?i).*(passwd|password|userpw|pwd|secret|token).*");
@@ -123,13 +126,21 @@ public class ScreenApiController {
 
         Map<String, Object> body = new LinkedHashMap<>();
         Map<String, Object> lists = new LinkedHashMap<>();
+        Map<String, Object> objects = new LinkedHashMap<>();
         PageVO paging = null;
         for (Map.Entry<String, Object> e : mav.getModel().entrySet()) {
             Object v = e.getValue();
+            if (v == null || e.getKey().startsWith("org.springframework.")) {
+                continue; // BindingResult entries
+            }
             if (v instanceof List<?>) {
                 lists.put(e.getKey(), v);
-            } else if (v instanceof PageVO p && (paging == null || "searchVO".equals(e.getKey()))) {
-                paging = p;
+            } else if (v instanceof PageVO p) {
+                if (paging == null || "searchVO".equals(e.getKey())) {
+                    paging = p;
+                }
+            } else {
+                objects.put(e.getKey(), v); // the record shown by a detail screen, plus scalar attributes
             }
         }
         body.put("page", paging != null ? paging.getPage() : 1);
@@ -137,6 +148,7 @@ public class ScreenApiController {
         body.put("totalPages", paging != null ? paging.getTotPage() : null);   // null: screen is not paged
         body.put("totalItems", paging != null ? paging.getTotRow() : null);
         body.put("lists", lists);
+        body.put("objects", objects);
 
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(GSON.toJson(body));
     }

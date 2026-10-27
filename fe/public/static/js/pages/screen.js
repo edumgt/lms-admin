@@ -78,7 +78,8 @@ export function renderScreen(screenKey) {
 
     view.querySelectorAll('[data-action]').forEach((b) => b.addEventListener('click', () => {
       const a = cfg.actions[Number(b.dataset.action)];
-      go(a.route ? { route: a.route } : (typeof a.legacy === 'function' ? a.legacy(state.filters) : a.legacy));
+      if (a.route) go({ route: typeof a.route === 'function' ? a.route(state.filters) : a.route });
+      else go(typeof a.legacy === 'function' ? a.legacy(state.filters) : a.legacy);
     }));
 
     if (form) {

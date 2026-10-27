@@ -2357,4 +2357,18 @@
 		update wiz_admin set passwd = #{passwd} where id = #{id}
 	</update>
 
+	<!-- Admin (wiz_admin) management for /api/staff. Never selects the password hash. -->
+	<select id="selectAdminForApi" parameterType="String" resultType="map">
+		SELECT sn, id AS userid, name AS username, permi AS usertypecode,
+		(SELECT codename FROM usercode WHERE code = permi LIMIT 1) AS codename,
+		hphone AS mobile, email, wdate AS regdate
+		FROM wiz_admin WHERE id = #{userid}
+	</select>
+	<update id="updateAdminInfo" parameterType="map">
+		update wiz_admin set name = #{username}, permi = #{usertypecode}, hphone = #{mobile} where id = #{userid}
+	</update>
+	<delete id="deleteAdminById" parameterType="String">
+		delete from wiz_admin where id = #{userid}
+	</delete>
+
 </mapper>
