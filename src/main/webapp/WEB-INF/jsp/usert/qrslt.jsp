@@ -8,7 +8,7 @@
 </head>
 <body>
 <script type="text/javascript">
-  location.href="/khadmin/qr?u=${uuid}";
+  location.href="/qr?u=${uuid}";
 </script>
 </body>
 </html>

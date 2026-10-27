@@ -31,13 +31,15 @@
 
 <link href="assets/css/style.css" rel="stylesheet" type="text/css" />
 <link href="assets/css/responsive.css" rel="stylesheet" type="text/css" />
+<link href="assets/css/ui-modern.css" rel="stylesheet" type="text/css" />
+<script src="assets/js/ui-modern.js" defer></script>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
 
 
 <style>
 .bg {
 	/* The image used */
-	background-image: url("/khadmin/images/bg.jpg");
+	background-image: url("/images/bg.jpg");
 	/* Full height */
 	height: 1100px;
 	/* Center and scale the image nicely */
@@ -64,7 +66,7 @@ body, input, button {
 				autocomplete="off">
 
 				<p style="width: 100%; text-align: center; padding-bottom: 30px">
-					<img src="/khadmin/images/logo.jpg" style="width:300px">
+					<img src="/images/ai-lms-logo.svg" alt="AI LMS" style="width:300px">
 				</p>
 
 

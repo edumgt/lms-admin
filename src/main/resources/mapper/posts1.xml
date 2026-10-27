@@ -33,7 +33,7 @@
 
 		<include refid="includeposts1" />
 
-		LIMIT ${rowStart-1}, 10
+		LIMIT ${rowStart-1}, #{displayRowCount}
 	</select>
 
 	<select id="selectPosts1One" parameterType="String"
@@ -285,7 +285,7 @@
 		where
 		etcgoid = #{code2}
 
-		LIMIT ${rowStart-1}, 10
+		LIMIT ${rowStart-1}, #{displayRowCount}
 	</select>
 
 	<select id="selListB2B"
@@ -340,7 +340,7 @@
 			and leccode = #{code2}
 		</if>
 		ORDER BY wdate desc
-		LIMIT ${rowStart-1}, 10
+		LIMIT ${rowStart-1}, #{displayRowCount}
 	</select>
 
 

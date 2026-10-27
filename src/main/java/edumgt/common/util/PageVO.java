@@ -108,7 +108,8 @@ public class PageVO {
     }
 
     public void setDisplayRowCount(Integer displayRowCount) {
-        this.displayRowCount = displayRowCount;
+        // Bound from request params (the SPA sizes pages to the screen); keep it in a sane range.
+        this.displayRowCount = (displayRowCount == null) ? 10 : Math.max(1, Math.min(displayRowCount, 100));
     }
 
     public Integer getTotPage() {

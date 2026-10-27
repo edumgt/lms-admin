@@ -1,11 +1,15 @@
 package com.kh;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.web.servlet.config.annotation.CorsRegistry;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.servlet.view.BeanNameViewResolver;
 
+import com.kh.api.JwtAuthInterceptor;
 import com.ultarischool.bbs.FileDownload;
 
 /**
@@ -14,6 +18,60 @@ import com.ultarischool.bbs.FileDownload;
  */
 @Configuration
 public class WebConfig implements WebMvcConfigurer {
+
+    /** Legacy endpoints reachable without logging in. */
+    private static final String[] PUBLIC_LEGACY_PATHS = {
+            "/login", "/loginView", "/logout",                 // legacy login flow (nginx sends these to the SPA)
+            "/kakaoLogin", "/kakaologin", "/kakaocallback",    // OAuth redirects
+            // Student exam flow: students arrive from exam/QR links (identified by URL params), not as admins
+            "/q", "/qr", "/SchoolTrip",
+            "/examhj", "/examhj2", "/examresulthj", "/teststart", "/edmsaveexam",
+            "/mexamhj", "/mexamhj1", "/mexamhj2", "/mexamhj3", "/mexamresulthj",
+            "/error",
+    };
+
+    private final JwtAuthInterceptor jwtAuthInterceptor;
+    private final LegacyAuthInterceptor legacyAuthInterceptor;
+    private final String[] corsAllowedOrigins;
+
+    public WebConfig(JwtAuthInterceptor jwtAuthInterceptor, LegacyAuthInterceptor legacyAuthInterceptor,
+                     @Value("${app.cors.allowed-origins:}") String[] corsAllowedOrigins) {
+        this.jwtAuthInterceptor = jwtAuthInterceptor;
+        this.legacyAuthInterceptor = legacyAuthInterceptor;
+        this.corsAllowedOrigins = corsAllowedOrigins;
+    }
+
+    /**
+     * /api/** requires a JWT (except login). Every other controller (the legacy JSP screens) requires a login
+     * session or a JWT. /api/surveypools is the legacy exam-preview XHR (assets/js/prev.js), which sends the
+     * session cookie rather than a token, so it is checked by the legacy rule.
+     */
+    @Override
+    public void addInterceptors(InterceptorRegistry registry) {
+        registry.addInterceptor(jwtAuthInterceptor)
+                .addPathPatterns("/api/**")
+                .excludePathPatterns("/api/auth/login", "/api/surveypools");
+        registry.addInterceptor(legacyAuthInterceptor)
+                .addPathPatterns("/**")
+                .excludePathPatterns("/api/**", "/actuator/**")
+                .excludePathPatterns(PUBLIC_LEGACY_PATHS);
+        registry.addInterceptor(legacyAuthInterceptor)
+                .addPathPatterns("/api/surveypools");
+    }
+
+    /**
+     * The FE normally reaches the API through its nginx proxy (same origin). CORS is only needed when
+     * the FE is served from another origin; list those in CORS_ALLOWED_ORIGINS (comma-separated).
+     */
+    @Override
+    public void addCorsMappings(CorsRegistry registry) {
+        if (corsAllowedOrigins.length > 0) {
+            registry.addMapping("/api/**")
+                    .allowedOrigins(corsAllowedOrigins)
+                    .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
+                    .allowedHeaders("Authorization", "Content-Type");
+        }
+    }
 
     /**
      * BeanNameViewResolver allows controllers to return a Spring bean name as the view name.

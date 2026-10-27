@@ -3,7 +3,7 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core"%>
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions"%>
 <c:set var="requestPath"
-	value="${requestScope['javax.servlet.forward.request_uri']}" />
+	value="${requestScope['jakarta.servlet.forward.request_uri']}" />
 
 <div class="page-container row-fluid">
 	<div class="page-sidebar ">
@@ -28,13 +28,13 @@
 
 						<li><a
 							class="<c:if test="${fn:indexOf(requestPath, 'statdash') != -1}">active</c:if>"
-							href="statdash">대시보드</a></li>
+							href="/#/dashboard">대시보드</a></li>
 
 
 
 						<li><a
 							class="<c:if test="${fn:indexOf(requestPath, 'code') != -1}">active</c:if>"
-							href="usercodeList">코드 관리</a></li>
+							href="/#/s/usercodeList">코드 관리</a></li>
 
 
 
@@ -66,15 +66,15 @@
 
 						<li><a
 							class="<c:if test="${fn:indexOf(requestPath, 'student') != -1}">active</c:if>"
-							href="studentList">수강생 관리</a></li>
+							href="/#/students">수강생 관리</a></li>
 
 						<li><a
 							class="<c:if test="${fn:indexOf(requestPath, 'etcgo') != -1}">active</c:if>"
-							href="etcgoList">보호자 관리</a></li>
+							href="/#/s/etcgoList">보호자 관리</a></li>
 
 						<li><a
 							class="<c:if test="${fn:indexOf(requestPath, 'staffList') != -1}">active</c:if>"
-							href="staffList">관리자 관리</a></li>
+							href="/#/s/staffList">관리자 관리</a></li>
 
 
 						<li><a
@@ -104,14 +104,14 @@
 							class="<c:if test="${fn:indexOf(requestPath, 'courseList') != -1}">active</c:if>
 				<c:if test="${fn:indexOf(requestPath, 'courseForm') != -1}">active</c:if>
 				<c:if test="${fn:indexOf(requestPath, 'courseRead') != -1}">active</c:if>"
-							href="courseList">강좌정보관리</a></li>
+							href="/#/courses">강좌정보관리</a></li>
 						<li><a
 							class="<c:if test="${fn:indexOf(requestPath, 'chapter') != -1}">active</c:if>"
-							href="chapterList">강의/과제 관리</a></li>
+							href="/#/s/chapterList">강의/과제 관리</a></li>
 
 						<li><a
 							class="<c:if test="${fn:indexOf(requestPath, 'work') != -1}">active</c:if>"
-							href="worklist">첨삭과제 관리</a></li>
+							href="/#/s/worklist">첨삭과제 관리</a></li>
 							
 						<li><a
 							class="<c:if test="${fn:indexOf(requestPath, 'hwp') != -1}">active</c:if>"
@@ -141,21 +141,21 @@
 
 						<li><a
 							class="<c:if test="${fn:indexOf(requestPath, 'CosUser') != -1}">active</c:if>"
-							href="CosUserList">강좌결제내역</a></li>
+							href="/#/s/CosUserList">강좌결제내역</a></li>
 
 
 						<li><a
 							class="<c:if test="${fn:indexOf(requestPath, 'ExamUserList') != -1}">active</c:if>"
-							href="ExamUserList">시험결제내역</a></li>
+							href="/#/s/ExamUserList">시험결제내역</a></li>
 							
 						<li><a
 							class="<c:if test="${fn:indexOf(requestPath, 'BookUserList') != -1}">active</c:if>"
-							href="BookUserList">교재결제내역</a></li>
+							href="/#/s/BookUserList">교재결제내역</a></li>
 
 
 						<li><a
 							class="<c:if test="${fn:indexOf(requestPath, 'CosExUser') != -1}">active</c:if>"
-							href="CosExUserList">취소내역</a></li>
+							href="/#/s/CosExUserList">취소내역</a></li>
 
 
 					</ul></li>
@@ -179,7 +179,7 @@
 							class="<c:if test="${fn:indexOf(requestPath, 'khqslist') != -1}">active</c:if>
 							<c:if test="${fn:indexOf(requestPath, 'khqsread') != -1}">active</c:if>
 							<c:if test="${fn:indexOf(requestPath, 'khqsform') != -1}">active</c:if>"
-							href="khqslist">서술형 문항관리</a></li>
+							href="/#/s/khqslist">서술형 문항관리</a></li>
 
 						<li><a
 							class="
@@ -187,18 +187,18 @@
 							
 							<c:if test="${fn:indexOf(requestPath, 'surveyList') != -1}">active</c:if>
 							<c:if test="${fn:indexOf(requestPath, 'surveyRead') != -1}">active</c:if>"
-							href="surveyList">시험지 관리</a></li>
+							href="/#/s/surveyList">시험지 관리</a></li>
 
 						<li><a
 							class="<c:if test="${fn:indexOf(requestPath, 'surveypoolList') != -1}">active</c:if>
 							<c:if test="${fn:indexOf(requestPath, 'qstnRead') != -1}">active</c:if>
 							<c:if test="${fn:indexOf(requestPath, 'qstnForm') != -1}">active</c:if>"
-							href="surveypoolList">시험지별 문항관리</a></li>
+							href="/#/s/surveypoolList">시험지별 문항관리</a></li>
 
 
 						<li><a
 							class="<c:if test="${fn:indexOf(requestPath, 'selectVwResponse') != -1}">active</c:if>"
-							href="selectVwResponse">응시결과 관리</a></li>
+							href="/#/s/selectVwResponse">응시결과 관리</a></li>
 
 
 
@@ -222,10 +222,10 @@
 					<ul class="sub-menu">
 						<li><a
 							class="<c:if test="${fn:indexOf(requestPath, 'product') != -1}">active</c:if>"
-							href="productList">교재관리</a></li>
+							href="/#/s/productList">교재관리</a></li>
 						<li><a
 							class="<c:if test="${fn:indexOf(requestPath, 'basket') != -1}">active</c:if>"
-							href="basketList">주문관리</a></li>
+							href="/#/s/basketList">주문관리</a></li>
 
 					</ul>
 				</li>
@@ -260,12 +260,12 @@
 
 						<li><a
 							class="<c:if test="${fn:indexOf(requestPath, 'bbs') != -1}">active</c:if>"
-							href="bbsList">게시물 관리</a></li>
+							href="/#/s/bbsList">게시물 관리</a></li>
 
 
 						<li><a
 							class="<c:if test="${fn:indexOf(requestPath, 'StudyPList') != -1}">active</c:if>"
-							href="StudyPList">수강후기관리</a></li>
+							href="/#/s/StudyPList">수강후기관리</a></li>
 
 
 
@@ -290,11 +290,11 @@
 					
 					<li><a
 							class="<c:if test="${fn:indexOf(requestPath, 'bunban') != -1}">active</c:if>"
-							href="bunbanList">클래스(분반)관리</a></li>
+							href="/#/s/bunbanList">클래스(분반)관리</a></li>
 
 						<li><a
 							class="<c:if test="${fn:indexOf(requestPath, 'slbanner') != -1}">active</c:if>"
-							href="slbannerList">홈피 배너관리</a></li>
+							href="/#/s/slbannerList">홈피 배너관리</a></li>
 							
 							
 							
@@ -311,15 +311,15 @@
 					<ul class="sub-menu">
 						<li><a
 							class="<c:if test="${fn:indexOf(requestPath, 'MonthlyStat1') != -1}">active</c:if>"
-							href="MonthlyStat1">추이</a></li>
+							href="/#/stats/monthly">추이</a></li>
 
 						<li><a
 							class="<c:if test="${fn:indexOf(requestPath, 'MonthlyStat2') != -1}">active</c:if>"
-							href="MonthlyStat2">강좌별 수강인원</a></li>
+							href="/#/stats/courses">강좌별 수강인원</a></li>
 
 						<li><a
 							class="<c:if test="${fn:indexOf(requestPath, 'AreaCusStat') != -1}">active</c:if>"
-							href="AreaCusStat">시험별 응시인원</a></li>
+							href="/#/stats/exams">시험별 응시인원</a></li>
 
 					</ul>
 				</li>
@@ -327,11 +327,13 @@
 			</ul>
 		</div>
 
-		<div class="project-info">
-			<div class="block1">
-				<span style="color: #efefef"><%= request.getServletPath().toString().replace("/WEB-INF/jsp/", "") %></span>
-			</div>
-		</div>
 	</div>
 
 </div>
+
+<style>
+	.app-footer { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1000; height: 10px; line-height: 10px;
+		background: #000000; color: #ffffff; font-size: 8px; font-weight: 700; letter-spacing: 2px; text-align: center; }
+	.page-sidebar, #main-content { padding-bottom: 10px; }
+</style>
+<footer class="app-footer">EDUMGT</footer>

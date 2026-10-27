@@ -36,6 +36,8 @@
 <link href="assets/plugins/icheck/skins/all.css" rel="stylesheet"
 	type="text/css" media="screen">
 <link href="assets/css/edumgt.css" rel="stylesheet" type="text/css" />
+<link href="assets/css/ui-modern.css" rel="stylesheet" type="text/css" />
+<script src="assets/js/ui-modern.js" defer></script>
 </head>
 <c:if test="${empty sessionScope.USERID}">
 	<script>
@@ -51,8 +53,16 @@
 
 	<div class='page-topbar '>
 
+		<style>
+			/* 햄버거로 사이드바를 접으면(60px) 로고는 아이콘만 표시 */
+			.page-topbar .logo-area .logo-icon { display: none; }
+			.page-topbar.sidebar_shift .logo-area { background: #ffffff; text-align: center; }
+			.page-topbar.sidebar_shift .logo-area .logo-full { display: none; }
+			.page-topbar.sidebar_shift .logo-area .logo-icon { display: inline-block; }
+		</style>
 		<div class='logo-area' style="padding: 10px">
-			<img src="/khadmin/images/logo.jpg" style="width: 53%">
+			<img class="logo-full" src="/images/ai-lms-logo.svg" alt="AI LMS" style="height: 40px; width: auto;">
+			<img class="logo-icon" src="/images/ai-lms-icon.svg" alt="AI LMS" style="height: 40px; width: 40px;">
 		</div>
 		<div class='quick-area'>
 			<div class='pull-left'>

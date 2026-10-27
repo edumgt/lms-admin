@@ -1,0 +1,132 @@
+// Generic list screen: filters + AG Grid (paged to the screen height) over GET /api/screens/{screen}.
+import { api } from '../api.js';
+import { el, esc } from '../dom.js';
+import { createDataGrid } from '../grid.js';
+import { SCREENS } from '../screens.js';
+
+function optionPairs(filter, lists) {
+  const o = filter.options;
+  if (Array.isArray(o)) return o;
+  const rows = lists[o.list] || [];
+  const pick = (spec, row) => (typeof spec === 'function' ? spec(row) : row[spec]);
+  const seen = new Set();
+  return rows
+    .map((row) => [String(pick(o.value, row) ?? ''), String(pick(o.label, row) ?? '')])
+    .filter(([v]) => v !== '' && !seen.has(v) && seen.add(v));
+}
+
+function filterControl(f) {
+  const id = `f-${f.name}`;
+  const label = `<label for="${id}">${esc(f.label)}</label>`;
+  if (f.type === 'select') {
+    const first = f.required ? '' : `<option value="${esc(f.allValue ?? '')}">${esc(f.all || '전체')}</option>`;
+    return `${label}<select id="${id}" class="select" name="${f.name}" style="max-width:280px">${first}</select>`;
+  }
+  const type = f.type === 'date' ? 'date' : 'text';
+  return `${label}<input id="${id}" class="input" type="${type}" name="${f.name}" placeholder="${esc(f.placeholder || '')}" style="${type === 'text' ? 'width:160px' : ''}">`;
+}
+
+export function renderScreen(screenKey) {
+  const cfg = SCREENS[screenKey];
+
+  return (view) => {
+    const state = { page: 1, size: 10, filters: {} };
+    let optionsLoaded = false;
+
+    const actions = (cfg.actions || []).map((a, i) =>
+      `<button class="btn ${a.primary ? 'btn-primary' : 'btn-neutral'}" type="button" data-action="${i}">${esc(a.label)}</button>`).join('');
+
+    view.innerHTML = `
+      <div class="page-head">
+        <div><h1>${esc(cfg.title)}</h1><p>${esc(cfg.open ? '행을 클릭하면 상세 화면(기존)으로 이동합니다.' : cfg.note || '')}</p></div>
+        <div class="toolbar" style="margin:0">${actions}</div>
+      </div>
+      <div class="card">
+        ${cfg.filters.length ? `<form class="toolbar">${cfg.filters.map(filterControl).join('')}
+          <button class="btn btn-primary" type="submit">검색</button>
+          <button class="btn btn-neutral" type="reset">초기화</button></form>` : ''}
+        <div id="grid"></div>
+      </div>`;
+
+    const form = view.querySelector('form');
+    const columns = [
+      {
+        headerName: '#', width: 70, maxWidth: 80, sortable: false, resizable: false, cellClass: 'num',
+        valueGetter: (p) => (state.total != null ? state.total - (state.page - 1) * state.size - p.node.rowIndex : p.node.rowIndex + 1),
+      },
+      ...cfg.columns.map((c) => ({ minWidth: 100, ...c })),
+    ];
+
+    const grid = createDataGrid(view.querySelector('#grid'), {
+      columnDefs: columns,
+      onRowClicked: cfg.open ? (row) => api.openLegacy(cfg.open(row, state.filters)) : undefined,
+      onPage: (p) => { state.page = p; load(); },
+      onPageSize: (size) => {
+        state.page = Math.floor(((state.page - 1) * state.size) / size) + 1;
+        state.size = size;
+        load();
+      },
+    });
+    state.size = grid.pageSize;
+
+    view.querySelectorAll('[data-action]').forEach((b) => b.addEventListener('click', () => {
+      const a = cfg.actions[Number(b.dataset.action)];
+      api.openLegacy(typeof a.legacy === 'function' ? a.legacy(state.filters) : a.legacy);
+    }));
+
+    if (form) {
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.filters = Object.fromEntries(new FormData(form).entries());
+        state.page = 1;
+        load();
+      });
+      form.addEventListener('reset', () => setTimeout(() => {
+        selectRequiredDefaults();
+        form.requestSubmit();
+      }, 0));
+    }
+
+    function fillOptions(lists) {
+      cfg.filters.filter((f) => f.type === 'select').forEach((f) => {
+        const select = form.elements[f.name];
+        optionPairs(f, lists).forEach(([value, label]) => select.append(el(`<option value="${esc(value)}">${esc(label)}</option>`)));
+      });
+      optionsLoaded = true;
+    }
+
+    /** Screens such as 게시물 관리 list nothing until a category is chosen: pick the first one. */
+    function selectRequiredDefaults() {
+      let changed = false;
+      cfg.filters.filter((f) => f.required).forEach((f) => {
+        const select = form.elements[f.name];
+        if (!select.value && select.options.length) select.selectedIndex = 0;
+        // The browser auto-selects the first option, so compare with what was actually queried.
+        if (select.value && select.value !== state.filters[f.name]) changed = true;
+      });
+      if (changed) state.filters = Object.fromEntries(new FormData(form).entries());
+      return changed;
+    }
+
+    async function load() {
+      grid.loading();
+      try {
+        const data = await api.get(`/api/screens/${screenKey}`, { ...state.filters, page: state.page, displayRowCount: state.size });
+        if (!optionsLoaded && form) {
+          fillOptions(data.lists);
+          if (selectRequiredDefaults()) { load(); return; }
+        }
+        state.total = data.totalItems;
+        const rows = data.lists[cfg.listKey] || [];
+        grid.setData(rows, data.totalPages != null
+          ? { page: data.page, totalPages: data.totalPages, totalItems: data.totalItems }
+          : { page: 1, totalPages: 1, totalItems: rows.length });
+      } catch (err) {
+        grid.showMessage(err.message);
+      }
+    }
+
+    load();
+    return () => grid.destroy();
+  };
+}

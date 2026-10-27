@@ -96,7 +96,7 @@
 
 		ORDER BY sn desc
 
-		LIMIT ${rowStart-1}, 10
+		LIMIT ${rowStart-1}, #{displayRowCount}
 
 	</select>
 
@@ -235,7 +235,7 @@
 
 	</select>
 
-	<select id="selQansList" parameterType="java.lang.Short"
+	<select id="selQansList" parameterType="java.lang.Integer"
 		resultType="com.khsmart.kr.KhqsVo">
 
 		select
@@ -247,7 +247,7 @@
 		#{sn}
 	</select>
 
-	<select id="selQansQ1List" parameterType="java.lang.Short"
+	<select id="selQansQ1List" parameterType="java.lang.Integer"
 		resultType="com.khsmart.kr.KhqsVo">
 
 		select
@@ -267,7 +267,7 @@
 		from khqstnans
 	</select>
 
-	<select id="selQ1RightAns" parameterType="java.lang.Short"
+	<select id="selQ1RightAns" parameterType="java.lang.Integer"
 		resultType="com.khsmart.kr.KhqsVo">
 
 		SELECT khqstnans.qstsn,khqstnans.sn,answord FROM khqstnans
@@ -277,7 +277,7 @@
 		ON rrr.qstsn = khqstnans.qstsn AND rrr.rightans = khqstnans.sn
 	</select>
 
-	<select id="selectByPrimaryKey" parameterType="java.lang.Short"
+	<select id="selectByPrimaryKey" parameterType="java.lang.Integer"
 		resultMap="BaseResultMap">
 
 		select
@@ -295,7 +295,7 @@
 	</select>
 
 	<select id="selectByPrimaryKeyMember"
-		parameterType="java.lang.Short" resultMap="BaseResultMap">
+		parameterType="java.lang.Integer" resultMap="BaseResultMap">
 
 		select
 		<include refid="Base_Column_List" />
@@ -304,7 +304,7 @@
 	</select>
 
 
-	<select id="selectMinKhqs" parameterType="java.lang.Short"
+	<select id="selectMinKhqs" parameterType="java.lang.Integer"
 		resultType="com.khsmart.kr.KhqsVo">
 
 		select
@@ -360,21 +360,21 @@
 
 	</select>
 
-	<delete id="deletekhqstn1" parameterType="java.lang.Short">
+	<delete id="deletekhqstn1" parameterType="java.lang.Integer">
 		delete from khqstn
 		where sn = #{sn}
 	</delete>
-	<delete id="deletekhqstnans1" parameterType="java.lang.Short">
+	<delete id="deletekhqstnans1" parameterType="java.lang.Integer">
 		delete from
 		khqstnans
 		where qstsn = #{sn}
 	</delete>
-	<delete id="deletekhtestqstn1" parameterType="java.lang.Short">
+	<delete id="deletekhtestqstn1" parameterType="java.lang.Integer">
 		delete from
 		khtestqstn
 		where qsn = #{sn}
 	</delete>
-	<delete id="deleteedmsaveexam1" parameterType="java.lang.Short">
+	<delete id="deleteedmsaveexam1" parameterType="java.lang.Integer">
 		delete from
 		edmsaveexam
 		where qsn = #{sn}
@@ -382,19 +382,19 @@
 
 
 
-	<delete id="deletekhqstnans" parameterType="java.lang.Short">
+	<delete id="deletekhqstnans" parameterType="java.lang.Integer">
 		delete from khqstnans
 		where sn = #{sn}
 	</delete>
 
-	<delete id="delkhqstnAnsByQst" parameterType="java.lang.Short">
+	<delete id="delkhqstnAnsByQst" parameterType="java.lang.Integer">
 		delete from
 		khqstnans
 		where qstsn = #{sn}
 	</delete>
 
 	<delete id="deleteByPrimaryKeyMember"
-		parameterType="java.lang.Short">
+		parameterType="java.lang.Integer">
 
 		delete from khqstn
 		where sn = #{sn}

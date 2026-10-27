@@ -1,32 +1,32 @@
-# khadmin
+# AI LMS (khadmin)
 
-Spring MVC + MyBatis 기반의 Java 웹 애플리케이션입니다. WAR 패키징 후 Tomcat에 배포하여 실행합니다.
+LMS 관리자(백오피스) 시스템입니다. **BE(Spring Boot REST API, JWT)** 와 **FE(nginx + Vanilla JS SPA)** 로 분리되어 있으며,
+아직 SPA로 옮기지 않은 화면은 기존 JSP를 그대로 사용하는 **단계적 전환(strangler)** 구조입니다.
+
+```
+브라우저 ──► fe (nginx :80)
+              ├─ /, /static/**      SPA (로그인, 대시보드, 수강생, 강좌, 통/집계)
+              ├─ /api/**        ──► be (Spring Boot :8080, JWT)  ──► mariadb
+              └─ 그 외 경로     ──► be (아직 이전하지 않은 JSP 화면)
+```
 
 ## 기술 스택
 
-### Backend
-- Java 8 (컴파일 타겟) / Java 17(개발 환경 권장)
-- Spring Framework 4.3.x (`spring-webmvc`, `spring-tx`, `spring-orm`)
-- MyBatis 3.x + mybatis-spring
-- Apache Commons DBCP2 (DB 커넥션 풀)
+### Backend (`/`)
+- Java 17, Spring Boot 4.0.5 (Spring MVC, 내장 Tomcat 11, Jakarta EE)
+- MyBatis (`mybatis-spring-boot-starter`), HikariCP
+- JWT: `jjwt` 0.12 (HS256)
+
+### Frontend (`fe/`)
+- nginx 1.27 (정적 서빙 + BE 리버스 프록시)
+- Vanilla JS (ES Modules, 빌드 단계 없음)
+- 목록: **AG Grid Community** 32.3 / 차트: **ApexCharts** 3.54 (이미지 빌드 시 버전 고정으로 포함)
+- 폰트: Pretendard
 
 ### Database
-- MariaDB (JDBC Driver: `org.mariadb.jdbc:mariadb-java-client`)
-- 초기 데이터 스크립트: `db.sql`
+- MariaDB 10.6, 초기 데이터 `db.sql` (가상 데이터)
 
-### Build / Deploy
-- Maven (`mvn package`) 
-- WAR 배포 (`target/khadmin-1.0.war`)
-- Apache Tomcat 9 (저장소에 `tomcat/` 포함)
-
-### Frontend
-- JSP / JSTL
-- 정적 리소스: CSS, JS, 이미지 (`src/main/webapp`)
-- 한글 폰트: [Pretendard](https://github.com/orioncactus/pretendard) (CDN) — 인터넷 연결 환경에서 한글이 깔끔하게 표시됩니다.
-
----
-
-## 테스트 계정 (로그인 화면 캡처)
+## 테스트 계정
 
 ### 로그인 화면
 
@@ -51,168 +51,97 @@ Spring MVC + MyBatis 기반의 Java 웹 애플리케이션입니다. WAR 패키�
 
 ## 프로젝트 구조
 
-- `src/main/java` : Java 소스
-- `src/main/webapp` : JSP, 정적 파일, `WEB-INF` 설정
-- `src/main/webapp/WEB-INF/applicationContext.xml` : DB / MyBatis / 트랜잭션 설정
-- `db.sql` : MariaDB 초기 스키마/데이터
-- `scripts/run-tomcat.sh` : Maven 빌드 + Tomcat 실행 스크립트
-- `tomcat/` : 실행 가능한 Tomcat 바이너리
+- `src/main/java/com/kh/api` : REST API + JWT (`JwtProvider`, `JwtAuthInterceptor`, `*ApiController`)
+- `src/main/java` (그 외) : 기존 Spring MVC 컨트롤러/서비스 (JSP 화면용)
+- `src/main/resources/application.properties` : DB / MyBatis / JWT / CORS 설정
+- `src/main/resources/mapper` : MyBatis Mapper XML
+- `src/main/webapp` : 기존 JSP 화면과 정적 파일 (`assets/css/ui-modern.css` : 폰트·버튼 공통 스타일)
+- `fe/` : FE 컨테이너 (`nginx.conf`, `public/` SPA)
+- `Dockerfile` (BE), `fe/Dockerfile` (FE), `docker-compose.yaml`
 
 ---
 
-## Tomcat 실행 전 체크 포인트
+## Docker Compose로 실행
 
-### 1) DB 연결 설정
-`applicationContext.xml`에서 DB 접속 정보를 시스템 프로퍼티로 주입받도록 구성되어 있습니다.
-
-기본값:
-- host: `127.0.0.1`
-- port: `3306`
-- db: `kheng`
-- user: `root`
-- password: `123456`
-
-필요 시 아래 환경 변수로 오버라이드 가능:
-- `DB_HOST`
-- `DB_PORT`
-- `DB_NAME`
-- `DB_USER`
-- `DB_PASSWORD`
-
-### 2) WAR 빌드 확인
 ```bash
-mvn -DskipTests package
+docker compose up -d --build
 ```
 
-### 3) Tomcat 배포 확인
-`target/khadmin-1.0.war`를 `tomcat/webapps/ROOT.war`로 배포하면 루트 컨텍스트(`/`)로 실행됩니다.
+- 접속: `http://localhost/` (포트 변경: `FE_PORT=8081 docker compose up -d`)
+- BE는 외부에 포트를 열지 않으며 FE(nginx)를 통해서만 접근합니다.
+- 최초 기동 시 MariaDB가 `db.sql`을 자동 실행합니다. 종료: `docker compose down` (DB 삭제: `-v`)
+
+### 환경 변수
+
+| 변수 | 기본값 | 설명 |
+|---|---|---|
+| `JWT_SECRET` | 개발용 값 | **운영에서는 반드시 변경** (32바이트 이상) |
+| `JWT_EXPIRATION_MINUTES` | `131` | 토큰 만료(분) |
+| `CORS_ALLOWED_ORIGINS` | (없음) | FE를 다른 도메인에서 서비스할 때만 지정 (콤마 구분) |
+| `DB_HOST` / `DB_PORT` / `DB_NAME` / `DB_USERNAME` / `DB_PASSWORD` | `mariadb` / `3306` / `kheng` / `kheng` / `kheng1234` | DB 접속 |
+| `FE_PORT` | `80` | FE 공개 포트 |
 
 ---
 
-## 로컬에서 실행
+## 인증 (JWT)
 
-### MariaDB 준비 (예시)
-```bash
-docker run --name khadmin-db -e MARIADB_ROOT_PASSWORD=123456 -e MARIADB_DATABASE=kheng -e MARIADB_USER=kheng -e MARIADB_PASSWORD=kheng1234 -p 3306:3306 -d mariadb:10.6
+| Method | Path | 설명 |
+|---|---|---|
+| POST | `/api/auth/login` | `{userid, userpw}` → `{accessToken, tokenType, expiresIn, user}` |
+| GET | `/api/auth/me` | 토큰의 사용자 정보 |
+| POST | `/api/auth/legacy-session` | 토큰 → 기존 JSP용 세션 발급 (이전 중인 화면 진입용) |
+| POST | `/api/auth/logout` | 기존 JSP 세션 종료 (토큰은 FE에서 폐기) |
+
+`/api/auth/login` 외의 모든 `/api/**` 는 `Authorization: Bearer <token>` 이 필요하며, 없거나 위·변조/만료 시 `401` 을 반환합니다.
+메뉴 권한은 기존과 동일하게 `tuserpermi`(역할 + 화면) 기준으로 검사하며, 권한이 없으면 `403` 입니다.
+
+### 기존 JSP 화면 인증 (`LegacyAuthInterceptor`)
+
+기존 컨트롤러는 **서버에서** 로그인 여부를 검사합니다(세션 `USERID` 또는 유효한 JWT).
+미로그인 시 화면 요청은 `/login`(SPA 로그인)으로 리다이렉트, AJAX/JSON 요청은 `401` 입니다. 정적 파일은 검사하지 않습니다.
+
+로그인 없이 열리는 경로(`WebConfig.PUBLIC_LEGACY_PATHS`):
+- 로그인 흐름: `/login`, `/loginView`, `/logout`, 카카오 OAuth(`/kakaoLogin`, `/kakaologin`, `/kakaocallback`)
+- **학생 시험 흐름**(시험 링크/QR로 진입, URL 파라미터로 학생 식별): `/q`, `/qr`, `/SchoolTrip`, `/examhj`, `/examhj2`, `/examresulthj`,
+  `/teststart`, `/edmsaveexam`, `/mexamhj`, `/mexamhj1`, `/mexamhj2`, `/mexamhj3`, `/mexamresulthj`
+
+## REST API
+
+| Method | Path | 대응 기존 화면 |
+|---|---|---|
+| GET | `/api/dashboard` | `/statdash` 요약 |
+| GET | `/api/students?page&username&userid&signout` | `/studentList` |
+| GET | `/api/courses?page&title` | `/courseList` |
+| GET | `/api/stats/monthly-sales` | `/MonthlyStat1` |
+| GET | `/api/stats/course-enrollment` | `/MonthlyStat2` |
+| GET | `/api/stats/exam-takers` | `/AreaCusStat` |
+| GET | `/api/screens/{screen}?page&displayRowCount&<검색조건>` | 아래 19개 목록 화면 (공통 어댑터) |
+
+### 공통 목록 어댑터 `/api/screens/{screen}`
+
+기존 목록 컨트롤러를 **JSP 렌더링 없이** 내부 호출해 모델의 목록·페이징을 JSON으로 반환합니다.
+검색 조건 바인딩, `tuserpermi` 권한 검사(`common/Permi` → `403`), 페이징 로직을 그대로 재사용하며,
+기존 코드가 읽는 `USERID/USERTYPE` 은 JWT로 채운 **요청 범위 세션**으로 전달합니다(서버 세션 생성 없음).
+비밀번호류 필드와 업로드 파일 필드는 응답에서 제외됩니다.
+
+```json
+{ "page": 1, "size": 8, "totalPages": 9, "totalItems": 58, "lists": { "courseserList": [ ... ], "courseList": [ ... ] } }
 ```
 
-### 앱 실행
-```bash
-# WSL + Docker MariaDB 사용 시 (기본값: kheng/kheng1234)
-./scripts/run-tomcat-wsl-docker.sh
+대상(화이트리스트): `usercodeList, etcgoList, staffList, chapterList, worklist, CosUserList, ExamUserList, BookUserList,
+CosExUserList, khqslist, surveyList, surveypoolList, selectVwResponse, productList, basketList, bbsList, StudyPList, bunbanList, slbannerList`
 
-# 또는 기존 실행 스크립트 사용
-./scripts/run-tomcat.sh
-```
+## 화면 이전 현황
 
-브라우저에서 `http://localhost:8080` 접속.
-
----
-
-## GitHub Codespaces에서 바로 실행
-
-이 저장소에는 Codespaces 실행을 위한 설정이 포함되어 있습니다.
-
-- `.devcontainer/devcontainer.json`
-- `.devcontainer/docker-compose.yml`
-
-동작 방식:
-1. Codespace 생성 시 `app`(Java 개발 컨테이너) + `db`(MariaDB) 서비스가 함께 뜹니다.
-2. `app` 개발 컨테이너 빌드 시 Maven을 설치하고, `postCreateCommand`에서 Maven 패키징을 1회 수행합니다.
-3. 터미널에서 아래 명령만 실행하면 Tomcat이 구동됩니다.
-
-```bash
-./scripts/run-tomcat.sh
-```
-
-Tomcat 실행 후 `Ports` 탭의 `8080` 포트를 열어 웹 앱에 접속하세요.
+- **SPA (AG Grid / ApexCharts)**: 로그인, 대시보드, 통/집계 3종, 그리고 **모든 목록 화면 21개**
+  (수강생·강좌 + 공통 어댑터 19개). 목록은 화면 높이에 맞춰 한 페이지 행 수가 정해집니다.
+- **기존 JSP**: 상세·등록·수정 폼(행 클릭 / `신규` 버튼으로 이동), 결제 취소 처리·첨삭 평가·수강후기 메인노출 같은 목록 내 편집 기능,
+  그리고 목록이 아닌 5개 메뉴(재원생/문항 엑셀업로드, PDF·HWP 관리, 권한 관리, 일정 관리). 사이드바에 `기존` 표시.
+- 기존 화면은 JWT → 세션 브리지(`/api/auth/legacy-session`)로 열리며, 기존 화면의 메뉴는 이전된 화면을 SPA로 연결합니다.
+- 공통 스타일: `assets/css/ui-modern.css` + `assets/js/ui-modern.js` (Pretendard, Tailwind 톤 버튼 — 라벨로 저장/삭제/목록 역할 판별)
+- 새 목록 화면 추가: `ScreenApiController.SCREENS` 에 화면 추가 → `fe/public/static/js/screens.js` 에 필터·컬럼 설정 → `menu.js` 의 `legacy` 를 `route: '/s/<화면>'` 로 변경
 
 ---
 
 ## 참고
-- DB 컨테이너는 최초 기동 시 `db.sql`을 자동으로 실행합니다.
-- DB 호스트는 Codespaces 환경에서 자동으로 `db`를 사용하도록 설정되어 있습니다.
 - `db.sql`의 개인정보(이름, 연락처, 이메일 등)는 모두 가상 데이터로 대체되어 있습니다.
-
-
-- `src/main/java` : Java 소스
-- `src/main/webapp` : JSP, 정적 파일, `WEB-INF` 설정
-- `src/main/webapp/WEB-INF/applicationContext.xml` : DB / MyBatis / 트랜잭션 설정
-- `db.sql` : MariaDB 초기 스키마/데이터
-- `scripts/run-tomcat.sh` : Maven 빌드 + Tomcat 실행 스크립트
-- `tomcat/` : 실행 가능한 Tomcat 바이너리
-
----
-
-## Tomcat 실행 전 체크 포인트
-
-### 1) DB 연결 설정
-`applicationContext.xml`에서 DB 접속 정보를 시스템 프로퍼티로 주입받도록 구성되어 있습니다.
-
-기본값:
-- host: `127.0.0.1`
-- port: `3306`
-- db: `kheng`
-- user: `root`
-- password: `123456`
-
-필요 시 아래 환경 변수로 오버라이드 가능:
-- `DB_HOST`
-- `DB_PORT`
-- `DB_NAME`
-- `DB_USER`
-- `DB_PASSWORD`
-
-### 2) WAR 빌드 확인
-```bash
-mvn -DskipTests package
-```
-
-### 3) Tomcat 배포 확인
-`target/khadmin-1.0.war`를 `tomcat/webapps/ROOT.war`로 배포하면 루트 컨텍스트(`/`)로 실행됩니다.
-
----
-
-## 로컬에서 실행
-
-### MariaDB 준비 (예시)
-```bash
-docker run --name khadmin-db -e MARIADB_ROOT_PASSWORD=123456 -e MARIADB_DATABASE=kheng -e MARIADB_USER=kheng -e MARIADB_PASSWORD=kheng1234 -p 3306:3306 -d mariadb:10.6
-```
-
-### 앱 실행
-```bash
-# WSL + Docker MariaDB 사용 시 (기본값: kheng/kheng1234)
-./scripts/run-tomcat-wsl-docker.sh
-
-# 또는 기존 실행 스크립트 사용
-./scripts/run-tomcat.sh
-```
-
-브라우저에서 `http://localhost:8080` 접속.
-
----
-
-## GitHub Codespaces에서 바로 실행
-
-이 저장소에는 Codespaces 실행을 위한 설정이 포함되어 있습니다.
-
-- `.devcontainer/devcontainer.json`
-- `.devcontainer/docker-compose.yml`
-
-동작 방식:
-1. Codespace 생성 시 `app`(Java 개발 컨테이너) + `db`(MariaDB) 서비스가 함께 뜹니다.
-2. `app` 개발 컨테이너 빌드 시 Maven을 설치하고, `postCreateCommand`에서 Maven 패키징을 1회 수행합니다.
-3. 터미널에서 아래 명령만 실행하면 Tomcat이 구동됩니다.
-
-```bash
-./scripts/run-tomcat.sh
-```
-
-Tomcat 실행 후 `Ports` 탭의 `8080` 포트를 열어 웹 앱에 접속하세요.
-
----
-
-## 참고
-- DB 컨테이너는 최초 기동 시 `db.sql`을 자동으로 실행합니다.
-- DB 호스트는 Codespaces 환경에서 자동으로 `db`를 사용하도록 설정되어 있습니다.

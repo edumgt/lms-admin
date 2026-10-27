@@ -19,7 +19,7 @@
 		order by wdate desc
 
 
-		LIMIT ${rowStart-1}, 10;
+		LIMIT ${rowStart-1}, #{displayRowCount};
 	</select>
 
 	<select id="countAllExCourseUser"
@@ -108,7 +108,7 @@
 		tx,
 		username,
 		title,
-		pkgusersn, 
+		NULL pkgusersn,
 		'' ttname,
 		vtype,
 		STATUS,
@@ -153,7 +153,7 @@
 
 		ORDER BY wdate desc
 
-		LIMIT ${rowStart-1}, 10;
+		LIMIT ${rowStart-1}, #{displayRowCount};
 	</select>
 
 	<select id="selectAllExamUser"
@@ -172,7 +172,7 @@
 		(select name from wiz_member
 		where id = userid) username,
 		testname title,
-		'' pkgusersn,
+		NULL pkgusersn,
 		'' ttname,
 		''
 		vtype,
@@ -207,7 +207,7 @@
 
 
 
-		LIMIT ${rowStart-1}, 10;
+		LIMIT ${rowStart-1}, #{displayRowCount};
 	</select>
 
 
@@ -232,7 +232,7 @@
 		(select prdname from wiz_product
 		where prdcode =
 		orprdcode) title,
-		'' pkgusersn,
+		NULL pkgusersn,
 		'' ttname,
 		''
 		vtype,
@@ -262,7 +262,7 @@
 			and send_id = #{userid}
 		</if>
 
-		LIMIT ${rowStart-1}, 10;
+		LIMIT ${rowStart-1}, #{displayRowCount};
 	</select>
 
 	<select id="countAllSuryoUser"
@@ -309,7 +309,7 @@
 		parameterType="com.ultarischool.course.CourseExample"
 		resultType="com.ultarischool.course.CourseVO">
 		SELECT
-		sn,courseid,userid,billtype,wdate,price,orgprice,tx,username,title,pkgusersn
+		sn,courseid,userid,billtype,wdate,price,orgprice,tx,username,title,NULL pkgusersn
 
 		, ( SELECT username FROM usert WHERE usert.userid = ( SELECT tutorid
 		FROM course WHERE course.sn = vwcosuser.courseid ) ) ttname, suryo,
@@ -350,7 +350,7 @@
 
 		</if>
 
-		LIMIT ${rowStart-1}, 10;
+		LIMIT ${rowStart-1}, #{displayRowCount};
 	</select>
 
 
@@ -363,7 +363,7 @@
 		(SELECT sdate from wiz_lecatt where wiz_lecatt.attcode = vwcosuser.attcode)
 		wdate,
 
-		price,orgprice,tx,username,title,pkgusersn
+		price,orgprice,tx,username,title,NULL pkgusersn
 		FROM vwcosuser
 
 		ORDER BY wdate desc
@@ -389,7 +389,7 @@
 		wiz_member
 		where id = userid) username,
 		testname title,
-		'' pkgusersn,
+		NULL pkgusersn,
 		''
 		ttname,
 		''
@@ -431,7 +431,7 @@
 			CONCAT('%',#{searchKeyword},'%')
 		</if>
 
-		LIMIT ${rowStart-1}, 10;
+		LIMIT ${rowStart-1}, #{displayRowCount};
 	</select>
 
 	<select id="countAllPkgUser"

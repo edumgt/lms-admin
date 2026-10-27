@@ -17,6 +17,9 @@ RUN apt-get update -qq && \
     rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=build /workspace/target/khadmin-1.0.jar app.jar
+# Embedded Tomcat cannot serve JSPs from inside an executable JAR; Spring Boot
+# picks up ./public as the document root, so expose the webapp content there.
+COPY --from=build /workspace/target/classes/META-INF/resources ./public
 EXPOSE 8080
 # Run as executable JAR (embedded Tomcat 11 inside)
 ENTRYPOINT ["java", "-Djava.security.egd=file:/dev/./urandom", "-jar", "app.jar"]

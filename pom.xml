@@ -154,6 +154,24 @@
       <version>1.1.8</version>
     </dependency>
 
+    <!-- JWT (stateless auth for the /api/** REST endpoints used by the separate FE) -->
+    <dependency>
+      <groupId>io.jsonwebtoken</groupId>
+      <artifactId>jjwt-api</artifactId>
+      <version>0.12.6</version>
+    </dependency>
+    <dependency>
+      <groupId>io.jsonwebtoken</groupId>
+      <artifactId>jjwt-impl</artifactId>
+      <version>0.12.6</version>
+      <scope>runtime</scope>
+    </dependency>
+    <dependency>
+      <groupId>io.jsonwebtoken</groupId>
+      <artifactId>jjwt-gson</artifactId>
+      <version>0.12.6</version>
+      <scope>runtime</scope>
+    </dependency>
     <!-- Spring Boot Actuator (optional, for health checks) -->
     <dependency>
       <groupId>org.springframework.boot</groupId>
@@ -182,11 +200,6 @@
       <resource>
         <directory>src/main/webapp</directory>
         <targetPath>META-INF/resources</targetPath>
-        <excludes>
-          <!-- Exclude pre-compiled artifacts carried over from old WAR deployment -->
-          <exclude>WEB-INF/classes/**</exclude>
-          <exclude>WEB-INF/lib/**</exclude>
-        </excludes>
       </resource>
     </resources>
 

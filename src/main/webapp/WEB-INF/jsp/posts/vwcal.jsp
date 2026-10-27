@@ -12,6 +12,8 @@
 	content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
 <link href="assets/css/style.css" rel="stylesheet" type="text/css" />
 <link href="assets/css/edumgt.css" rel="stylesheet" type="text/css" />
+<link href="assets/css/ui-modern.css" rel="stylesheet" type="text/css" />
+<script src="assets/js/ui-modern.js" defer></script>
 </head>
 <body>
 <script>

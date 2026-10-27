@@ -36,12 +36,14 @@
 <!-- CORE CSS TEMPLATE - START -->
 <link href="assets/css/style.css" rel="stylesheet" type="text/css" />
 <link href="assets/css/responsive.css" rel="stylesheet" type="text/css" />
+<link href="assets/css/ui-modern.css" rel="stylesheet" type="text/css" />
+<script src="assets/js/ui-modern.js" defer></script>
 
 
 <style>
 .bg {
   /* The image used */
-  background-image: url("/khadmin/images/bg.jpg");
+  background-image: url("/images/bg.jpg");
 
   /* Full height */
   height: 1100px;

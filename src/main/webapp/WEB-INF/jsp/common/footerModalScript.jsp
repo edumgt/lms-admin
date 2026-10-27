@@ -4,7 +4,7 @@
 <%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions"%>
 
 <c:set var="requestPath"
-	value="${requestScope['javax.servlet.forward.request_uri']}" />
+	value="${requestScope['jakarta.servlet.forward.request_uri']}" />
 
 
 

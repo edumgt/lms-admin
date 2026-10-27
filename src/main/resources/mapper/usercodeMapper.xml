@@ -99,7 +99,7 @@
 			WHERE code1 like #{code2}
 		</if>
 
-		LIMIT ${rowStart-1}, 10
+		LIMIT ${rowStart-1}, #{displayRowCount}
 	</select>
 
 	<select id="countAllCode"

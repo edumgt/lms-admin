@@ -136,9 +136,8 @@
 											value="${etcgo.zipcode}"> <input type="text"
 											name="elsjiaddr" id="elsjiaddr"
 											style="width: 70%; height: 31px; padding-left: 3px"
-											value="${etcgo.elsjiaddr}"> <span
-											onclick="sample4_execDaumPostcode()"
-											style="cursor: pointer; border: 1px solid #888; margin-left: 20px; padding: 5px; background-color: #f1f1f1">주소찾기</span></td>
+											value="${etcgo.elsjiaddr}"> <button type="button" class="btn btn-gray"
+											onclick="sample4_execDaumPostcode()" style="margin-left: 20px">주소찾기</button></td>
 									</tr>
 
 									<tr style="">
@@ -150,9 +149,7 @@
 											style="width: 99%; height: 31px; padding-left: 3px"
 											value="${etcgo.elsroaddr}"></p>
 											<p style="width:99%;text-align:right;margin-top:20px">
-												<span onclick="sample4_execDaumPostcode()"
-													style="cursor: pointer; border: 1px solid #888; 
-													padding: 5px; background-color: #f1f1f1">주소찾기</span>
+												<button type="button" class="btn btn-gray" onclick="sample4_execDaumPostcode()">주소찾기</button>
 											</p></td>
 
 

@@ -143,7 +143,7 @@
 
 		order by odrno
 
-		LIMIT ${rowStart-1}, 10
+		LIMIT ${rowStart-1}, #{displayRowCount}
 	</select>
 
 	<select id="selectByExampleSp2"
@@ -173,7 +173,7 @@
 		<if test="orderByClause != null">
 			order by ${orderByClause}
 		</if>
-		LIMIT ${rowStart-1}, 10
+		LIMIT ${rowStart-1}, #{displayRowCount}
 	</select>
 
 
@@ -596,7 +596,7 @@
 
 		order by rescnt desc
 
-		LIMIT ${rowStart-1}, 10
+		LIMIT ${rowStart-1}, #{displayRowCount}
 	</select>
 
 	<select id="countVwResponse"

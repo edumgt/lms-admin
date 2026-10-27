@@ -128,7 +128,7 @@
 
 		ORDER BY wdate desc
 
-		LIMIT ${rowStart-1}, 10;
+		LIMIT ${rowStart-1}, #{displayRowCount};
 
 	</select>
 	<select id="selectByPrimaryKeySMS"

@@ -28,6 +28,8 @@
 <link href="assets/plugins/icheck/skins/all.css" rel="stylesheet"
 	type="text/css" media="screen">
 <link href="assets/css/edumgt.css" rel="stylesheet" type="text/css" />
+<link href="assets/css/ui-modern.css" rel="stylesheet" type="text/css" />
+<script src="assets/js/ui-modern.js" defer></script>
 </head>
 <body style="overflow-y:auto;">
 

@@ -1,0 +1,97 @@
+// REST client for the BE (/api/**, reached through the nginx proxy) + JWT storage.
+
+const TOKEN_KEY = 'ailms.token';
+const USER_KEY = 'ailms.user';
+
+function store() {
+  try { return window.localStorage; } catch { return null; }
+}
+
+export const auth = {
+  get token() { return store()?.getItem(TOKEN_KEY) || null; },
+  get user() {
+    try { return JSON.parse(store()?.getItem(USER_KEY) || 'null'); } catch { return null; }
+  },
+  save(token, user) {
+    store()?.setItem(TOKEN_KEY, token);
+    store()?.setItem(USER_KEY, JSON.stringify(user));
+  },
+  clear() {
+    store()?.removeItem(TOKEN_KEY);
+    store()?.removeItem(USER_KEY);
+  },
+  /** True when a token exists and its exp claim is still in the future. */
+  isValid() {
+    const t = this.token;
+    if (!t) return false;
+    try {
+      const payload = JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+      return typeof payload.exp === 'number' && payload.exp * 1000 > Date.now();
+    } catch {
+      return false;
+    }
+  },
+};
+
+export class ApiError extends Error {
+  constructor(status, message) {
+    super(message);
+    this.status = status;
+  }
+}
+
+async function request(method, path, { query, body } = {}) {
+  const url = new URL(path, window.location.origin);
+  if (query) {
+    Object.entries(query).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, v);
+    });
+  }
+  const headers = { Accept: 'application/json' };
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (auth.token) headers.Authorization = `Bearer ${auth.token}`;
+
+  const res = await fetch(url, {
+    method,
+    headers,
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+    credentials: 'same-origin',
+  });
+
+  let data = null;
+  try { data = await res.json(); } catch { /* empty body */ }
+
+  if (res.status === 401 && path !== '/api/auth/login') {
+    auth.clear();
+    window.location.hash = '#/login';
+  }
+  if (!res.ok) {
+    throw new ApiError(res.status, data?.message || `요청에 실패했습니다. (${res.status})`);
+  }
+  return data;
+}
+
+export const api = {
+  get: (path, query) => request('GET', path, { query }),
+  post: (path, body) => request('POST', path, { body }),
+
+  async login(userid, userpw) {
+    const data = await request('POST', '/api/auth/login', { body: { userid, userpw } });
+    auth.save(data.accessToken, data.user);
+    return data.user;
+  },
+
+  async logout() {
+    try { if (auth.token) await request('POST', '/api/auth/logout'); } catch { /* token may be expired */ }
+    auth.clear();
+  },
+
+  /**
+   * Opens a JSP screen that has not been migrated yet: the BE turns the JWT into the HttpSession
+   * the legacy controllers expect, then the browser navigates there (same origin via nginx).
+   */
+  async openLegacy(path) {
+    await request('POST', '/api/auth/legacy-session');
+    window.location.href = '/' + path.replace(/^\//, '');
+  },
+};

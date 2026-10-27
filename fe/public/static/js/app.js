@@ -1,0 +1,67 @@
+// Hash router + auth guard.
+import { api, auth } from './api.js';
+import { mountShell, unmountShell } from './layout.js';
+import { renderLogin } from './pages/login.js';
+import { renderDashboard } from './pages/dashboard.js';
+import { renderStudents } from './pages/students.js';
+import { renderCourses } from './pages/courses.js';
+import { renderMonthlyStats, renderCourseStats, renderExamStats } from './pages/stats.js';
+import { renderScreen } from './pages/screen.js';
+import { SCREENS } from './screens.js';
+
+const ROUTES = {
+  '/dashboard': { title: '대시보드', render: renderDashboard },
+  '/students': { title: '수강생 관리', render: renderStudents },
+  '/courses': { title: '강좌정보관리', render: renderCourses },
+  '/stats/monthly': { title: '월별 추이', render: renderMonthlyStats },
+  '/stats/courses': { title: '강좌별 수강인원', render: renderCourseStats },
+  '/stats/exams': { title: '시험별 응시인원', render: renderExamStats },
+  // Remaining list screens, served by the generic adapter page
+  ...Object.fromEntries(Object.entries(SCREENS).map(([key, cfg]) => [`/s/${key}`, { title: cfg.title, render: renderScreen(key) }])),
+};
+
+const root = document.getElementById('app');
+let cleanup = null;
+
+async function navigate() {
+  const path = (window.location.hash.replace(/^#/, '') || '/dashboard').split('?')[0];
+
+  if (typeof cleanup === 'function') cleanup();
+  cleanup = null;
+
+  if (path === '/logout') {
+    await api.logout();
+    window.location.replace('#/login');
+    return;
+  }
+
+  if (path === '/login') {
+    if (auth.isValid()) { window.location.replace('#/dashboard'); return; }
+    unmountShell();
+    document.title = '로그인 · AI LMS';
+    renderLogin(root);
+    return;
+  }
+
+  if (!auth.isValid()) {
+    auth.clear();
+    window.location.replace('#/login');
+    return;
+  }
+
+  const route = ROUTES[path];
+  if (!route) { window.location.replace('#/dashboard'); return; }
+
+  const view = mountShell(root, path);
+  document.title = `${route.title} · AI LMS`;
+  view.scrollTop = 0;
+  try {
+    cleanup = await route.render(view);
+  } catch (err) {
+    view.innerHTML = `<div class="card error-box"></div>`;
+    view.firstElementChild.textContent = err.message || '화면을 불러오지 못했습니다.';
+  }
+}
+
+window.addEventListener('hashchange', navigate);
+navigate();

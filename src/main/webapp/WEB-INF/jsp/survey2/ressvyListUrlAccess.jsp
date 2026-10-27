@@ -38,13 +38,15 @@
 <link href="assets/plugins/icheck/skins/all.css" rel="stylesheet"
 	type="text/css" media="screen">
 <link href="assets/css/edumgt.css" rel="stylesheet" type="text/css" />
+<link href="assets/css/ui-modern.css" rel="stylesheet" type="text/css" />
+<script src="assets/js/ui-modern.js" defer></script>
 </head>
 
 <body
 	style="font-family: 'Nanum Gothic'; padding: 18px; background-color: #fff;text-align:center">
 	<div class='page-topbar ' style="text-align:center;padding:10px;margin-bottom:30px">
 
-		<img src="/khadmin/images/logo.jpg" style="width: 140px;">
+		<img src="/images/ai-lms-logo.svg" alt="AI LMS" style="width: 140px;">
 
 	</div>
 	

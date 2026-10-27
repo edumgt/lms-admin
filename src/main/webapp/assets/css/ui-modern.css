@@ -1,0 +1,142 @@
+@charset "UTF-8";
+/*
+ * AI LMS - site-wide refresh for the legacy JSP screens.
+ * Loaded LAST in every page head so it wins over style.css / edumgt.css.
+ *   1) Pretendard everywhere (icon fonts excluded)
+ *   2) Refined buttons (incl. the native file-picker button)
+ */
+@import url("https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css");
+
+:root {
+    --ui-font: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Nanum Gothic", sans-serif;
+
+    /* Tailwind CSS v3 palette */
+    --tw-indigo-50: #eef2ff;  --tw-indigo-500: #6366f1; --tw-indigo-600: #4f46e5;
+    --tw-red-50: #fef2f2;     --tw-red-500: #ef4444;    --tw-red-600: #dc2626;    --tw-red-700: #b91c1c;
+    --tw-emerald-50: #ecfdf5; --tw-emerald-700: #047857;
+    --tw-sky-50: #f0f9ff;     --tw-sky-700: #0369a1;
+    --tw-amber-50: #fffbeb;   --tw-amber-800: #92400e;
+    --tw-gray-50: #f9fafb;    --tw-gray-300: #d1d5db;   --tw-gray-600: #4b5563;   --tw-gray-900: #111827;
+    --tw-shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+}
+
+/* ── 1. Pretendard ─────────────────────────────────────────────────── */
+html, body,
+body :not(i):not(.fa):not(.fas):not(.far):not(.fab):not(.glyphicon):not([class^="glyphicon-"]):not([class*=" fa-"]):not(.arrow) {
+    font-family: var(--ui-font) !important;
+}
+body {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    letter-spacing: -0.01em;
+}
+
+/* ── 2. Buttons: Tailwind tone & manner ───────────────────────────────
+ * Legacy screens use btn-* classes inconsistently (e.g. 목록 = btn-primary, 저장 = btn-danger),
+ * so ui-modern.js tags each button with data-ui="primary|secondary|danger" from its label and
+ * those rules win. Class-based colors below are only the fallback for unrecognised labels.
+ *   primary   = bg-indigo-600 text-white hover:bg-indigo-500
+ *   secondary = bg-white text-gray-900 ring-1 ring-inset ring-gray-300 hover:bg-gray-50
+ *   danger    = bg-red-600 text-white hover:bg-red-500
+ *   soft      = bg-{c}-50 text-{c}-700 ring-1 ring-inset ring-{c}-600/20   (tools: Text추출, TTS …)
+ */
+.btn,
+input[type="button"].btn, input[type="submit"].btn, input[type="reset"].btn,
+#main-content input[type="button"]:not([class]), #main-content input[type="submit"]:not([class]) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 8px 14px;                     /* px-3.5 py-2 */
+    border: 0;
+    border-radius: 6px;                    /* rounded-md */
+    font-size: 14px;                       /* text-sm */
+    font-weight: 600;                      /* font-semibold */
+    line-height: 20px;
+    vertical-align: middle;
+    text-shadow: none;
+    box-shadow: var(--tw-shadow-sm);       /* shadow-sm */
+    transition: background-color .15s ease, color .15s ease, box-shadow .15s ease;
+    cursor: pointer;
+}
+.btn:active { transform: translateY(1px); }
+.btn:focus { outline: none; }
+.btn:focus-visible { outline: 2px solid var(--tw-indigo-600); outline-offset: 2px; }   /* focus-visible:outline-indigo-600 */
+.btn[disabled], .btn.disabled { opacity: .5; cursor: not-allowed; }
+.btn.btn-block { display: flex; width: 100%; }
+.btn.btn-xs, .btn.btn-sm { min-height: 28px; padding: 4px 10px; font-size: 12px; line-height: 16px; }
+.btn.btn-lg { min-height: 44px; padding: 10px 18px; font-size: 15px; }
+.btn + .btn { margin-left: 6px; }
+
+/* primary */
+body .btn[data-ui="primary"], .btn.btn-orange, .btn.btn-primary {
+    background: var(--tw-indigo-600); color: #fff; box-shadow: var(--tw-shadow-sm);
+}
+body .btn[data-ui="primary"]:hover, body .btn[data-ui="primary"]:focus, body .btn[data-ui="primary"]:active,
+.btn.btn-orange:hover, .btn.btn-orange:focus, .btn.btn-orange:active,
+.btn.btn-primary:hover, .btn.btn-primary:focus, .btn.btn-primary:active, .btn.btn-primary.active {
+    background: var(--tw-indigo-500); color: #fff;
+}
+
+/* secondary */
+body .btn[data-ui="secondary"], .btn.btn-gray, .btn.btn-secondary, .btn.btn-default, .btn.btn-border,
+#main-content input[type="button"]:not([class]), #main-content input[type="submit"]:not([class]) {
+    background: #fff; color: var(--tw-gray-900);
+    box-shadow: inset 0 0 0 1px var(--tw-gray-300), var(--tw-shadow-sm);   /* ring-1 ring-inset ring-gray-300 */
+}
+body .btn[data-ui="secondary"]:hover, body .btn[data-ui="secondary"]:focus, body .btn[data-ui="secondary"]:active,
+.btn.btn-gray:hover, .btn.btn-gray:focus, .btn.btn-gray:active,
+.btn.btn-secondary:hover, .btn.btn-secondary:focus, .btn.btn-secondary:active,
+.btn.btn-default:hover, .btn.btn-default:focus, .btn.btn-default:active,
+#main-content input[type="button"]:not([class]):hover, #main-content input[type="submit"]:not([class]):hover {
+    background: var(--tw-gray-50); color: var(--tw-gray-900);
+}
+
+/* danger */
+body .btn[data-ui="danger"], .btn.btn-purple, .btn.btn-danger {
+    background: var(--tw-red-600); color: #fff; box-shadow: var(--tw-shadow-sm);
+}
+body .btn[data-ui="danger"]:hover, body .btn[data-ui="danger"]:focus, body .btn[data-ui="danger"]:active,
+.btn.btn-purple:hover, .btn.btn-purple:focus, .btn.btn-purple:active,
+.btn.btn-danger:hover, .btn.btn-danger:focus, .btn.btn-danger:active {
+    background: var(--tw-red-500); color: #fff;
+}
+
+/* soft tool buttons (only when the label did not map to primary/secondary/danger) */
+.btn.btn-success:not([data-ui]) { background: var(--tw-emerald-50); color: var(--tw-emerald-700); box-shadow: inset 0 0 0 1px rgb(5 150 105 / .2); }
+.btn.btn-success:not([data-ui]):hover { background: #d1fae5; color: var(--tw-emerald-700); }
+.btn.btn-info:not([data-ui]) { background: var(--tw-sky-50); color: var(--tw-sky-700); box-shadow: inset 0 0 0 1px rgb(2 132 199 / .2); }
+.btn.btn-info:not([data-ui]):hover { background: #e0f2fe; color: var(--tw-sky-700); }
+.btn.btn-warning:not([data-ui]) { background: var(--tw-amber-50); color: var(--tw-amber-800); box-shadow: inset 0 0 0 1px rgb(217 119 6 / .2); }
+.btn.btn-warning:not([data-ui]):hover { background: #fef3c7; color: var(--tw-amber-800); }
+
+/* Native file picker ("파일 선택") = secondary */
+input[type="file"] { font-size: 13px; color: var(--tw-gray-600); }
+input[type="file"]::file-selector-button {
+    margin-right: 10px;
+    padding: 6px 12px;
+    border: 0;
+    border-radius: 6px;
+    background: #fff;
+    color: var(--tw-gray-900);
+    box-shadow: inset 0 0 0 1px var(--tw-gray-300), var(--tw-shadow-sm);
+    font-family: var(--ui-font);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+input[type="file"]::file-selector-button:hover { background: var(--tw-gray-50); }
+
+/* Spacing for stacked buttons in table cells */
+td > input[type="file"] + .btn, td > input[type="file"] + br + .btn { margin-top: 6px; }
+
+/* ── 3. GNB (top bar): 60px -> 57px (-5%) ─────────────────────────────── */
+.page-topbar { min-height: 57px; height: 57px; }
+.page-topbar .logo-area { min-height: 57px; height: 57px; padding: 8px 10px !important; }
+.page-topbar .quick-area .info-menu { height: 57px; line-height: 57px; }
+.page-sidebar { margin-top: 57px; }
+
+/* ── 4. Content gutters -10%: top 33px -> 30px, left 30px -> 27px ────────── */
+/* JSPs set these inline on <section class="wrapper">, so !important is required to override them. */
+#main-content .wrapper { margin-top: 57px !important; padding-left: 12px !important; }

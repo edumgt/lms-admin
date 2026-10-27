@@ -183,7 +183,7 @@
 		co.leccode = #{code2}
 
 		ORDER BY ch.title
-		LIMIT ${rowStart-1}, 10
+		LIMIT ${rowStart-1}, #{displayRowCount}
 	</select>
 
 	<select id="countAllChapter"

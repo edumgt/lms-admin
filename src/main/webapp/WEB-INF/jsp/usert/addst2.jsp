@@ -18,6 +18,8 @@
 
     <!-- CORE CSS TEMPLATE - START -->
     <link href="/assets/css/style.css" rel="stylesheet" type="text/css" />
+    <link href="/assets/css/ui-modern.css" rel="stylesheet" type="text/css" />
+    <script src="/assets/js/ui-modern.js" defer></script>
 
 
 </head>

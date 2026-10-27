@@ -8,7 +8,7 @@ import org.springframework.boot.autoconfigure.SpringBootApplication;
  * Replaces the old web.xml + applicationContext.xml + dispatcher-servlet.xml WAR deployment.
  * Run as an executable JAR: java -jar khadmin-1.0.jar
  */
-@SpringBootApplication(scanBasePackages = {"com", "edumgt", "main"})
+@SpringBootApplication(scanBasePackages = {"com", "edumgt"})
 public class Application {
 
     public static void main(String[] args) {

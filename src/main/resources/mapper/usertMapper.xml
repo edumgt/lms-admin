@@ -201,7 +201,7 @@
 		email,
 		hphone AS mobile,
 		'' as birthyyyymmdd,
-		'' as etcgoid,
+		NULL as etcgoid,
 		'' as elsname
 		FROM wiz_admin
 
@@ -210,7 +210,7 @@
 			CONCAT('%',#{searchKeyword},'%')
 		</if>
 		ORDER BY sn desc
-		LIMIT ${rowStart-1}, 10;
+		LIMIT ${rowStart-1}, #{displayRowCount};
 	</select>
 
 	<select id="selectStaffBySn" parameterType="java.lang.Integer"
@@ -229,7 +229,7 @@
 		hphone AS mobile,
 		'' as
 		birthyyyymmdd,
-		'' as etcgoid,
+		NULL as etcgoid,
 		'' as elsname
 		FROM wiz_admin
 		where id =
@@ -499,7 +499,7 @@
 		</if>
 
 
-		LIMIT ${rowStart-1},10
+		LIMIT ${rowStart-1}, #{displayRowCount}
 	</select>
 
 	<select id="selectByUsertypecode"
@@ -631,7 +631,7 @@
 		</if>
 
 
-		LIMIT ${rowStart-1},10
+		LIMIT ${rowStart-1}, #{displayRowCount}
 	</select>
 
 	<select id="selUserExcelKh"
@@ -804,7 +804,7 @@
 
 
 
-		LIMIT ${rowStart-1},10
+		LIMIT ${rowStart-1}, #{displayRowCount}
 	</select>
 
 
@@ -971,7 +971,7 @@
 			</foreach>
 		</if>
 
-		LIMIT ${rowStart-1}, 10
+		LIMIT ${rowStart-1}, #{displayRowCount}
 
 	</select>
 

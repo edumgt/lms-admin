@@ -159,7 +159,7 @@
 
 		order by sn
 
-		LIMIT ${rowStart-1}, 10
+		LIMIT ${rowStart-1}, #{displayRowCount}
 	</select>
 
 
