@@ -1,7 +1,7 @@
 // Config-driven detail/form screen.
 // Read: GET /api/screens/{readScreen} (legacy controller -> JSON objects/lists).
-// Save/delete: multipart POST to the legacy *Save / *Delete endpoint, so its persistence and file-upload
-// logic is reused unchanged. Configs live in ../forms.js.
+// Save/delete: migrated forms use JWT-protected /api/content endpoints; remaining forms continue
+// through the legacy bridge until their write APIs are migrated. Configs live in ../forms.js.
 import { api, auth } from '../api.js';
 import { esc } from '../dom.js';
 import { createDataGrid } from '../grid.js';
@@ -72,6 +72,10 @@ async function postLegacy(url, formData) {
   });
   if (res.type === 'opaqueredirect' || res.ok) return;
   throw new Error(`저장하지 못했습니다. (${res.status}) 입력값을 확인하세요.`);
+}
+
+function restPath(resource, id = '') {
+  return `/api/content/${resource}${id === '' ? '' : `/${encodeURIComponent(id)}`}`;
 }
 
 export function renderLegacyForm(cfg) {
@@ -156,7 +160,12 @@ export function renderLegacyForm(cfg) {
       const submit = form.querySelector('button[type="submit"]');
       submit.disabled = true;
       try {
-        await postLegacy(isNew && cfg.saveNew ? cfg.saveNew : cfg.save, payload());
+        if (cfg.apiResource) {
+          const recordId = cfg.apiId?.(record || {}) ?? id;
+          await api.form(isNew ? 'POST' : 'PUT', restPath(cfg.apiResource, isNew ? '' : recordId), payload());
+        } else {
+          await postLegacy(isNew && cfg.saveNew ? cfg.saveNew : cfg.save, payload());
+        }
         window.location.hash = listHash;
       } catch (err) {
         error.textContent = err.message;
@@ -168,8 +177,12 @@ export function renderLegacyForm(cfg) {
     form.querySelector('[data-act="delete"]')?.addEventListener('click', async () => {
       if (!confirm(cfg.remove.confirm || '삭제하시겠습니까?')) return;
       try {
-        const url = typeof cfg.remove.url === 'function' ? cfg.remove.url(record, query) : cfg.remove.url;
-        await postLegacy(url, payload());
+        if (cfg.apiResource) {
+          await api.del(restPath(cfg.apiResource, cfg.apiId(record)));
+        } else {
+          const url = typeof cfg.remove.url === 'function' ? cfg.remove.url(record, query) : cfg.remove.url;
+          await postLegacy(url, payload());
+        }
         window.location.hash = listHash;
       } catch (err) {
         error.textContent = err.message.replace('저장하지', '삭제하지');

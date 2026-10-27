@@ -6,7 +6,7 @@ export function renderLogin(root) {
     <div class="login-page">
       <canvas class="login-bg" aria-hidden="true"></canvas>
       <div class="login-card">
-        <img class="logo" src="/static/img/ai-lms-logo.svg" alt="AI LMS">
+        <div class="login-brand" aria-label="AI LMS 관리자"><img src="/static/img/ai-lms-mark.png" alt=""><span><strong>AI</strong> LMS<small>LEARNING INTELLIGENCE · ADMIN</small></span></div>
         <form novalidate>
           <input class="input input-lg" name="userid" type="text" placeholder="아이디" autocomplete="username" aria-label="아이디" required>
           <input class="input input-lg" name="userpw" type="password" placeholder="비밀번호" autocomplete="current-password" aria-label="비밀번호" required>

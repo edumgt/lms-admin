@@ -107,7 +107,7 @@
 												<br>
 												
 						
-						<div id="myDiv" style="border:1px solid #ddd;padding:2px;font-size:12px;font-weight:600">http://khenglish.kr/q?u=${uuid}</div>
+						<div id="myDiv" style="border:1px solid #ddd;padding:2px;font-size:12px;font-weight:600">/q?u=${uuid}</div>
     					<input type="button" id="myButton" value="복사">
 						
 						
@@ -220,7 +220,7 @@
 </script>
 <script>
 function fn_popad() {
-	window.open("http://khenglish.kr/q?u=${uuid}", "REPORTPOPUP", "toolbar=no,scrollbars=yes, width=800, height=640");
+	window.open("/q?u=${uuid}", "REPORTPOPUP", "toolbar=no,scrollbars=yes, width=800, height=640");
 
 }
 </script>
@@ -344,7 +344,6 @@ function fn_popad() {
 
 		});
 		</script>
-
 
 
 

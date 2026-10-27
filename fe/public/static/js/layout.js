@@ -51,8 +51,8 @@ function buildShell(root) {
   root.innerHTML = `
     <header class="topbar">
       <a class="brand" href="#/dashboard" aria-label="AI LMS 대시보드">
-        <img class="logo-full" src="/static/img/ai-lms-logo.svg" alt="AI LMS">
-        <img class="logo-icon" src="/static/img/ai-lms-icon.svg" alt="AI LMS">
+        <span class="logo-full admin-brand-lockup"><img class="admin-brand-mark" src="/static/img/ai-lms-mark.png" alt=""><span class="admin-brand-wordmark"><strong>AI</strong> LMS<small>LEARNING INTELLIGENCE · ADMIN</small></span></span>
+        <img class="logo-icon" src="/static/img/ai-lms-mark.png" alt="AI LMS">
       </a>
       <button class="btn btn-ghost hamburger" type="button" aria-label="메뉴 접기/펼치기">${HAMBURGER}</button>
       <div class="spacer"></div>

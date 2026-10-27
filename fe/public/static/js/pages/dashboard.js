@@ -10,6 +10,41 @@ const TILES = [
   { key: 'courseSales', label: '강좌매출', unit: '원' },
   { key: 'monthSales', label: '최근 3개월 강좌매출', unit: '원' },
 ];
+const DASHBOARD_RANK_LIMIT = 8;
+
+function rankedItems(items, labelKey) {
+  return [...(items || [])]
+    .map((row) => ({ label: row[labelKey] || '(미지정)', value: Number(row.count) || 0 }))
+    .sort((a, b) => b.value - a.value || a.label.localeCompare(b.label, 'ko'));
+}
+
+function openRankingModal(view, { title, subtitle, items, unit }) {
+  const rows = rankedItems(items, title === '강좌별 수강인원' ? 'course' : 'exam');
+  const modal = document.createElement('div');
+  modal.className = 'ranking-modal';
+  modal.setAttribute('role', 'dialog');
+  modal.setAttribute('aria-modal', 'true');
+  modal.setAttribute('aria-labelledby', 'ranking-modal-title');
+  modal.innerHTML = `
+    <div class="ranking-modal__backdrop" data-close-modal></div>
+    <section class="ranking-modal__panel" tabindex="-1">
+      <header class="ranking-modal__head">
+        <div><h2 id="ranking-modal-title">${esc(title)} 전체</h2><p>${esc(subtitle)} · 총 ${fmt.number(rows.length)}개</p></div>
+        <button type="button" class="ranking-modal__close" aria-label="닫기" data-close-modal>×</button>
+      </header>
+      <div class="ranking-modal__body">
+        <table class="ranking-table"><thead><tr><th scope="col">순위</th><th scope="col">항목</th><th scope="col">${esc(subtitle)}</th></tr></thead>
+        <tbody>${rows.length ? rows.map((item, index) => `<tr><td>${index + 1}</td><td>${esc(item.label)}</td><td>${esc(fmt.number(item.value))}${esc(unit)}</td></tr>`).join('') : '<tr><td colspan="3" class="ranking-table__empty">집계 데이터가 없습니다.</td></tr>'}</tbody></table>
+      </div>
+    </section>`;
+  document.body.append(modal);
+  const panel = modal.querySelector('.ranking-modal__panel');
+  const close = () => { document.removeEventListener('keydown', onKeydown); modal.remove(); };
+  const onKeydown = (event) => { if (event.key === 'Escape') close(); };
+  modal.addEventListener('click', (event) => { if (event.target.closest('[data-close-modal]')) close(); });
+  document.addEventListener('keydown', onKeydown);
+  panel.focus();
+}
 
 export async function renderDashboard(view) {
   view.innerHTML = `
@@ -18,10 +53,10 @@ export async function renderDashboard(view) {
       <div class="stat" data-key="${t.key}"><div class="k">${t.label}</div><div class="v">–</div></div>`).join('')}
     </div>
     <div class="dash-charts">
-      <div class="card"><h2>월별 매출 추이</h2><p class="sub">세금계산서 기준 월 합계</p><div id="c-trend" class="loading">불러오는 중…</div></div>
+      <div class="card"><h2>월별 매출 추이</h2><p class="sub">세금계산서 기준 월 합계</p><div id="c-trend" class="chart-surface loading">불러오는 중…</div></div>
       <div class="grid-2">
-        <div class="card"><h2>강좌별 수강인원</h2><p class="sub">수강 신청 건수</p><div id="c-course" class="loading">불러오는 중…</div></div>
-        <div class="card"><h2>시험별 응시인원</h2><p class="sub">응시자 수</p><div id="c-exam" class="loading">불러오는 중…</div></div>
+        <div class="card"><div class="card__title-row"><div><h2>강좌별 수강인원</h2><p class="sub">수강 신청 건수 · 상위 8개</p></div><button type="button" class="card__more" data-ranking="course">more <span aria-hidden="true">→</span></button></div><div id="c-course" class="chart-surface loading">불러오는 중…</div></div>
+        <div class="card"><div class="card__title-row"><div><h2>시험별 응시인원</h2><p class="sub">응시자 수 · 상위 8개</p></div><button type="button" class="card__more" data-ranking="exam">more <span aria-hidden="true">→</span></button></div><div id="c-exam" class="chart-surface loading">불러오는 중…</div></div>
       </div>
     </div>`;
 
@@ -63,9 +98,22 @@ export async function renderDashboard(view) {
   show(view.querySelector('#c-trend'), sales, (box, d) =>
     drawn.push([monthlyLine(box, [{ name: '매출', data: d.taxSales.map((r) => ({ x: r.month, y: r.amount })) }], { height: heights.trend }), 'trend']));
   show(view.querySelector('#c-course'), courses, (box, d) =>
-    drawn.push([rankedBars(box, d.items.map((r) => ({ label: r.course || '(미지정)', value: r.count })), { unit: '명', height: heights.ranked }), 'ranked']));
+    drawn.push([rankedBars(box, rankedItems(d.items, 'course').slice(0, DASHBOARD_RANK_LIMIT), { unit: '명', height: heights.ranked }), 'ranked']));
   show(view.querySelector('#c-exam'), exams, (box, d) =>
-    drawn.push([rankedBars(box, d.items.map((r) => ({ label: r.exam || '(미지정)', value: r.count })), { unit: '명', height: heights.ranked }), 'ranked']));
+    drawn.push([rankedBars(box, rankedItems(d.items, 'exam').slice(0, DASHBOARD_RANK_LIMIT), { unit: '명', height: heights.ranked }), 'ranked']));
+
+  const rankingData = {
+    course: courses.status === 'fulfilled' ? courses.value.items : [],
+    exam: exams.status === 'fulfilled' ? exams.value.items : [],
+  };
+  const onMore = (event) => {
+    const kind = event.target.closest('[data-ranking]')?.dataset.ranking;
+    if (!kind) return;
+    openRankingModal(view, kind === 'course'
+      ? { title: '강좌별 수강인원', subtitle: '수강 신청 건수', items: rankingData.course, unit: '명' }
+      : { title: '시험별 응시인원', subtitle: '응시자 수', items: rankingData.exam, unit: '명' });
+  };
+  view.addEventListener('click', onMore);
 
   // Apex adds some chrome around the requested height; after drawing, take any remaining page overflow
   // off the charts (45% trend / 55% ranked) so the page ends exactly at the viewport.
@@ -93,7 +141,7 @@ export async function renderDashboard(view) {
     timer = setTimeout(settle, 150);
   };
   window.addEventListener('resize', onResize);
-  return () => { window.removeEventListener('resize', onResize); clearTimeout(timer); drawn.forEach(([c]) => c.destroy()); };
+  return () => { window.removeEventListener('resize', onResize); view.removeEventListener('click', onMore); clearTimeout(timer); drawn.forEach(([c]) => c.destroy()); };
 }
 
 function show(box, result, draw) {

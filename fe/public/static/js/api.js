@@ -72,11 +72,28 @@ async function request(method, path, { query, body } = {}) {
   return data;
 }
 
+/** Multipart request used by REST form endpoints.  Do not set Content-Type: the browser adds
+ * the multipart boundary for FormData. */
+async function formRequest(method, path, formData) {
+  const headers = { Accept: 'application/json' };
+  if (auth.token) headers.Authorization = `Bearer ${auth.token}`;
+  const res = await fetch(path, { method, headers, body: formData, credentials: 'same-origin' });
+  let data = null;
+  try { data = await res.json(); } catch { /* empty body */ }
+  if (res.status === 401) {
+    auth.clear();
+    window.location.hash = '#/login';
+  }
+  if (!res.ok) throw new ApiError(res.status, data?.message || `요청에 실패했습니다. (${res.status})`);
+  return data;
+}
+
 export const api = {
   get: (path, query) => request('GET', path, { query }),
   post: (path, body) => request('POST', path, { body }),
   put: (path, body) => request('PUT', path, { body }),
   del: (path) => request('DELETE', path),
+  form: (method, path, formData) => formRequest(method, path, formData),
 
   async login(userid, userpw) {
     const data = await request('POST', '/api/auth/login', { body: { userid, userpw } });

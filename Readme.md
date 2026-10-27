@@ -25,7 +25,7 @@ LMS 관리자(백오피스) 시스템입니다. **BE(Spring Boot REST API, JWT)*
 - 로그인 화면: **Three.js** 0.152 3D 배경(검정 바탕, 와이어프레임 형상·궤도·입자, 포인터 패럴랙스). WebGL이 없거나 `prefers-reduced-motion` 이면 정지/그라디언트로 대체
 
 ### Database
-- MariaDB 10.6, 초기 데이터 `db.sql` (가상 데이터)
+- Java-Spring_MVC_JSP Compose 프로젝트가 소유하는 공용 MariaDB 10.6 (`kheng` 데이터베이스)
 
 ## 테스트 계정
 
@@ -65,12 +65,16 @@ LMS 관리자(백오피스) 시스템입니다. **BE(Spring Boot REST API, JWT)*
 ## Docker Compose로 실행
 
 ```bash
+# Run this once first, from ../Java-Spring_MVC_JSP
+docker compose up -d mariadb
+
+# Then run this project
 docker compose up -d --build
 ```
 
 - 접속: `http://localhost/` (포트 변경: `FE_PORT=8081 docker compose up -d`)
 - BE는 외부에 포트를 열지 않으며 FE(nginx)를 통해서만 접근합니다.
-- 최초 기동 시 MariaDB가 `db.sql`을 자동 실행합니다. 종료: `docker compose down` (DB 삭제: `-v`)
+- 이 Compose 파일은 MariaDB를 생성하지 않고 `shared-mariadb-network`를 통해 공용 DB에 접속합니다. 따라서 Java-Spring_MVC_JSP 프로젝트를 먼저 기동해야 합니다. 이 프로젝트에서 `docker compose down`을 실행해도 공용 DB는 삭제되지 않습니다.
 
 ### 환경 변수
 
@@ -79,7 +83,7 @@ docker compose up -d --build
 | `JWT_SECRET` | 개발용 값 | **운영에서는 반드시 변경** (32바이트 이상) |
 | `JWT_EXPIRATION_MINUTES` | `131` | 토큰 만료(분) |
 | `CORS_ALLOWED_ORIGINS` | (없음) | FE를 다른 도메인에서 서비스할 때만 지정 (콤마 구분) |
-| `DB_HOST` / `DB_PORT` / `DB_NAME` / `DB_USERNAME` / `DB_PASSWORD` | `mariadb` / `3306` / `kheng` / `kheng` / `kheng1234` | DB 접속 |
+| `DB_HOST` / `DB_PORT` / `DB_NAME` / `DB_USERNAME` / `DB_PASSWORD` | `shared-mariadb` / `3306` / `kheng` / `kheng` / `kheng1234` | 공용 DB 접속 |
 | `FE_PORT` | `80` | FE 공개 포트 |
 
 ---

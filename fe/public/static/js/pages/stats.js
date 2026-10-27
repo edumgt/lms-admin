@@ -10,7 +10,7 @@ function frame(view, title, sub) {
   view.innerHTML = `
     <div class="page-head"><div><h1>${title}</h1><p>${sub}</p></div></div>
     <div class="split">
-      <div class="card"><div id="chart" class="loading">불러오는 중…</div></div>
+      <div class="card"><div id="chart" class="chart-surface loading">불러오는 중…</div></div>
       <div class="card"><h2>데이터</h2><div id="grid"></div></div>
     </div>`;
   // extra: px ApexCharts adds around the requested height (measured after the first draw)
@@ -64,7 +64,7 @@ export async function renderMonthlyStats(view) {
   let stopFit = null;
   try {
     const d = await api.get('/api/stats/monthly-sales');
-    box.chart.className = '';
+    box.chart.className = 'chart-surface';
     const fitted = fitChartHeight(box);
     const chart = monthlyLine(box.chart, [
       { name: '세금계산서', data: d.taxSales.map((r) => ({ x: r.month, y: r.amount })) },
@@ -97,7 +97,7 @@ function rankedScreen(title, sub, endpoint, labelKey, labelHeader) {
     try {
       const d = await api.get(endpoint);
       const items = d.items.map((r) => ({ label: r[labelKey] || '(미지정)', value: r.count }));
-      box.chart.className = '';
+      box.chart.className = 'chart-surface';
       const fitted = fitChartHeight(box);
       const chart = rankedBars(box.chart, items, { unit: '명', height: fitted ?? undefined });
       stopFit = keepChartFitted(box, chart, Math.max(160, items.length * 34 + 60));

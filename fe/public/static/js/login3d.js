@@ -4,8 +4,8 @@
 // gradient when WebGL is unavailable.
 
 // Brighter steps of the brand hues: the scene sits on a near-black background.
-const COLORS = { indigo: 0x818cf8, violet: 0xa78bfa, cyan: 0x22d3ee, pink: 0xf472b6 };
-const BG = 0x05060f;
+const COLORS = { indigo: 0x138ecc, violet: 0x28a9e8, cyan: 0x7ee3d0, pink: 0x5fd5c8 };
+const BG = 0x040a12;
 
 export function startLoginBackground(canvas) {
   const THREE = window.THREE;
@@ -32,7 +32,7 @@ export function startLoginBackground(canvas) {
   const hero = new THREE.Group();
   const core = new THREE.Mesh(
     new THREE.IcosahedronGeometry(3.2, 1),
-    new THREE.MeshPhysicalMaterial({ color: 0x4f46e5, emissive: 0x312e81, transparent: true, opacity: 0.35, roughness: 0.25, metalness: 0.2, flatShading: true }),
+    new THREE.MeshPhysicalMaterial({ color: 0x138ecc, emissive: 0x083452, transparent: true, opacity: 0.35, roughness: 0.25, metalness: 0.2, flatShading: true }),
   );
   const wire = new THREE.Mesh(
     new THREE.IcosahedronGeometry(3.3, 1),
@@ -72,7 +72,7 @@ export function startLoginBackground(canvas) {
   const particleGeo = new THREE.BufferGeometry();
   particleGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
   const particles = new THREE.Points(particleGeo, new THREE.PointsMaterial({
-    color: 0xc7d2fe, size: 0.11, transparent: true, opacity: 0.9, sizeAttenuation: true, depthWrite: false,
+    color: 0x9cefe0, size: 0.11, transparent: true, opacity: 0.9, sizeAttenuation: true, depthWrite: false,
   }));
   scene.add(particles);
 
@@ -87,8 +87,8 @@ export function startLoginBackground(canvas) {
     scene.add(m);
   });
 
-  scene.add(new THREE.AmbientLight(0x8b8cf8, 0.6));
-  const key = new THREE.DirectionalLight(0xc7d2fe, 1.2);
+  scene.add(new THREE.AmbientLight(0x51c4d4, 0.6));
+  const key = new THREE.DirectionalLight(0xb4f5ea, 1.2);
   key.position.set(5, 8, 10);
   scene.add(key);
 

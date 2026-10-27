@@ -1,15 +1,17 @@
-// ApexCharts presets. Palette validated (light surface, CVD-safe): series-1 blue, series-2 orange.
+// ApexCharts presets for the shared AI LMS navy and mint interface.
 import { fmt } from './dom.js';
 
-export const SERIES = ['#2a78d6', '#eb6834'];
-const INK_2 = '#4b5563';
-const INK_3 = '#6b7280';
-const GRID = '#eef0f3';
+export const SERIES = ['#7ee3d0', '#28a9e8'];
+const INK_2 = '#bdd1de';
+const INK_3 = '#94afbf';
+const GRID = '#25445a';
+const CHART_BG = '#050b12';
 
 function base(height) {
   return {
     chart: {
       height,
+      background: CHART_BG,
       fontFamily: 'Pretendard, sans-serif',
       foreColor: INK_3,
       toolbar: { show: false },
@@ -50,15 +52,15 @@ export function monthlyLine(container, allSeries, { height = 320, valueFormatter
     series: aligned,
     colors: SERIES,
     stroke: { width: 2, curve: 'straight' },
-    markers: { size: 4, strokeWidth: 2, strokeColors: '#fff', hover: { size: 6 } },
+    markers: { size: 4, strokeWidth: 2, strokeColors: '#0e2032', hover: { size: 6 } },
     xaxis: {
       categories: months,
       axisBorder: { color: GRID }, axisTicks: { show: false },
       tooltip: { enabled: false },
-      crosshairs: { show: true, stroke: { color: '#9ca3af', width: 1, dashArray: 3 } },
+      crosshairs: { show: true, stroke: { color: '#4e7185', width: 1, dashArray: 3 } },
     },
     yaxis: { labels: { formatter: axisFormatter, style: { colors: INK_3 } }, min: 0, forceNiceScale: true },
-    tooltip: { shared: true, intersect: false, y: { formatter: (v) => (v == null ? '-' : valueFormatter(v)) } },
+    tooltip: { theme: 'dark', shared: true, intersect: false, y: { formatter: (v) => (v == null ? '-' : valueFormatter(v)) } },
     legend: { show: series.length > 1, position: 'top', horizontalAlign: 'left', fontWeight: 600, labels: { colors: INK_2 }, markers: { size: 6 } },
   });
 }
@@ -101,6 +103,7 @@ export function rankedBars(container, items, { valueFormatter = fmt.number, unit
     // Apex under-measures Korean category labels; reserve room so they are not clipped at the left edge.
     grid: { ...base(height).grid, padding: { left: 40, right: 24 }, xaxis: { lines: { show: true } }, yaxis: { lines: { show: false } } },
     tooltip: {
+      theme: 'dark',
       y: { formatter: (v) => valueFormatter(v) + unit, title: { formatter: () => '' } },
       x: { formatter: (v, { dataPointIndex }) => sorted[dataPointIndex]?.label ?? v },
     },

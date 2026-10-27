@@ -44,6 +44,7 @@ export const FORMS = {
     read: { screen: 'chapterRead', params: (id, qs) => ({ sn: id, code2: qs.code2 || '' }) },
     create: { screen: 'chapterForm', params: (id, qs) => ({ code2: qs.code2 || '' }) },
     object: 'cvo',
+    apiResource: 'chapters', apiId: (r) => r.idx,
     save: 'chapterUp',       // the legacy screen posts edits to chapterUp and new items to chapterSave
     saveNew: 'chapterSave',
     remove: { url: 'chapterDelete', confirm: '강의/과제를 삭제하시겠습니까?' },
@@ -64,6 +65,7 @@ export const FORMS = {
     read: { screen: 'productRead', params: (id) => ({ prdcode: id }) },
     create: { screen: 'productForm' },
     object: 'faqinfo',
+    apiResource: 'products', apiId: (r) => r.prdcode,
     save: 'productSave',
     remove: { url: (r) => `bkDelete?prdcode=${q(r.prdcode)}`, confirm: '교재를 삭제하시겠습니까?' },
     hidden: (r) => ({ sn: r.sn ?? '', prdcode: r.prdcode ?? '' }),
@@ -92,6 +94,7 @@ export const FORMS = {
     read: { screen: 'courseRead', params: (id) => ({ sn: id }) },
     create: { screen: 'courseForm', params: () => ({ typecode: '' }) },
     object: 'cvo',
+    apiResource: 'courses', apiId: (r) => r.sn,
     save: 'courseSave',
     remove: { url: 'csDelHj', confirm: '강좌를 삭제하시겠습니까? 강의/과제 정보에 영향을 줄 수 있습니다.' },
     // the legacy JS copied each checkbox into ck* hidden fields ("on"/"off"); the other ck* were sent empty
@@ -127,6 +130,7 @@ export const FORMS = {
     read: { screen: 'surveyRead', params: (id) => ({ idx: id }) },
     create: { screen: 'surveyForm' },
     object: 'survey',
+    apiResource: 'tests', apiId: (r) => r.testcode,
     save: 'surveySave',
     saveNew: 'testInsert',
     remove: { url: 'surveyDelete', confirm: '시험 신청 정보, 답안 제출 정보도 함께 삭제됩니다. 삭제하시겠습니까?' },
