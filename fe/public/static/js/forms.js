@@ -39,7 +39,8 @@ export const FORMS = {
     read: { screen: 'chapterRead', params: (id, qs) => ({ sn: id, code2: qs.code2 || '' }) },
     create: { screen: 'chapterForm', params: (id, qs) => ({ code2: qs.code2 || '' }) },
     object: 'cvo',
-    save: 'chapterSave',
+    save: 'chapterUp',       // the legacy screen posts edits to chapterUp and new items to chapterSave
+    saveNew: 'chapterSave',
     remove: { url: 'chapterDelete', confirm: '강의/과제를 삭제하시겠습니까?' },
     hidden: (r, qs) => ({ sn: r.idx ?? '', idx: r.idx ?? '', leccode: r.leccode ?? qs.code2 ?? '', code2: qs.code2 ?? '', ord: r.ord ?? '' }),
     fields: [

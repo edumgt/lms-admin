@@ -44,7 +44,8 @@ async function request(method, path, { query, body } = {}) {
   const url = new URL(path, window.location.origin);
   if (query) {
     Object.entries(query).forEach(([k, v]) => {
-      if (v !== undefined && v !== null && v !== '') url.searchParams.set(k, v);
+      // keep empty strings: several legacy controllers call .equals() on parameters they expect to be present
+      if (v !== undefined && v !== null) url.searchParams.set(k, v);
     });
   }
   const headers = { Accept: 'application/json' };
