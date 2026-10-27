@@ -105,6 +105,38 @@ docker compose up -d --build
 - **학생 시험 흐름**(시험 링크/QR로 진입, URL 파라미터로 학생 식별): `/q`, `/qr`, `/SchoolTrip`, `/examhj`, `/examhj2`, `/examresulthj`,
   `/teststart`, `/edmsaveexam`, `/mexamhj`, `/mexamhj1`, `/mexamhj2`, `/mexamhj3`, `/mexamresulthj`
 
+### 관리자 비밀번호 (BCrypt)
+
+`wiz_admin` 비밀번호는 BCrypt로 저장·검증합니다(`com.kh.auth.PasswordService`). 기존 MD5 해시도 로그인은 되며,
+**로그인 성공 시 자동으로 BCrypt로 전환**됩니다. 관리자 등록(`usertSave`)도 BCrypt로 저장합니다.
+`wiz_admin.passwd` 컬럼은 기동 시 `VARCHAR(100)`으로 자동 확장됩니다(`SchemaMigrations`).
+학생(`wiz_member`) 비밀번호는 외부 학생 사이트와 공유될 수 있어 변경하지 않았습니다.
+
+### 학생 시험 링크 서명
+
+학생 시험 경로(`/examhj*`, `/mexamhj*`, `/teststart`, `/edmsaveexam`, 결과 화면)는 `?userid=` 를 서명으로 확인합니다.
+
+- 서명: `sig = hex(HMAC-SHA256(EXAM_LINK_SECRET, userid + "|" + exp))`, 링크에 `&exp=<epoch초>&sig=<hex>` 추가
+- 관리자용 발급 API: `GET /api/exam-links?svyno&idx&userid&device=pc|tablet|mobile` (JWT 필요) → `{ "url": "/examhj2?...&exp=..&sig=.." }`
+- 서명이 확인되면 학생 아이디를 세션에 기억하므로 시험 진행 중 링크·폼에는 서명이 필요 없습니다. 같은 세션에서 다른 `userid` 는 거부됩니다.
+- `EXAM_LINK_MODE=warn`(기본): 서명 없는 접근도 허용하고 로그만 남김(기존 외부 링크 호환) / `enforce`: `403` 으로 차단
+- 관리자 로그인 상태의 시험 미리보기는 항상 허용됩니다. QR 결과 조회(`/q`, `/qr`)는 대상이 아닙니다.
+
+| 환경 변수 | 기본값 | 설명 |
+|---|---|---|
+| `EXAM_LINK_SECRET` | 개발용 값 | **운영에서 반드시 변경**, 링크를 만드는 외부 시스템과 공유 |
+| `EXAM_LINK_MODE` | `warn` | 외부 시스템이 서명 링크를 만들기 시작하면 `enforce` 로 변경 |
+| `EXAM_LINK_TTL_HOURS` | `72` | 발급 링크 유효시간 |
+
+기본 개발용 `JWT_SECRET` / `EXAM_LINK_SECRET` 으로 기동하면 경고 로그가 출력됩니다.
+
+### 업로드 파일
+
+업로드 파일은 `UPLOAD_ROOT`(기본 `/app/uploads`, Docker 볼륨 `uploads`) 아래 기존 운영 서버와 같은 구조(`admin/…`)로 저장되고
+`/admin/**` 경로로 제공됩니다. 에디터 이미지(`/image3`), 강좌·문항·교재 이미지(`admin/data/lecimg|testimg|prdimg`), 첨부, HWP 모두 동일합니다.
+(이전에는 `C:\tom99\…` Windows 경로와 `/khadmin` 컨텍스트에 의존해 컨테이너에서 업로드가 동작하지 않았습니다.)
+`/FileDown` 은 업로드 루트 밖의 파일을 열 수 없도록 경로를 검증합니다.
+
 ## REST API
 
 | Method | Path | 대응 기존 화면 |
@@ -139,6 +171,10 @@ CosExUserList, khqslist, surveyList, surveypoolList, selectVwResponse, productLi
   그리고 목록이 아닌 5개 메뉴(재원생/문항 엑셀업로드, PDF·HWP 관리, 권한 관리, 일정 관리). 사이드바에 `기존` 표시.
 - 기존 화면은 JWT → 세션 브리지(`/api/auth/legacy-session`)로 열리며, 기존 화면의 메뉴는 이전된 화면을 SPA로 연결합니다.
 - 공통 스타일: `assets/css/ui-modern.css` + `assets/js/ui-modern.js` (Pretendard, Tailwind 톤 버튼 — 라벨로 저장/삭제/목록 역할 판별)
+- **상세·폼 화면 이전 패턴** (첫 적용: 보호자 관리 `#/guardians/new`, `#/guardians/{sn}`)
+  1. `com.kh.api` 에 CRUD REST 컨트롤러 추가(기존 `*Svc` 재사용, `ApiSupport.requirePermission` 으로 목록과 같은 권한, 서버 측 검증·삭제 규칙)
+  2. `fe/public/static/js/pages` 에 폼 화면 추가(`.form-grid` 스타일) → `app.js` 의 `FORM_ROUTES` 에 등록
+  3. `screens.js` 에서 해당 목록의 `open` / `신규` 를 `{ route }` 로 변경
 - 새 목록 화면 추가: `ScreenApiController.SCREENS` 에 화면 추가 → `fe/public/static/js/screens.js` 에 필터·컬럼 설정 → `menu.js` 의 `legacy` 를 `route: '/s/<화면>'` 로 변경
 
 ---

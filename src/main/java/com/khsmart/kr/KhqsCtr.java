@@ -77,22 +77,14 @@ public class KhqsCtr {
 	@RequestMapping(value = "/image3", method = RequestMethod.POST, produces = MediaType.APPLICATION_JSON_VALUE)
 	public @ResponseBody String imageUpload3(HttpServletRequest request, @RequestPart MultipartFile file) {
 
-		String domain = request.getScheme() + "://" + request.getServerName() + ":" + request.getServerPort();
-		String finalImgUrl = "";
+		// Same-origin relative URL (served from the upload root at /admin/**), works behind the nginx FE.
 		try {
 			KhqsVo result = fservcie.upload(file);
-
-			finalImgUrl = domain + "/admin/" + result.getFname();
-
+			String url = "/admin/" + result.getFname();
+			return "{\"errno\": 0, \"data\": {\"url\": \"" + url + "\", \"alt\": \"Image\", \"href\": \"" + url + "\"} }";
 		} catch (Exception ex) {
-			ex.printStackTrace();
-
+			return "{\"errno\": 1, \"message\": \"이미지 업로드에 실패했습니다.\"}";
 		}
-
-		String rtns = "{\"errno\": 0, " + "\"data\": {" + "\"url\": \"" + finalImgUrl + "\"," + "\"alt\": \"Image\","
-				+ "\"href\": \"Image\"" + "} } ";
-
-		return rtns;
 
 	}
 

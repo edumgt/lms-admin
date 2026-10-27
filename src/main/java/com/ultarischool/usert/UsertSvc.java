@@ -18,6 +18,9 @@ public class UsertSvc implements com.ultarischool.usert.usertMapper {
 	@Autowired
 	private DataSourceTransactionManager txManager;
 
+	@Autowired
+	private com.kh.auth.PasswordService passwordService;
+
 	/* 강사 수 카운팅 */
 	public int selectCountHtt(usertExample example) {
 		return sqlSession.selectOne("selectCountHtt", example);
@@ -145,6 +148,7 @@ public class UsertSvc implements com.ultarischool.usert.usertMapper {
 
 	/* 관리자 등록 */
 	public int insertStaff(UsertVO staffVO) {
+		staffVO.setPasswd(passwordService.hash(staffVO.getPasswd()));
 		sqlSession.insert("insertStaff", staffVO);
 		return 0;
 	}
@@ -220,9 +224,20 @@ public class UsertSvc implements com.ultarischool.usert.usertMapper {
 		return sqlSession.selectOne("selectUserInfoHong", record);
 	}
 
-	/* 관리자 로그인 */
+	/* 관리자 로그인: BCrypt 검증, 기존 MD5 해시는 로그인 성공 시 BCrypt 로 전환 */
 	public usert selectLoginHtt(usert record) {
-		return sqlSession.selectOne("selectLoginHtt", record);
+		usert user = sqlSession.selectOne("selectLoginHtt", record);
+		if (user == null || !passwordService.matches(record.getUserpw(), user.getUserpw())) {
+			return null;
+		}
+		if (passwordService.needsUpgrade(user.getUserpw())) {
+			java.util.Map<String, Object> param = new java.util.HashMap<>();
+			param.put("id", user.getUserid());
+			param.put("passwd", passwordService.hash(record.getUserpw()));
+			sqlSession.update("updateAdminPasswd", param);
+		}
+		user.setUserpw(null); // never hand the hash to callers
+		return user;
 	}
 
 	@Override

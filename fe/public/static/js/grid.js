@@ -33,6 +33,7 @@ export function createDataGrid(container, { columnDefs, onRowClicked, onPage, on
   const pagerEl = el('<div class="pager"></div>');
   container.append(gridEl, pagerEl);
   const paged = typeof onPage === 'function';
+  const rowH = gridOptions.rowHeight || ROW_H;
 
   /** Viewport space left for the grid + pager, below the grid's top edge. */
   function availableHeight() {
@@ -43,7 +44,7 @@ export function createDataGrid(container, { columnDefs, onRowClicked, onPage, on
     return window.innerHeight - top - PAGER_BLOCK
       - px(card, 'paddingBottom') - px(card, 'borderBottomWidth') - px(content, 'paddingBottom');
   }
-  const fitRows = () => Math.max(MIN_ROWS, Math.floor((availableHeight() - HEADER_H - GRID_BORDER) / ROW_H));
+  const fitRows = () => Math.max(MIN_ROWS, Math.floor((availableHeight() - HEADER_H - GRID_BORDER) / rowH));
   const fitHeight = () => Math.max(MIN_FILL_H, Math.floor(availableHeight()));
 
   let pageSize = paged ? fitRows() : 0;
@@ -137,6 +138,49 @@ export function createDataGrid(container, { columnDefs, onRowClicked, onPage, on
       window.removeEventListener('resize', onResize);
       clearTimeout(resizeTimer);
       api.destroy();
+    },
+  };
+}
+
+/** Thumbnail cell: image from the upload folder, or a lettered tile when there is no image. */
+export function thumbnailCol({ headerName = '이미지', src, alt, shape = 'wide' }) {
+  const size = shape === 'cover' ? { w: 36, h: 48 } : { w: 72, h: 45 };
+  return {
+    headerName, width: size.w + 32, maxWidth: size.w + 40, sortable: false, resizable: false,
+    cellClass: 'thumb-cell',
+    cellRenderer: (p) => {
+      if (!p.data) return '';
+      const url = src(p.data);
+      const label = (alt(p.data) || '?').trim();
+      const tile = document.createElement('span');
+      tile.className = `thumb thumb-${shape}`;
+      tile.style.width = `${size.w}px`;
+      tile.style.height = `${size.h}px`;
+      tile.textContent = label.charAt(0);
+      if (url) {
+        const img = document.createElement('img');
+        img.src = url;
+        img.alt = label;
+        img.loading = 'lazy';
+        img.onerror = () => img.remove(); // keep the lettered tile
+        tile.append(img);
+      }
+      return tile;
+    },
+  };
+}
+
+/** Y/N style flag rendered as a small pill. */
+export function flagCol(field, headerName, { on = 'Y', onLabel = '노출', offLabel = '숨김' } = {}) {
+  return {
+    field, headerName, width: 100, maxWidth: 110,
+    cellRenderer: (p) => {
+      if (!p.data) return '';
+      const yes = String(p.value ?? '').toUpperCase() === on;
+      const pill = document.createElement('span');
+      pill.className = `pill ${yes ? 'pill-on' : 'pill-off'}`;
+      pill.textContent = yes ? onLabel : offLabel;
+      return pill;
     },
   };
 }

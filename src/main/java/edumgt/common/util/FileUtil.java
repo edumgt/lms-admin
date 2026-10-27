@@ -34,8 +34,7 @@ public class FileUtil {
 
 	public void saveImgFileTest(HttpServletRequest request, MultipartFile upfiles, String oldfilename) {
 
-		filePath = request.getSession().getServletContext().getContext("/khadmin").getRealPath("").replace("khadmin",
-				"") + "admin";
+		filePath = UploadPaths.root() + "admin";
 
 		System.out.println("*****************************************************");
 		System.out.println(filePath);
@@ -47,8 +46,7 @@ public class FileUtil {
 
 		
 		 
-		filePath = request.getSession().getServletContext().getContext("/khadmin").getRealPath("").replace("khadmin",
-				"") + "admin";
+		filePath = UploadPaths.root() + "admin";
 
 		PdfGenerator pg = new PdfGenerator();
 		OutputStream ops;
@@ -65,8 +63,7 @@ public class FileUtil {
 
 	public String saveImgFile(HttpServletRequest request, MultipartFile upfiles, String oldfilename) {
 
-		filePath = request.getSession().getServletContext().getContext("/khadmin").getRealPath("").replace("khadmin",
-				"") + "admin";
+		filePath = UploadPaths.root() + "admin";
 
 		System.out.println("*****************************************************");
 		System.out.println(filePath);
@@ -86,8 +83,7 @@ public class FileUtil {
 
 	public String saveImgFileCourse(HttpServletRequest request, MultipartFile upfiles, String oldfilename) {
 
-		filePath = request.getSession().getServletContext().getContext("/khadmin").getRealPath("").replace("khadmin",
-				"") + "admin/data/lecimg";
+		filePath = UploadPaths.root() + "admin/data/lecimg";
 
 		System.out.println("*****************************************************");
 		System.out.println(filePath);
@@ -107,8 +103,7 @@ public class FileUtil {
 
 	public String saveImgFileQstn(HttpServletRequest request, MultipartFile upfiles, String oldfilename) {
 
-		filePath = request.getSession().getServletContext().getContext("/khadmin").getRealPath("").replace("khadmin",
-				"") + "admin/data/testimg";
+		filePath = UploadPaths.root() + "admin/data/testimg";
 
 		
 
@@ -126,8 +121,7 @@ public class FileUtil {
 
 	public String saveImgFilePd(HttpServletRequest request, MultipartFile upfiles, String oldfilename) {
 
-		filePath = request.getSession().getServletContext().getContext("/khadmin").getRealPath("").replace("khadmin",
-				"") + "admin/data/prdimg";
+		filePath = UploadPaths.root() + "admin/data/prdimg";
 
 		System.out.println("*****************************************************");
 		System.out.println(filePath);
@@ -147,8 +141,7 @@ public class FileUtil {
 
 	public String saveImgFile2(HttpServletRequest request, MultipartFile upfiles) {
 
-		filePath = request.getSession().getServletContext().getContext("/khadmin").getRealPath("").replace("khadmin",
-				"") + "admin";
+		filePath = UploadPaths.root() + "admin";
 
 		String newName = "";
 
@@ -160,8 +153,7 @@ public class FileUtil {
 
 	public String saveHwpFile(HttpServletRequest request, MultipartFile upfiles) {
 
-		filePath = request.getSession().getServletContext().getContext("/khadmin").getRealPath("").replace("khadmin",
-				"") + "admin/hwp";
+		filePath = UploadPaths.root() + "admin/hwp";
 
 		String newName = "";
 
@@ -173,8 +165,7 @@ public class FileUtil {
 
 	public List<FileVO> saveAllFilesBB(HttpServletRequest request, List<MultipartFile> upfiles) {
 
-		filePath = request.getSession().getServletContext().getContext("/khadmin").getRealPath("").replace("khadmin",
-				"") + "admin";
+		filePath = UploadPaths.root() + "admin";
 
 		List<FileVO> filelist = new ArrayList<FileVO>();
 

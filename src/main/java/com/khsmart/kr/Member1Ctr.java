@@ -1,5 +1,6 @@
 package com.khsmart.kr;
 
+import edumgt.common.util.UploadPaths;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
@@ -176,7 +177,7 @@ public class Member1Ctr {
 			HttpSession session, HttpServletResponse response) {
 
 		String path = "";
-		path = request.getSession().getServletContext().getContext("/khadmin").getRealPath("").replace("khadmin", "")
+		path = UploadPaths.root()
 				+ "/admin";
 
 		FileUtil fs = new FileUtil();
@@ -193,7 +194,7 @@ public class Member1Ctr {
 			HttpSession session, HttpServletResponse response) {
 
 		String path = "";
-		path = request.getSession().getServletContext().getContext("/khadmin").getRealPath("").replace("khadmin", "")
+		path = UploadPaths.root()
 				+ "/admin";
 
 		FileUtil fs = new FileUtil();

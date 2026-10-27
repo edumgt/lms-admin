@@ -10,6 +10,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.servlet.view.BeanNameViewResolver;
 
 import com.kh.api.JwtAuthInterceptor;
+import com.kh.auth.ExamAccessInterceptor;
 import com.ultarischool.bbs.FileDownload;
 
 /**
@@ -23,21 +24,33 @@ public class WebConfig implements WebMvcConfigurer {
     private static final String[] PUBLIC_LEGACY_PATHS = {
             "/login", "/loginView", "/logout",                 // legacy login flow (nginx sends these to the SPA)
             "/kakaoLogin", "/kakaologin", "/kakaocallback",    // OAuth redirects
-            // Student exam flow: students arrive from exam/QR links (identified by URL params), not as admins
+            // Student exam flow: students arrive from exam/QR links, not as admins (identity: ExamAccessInterceptor)
             "/q", "/qr", "/SchoolTrip",
             "/examhj", "/examhj2", "/examresulthj", "/teststart", "/edmsaveexam",
             "/mexamhj", "/mexamhj1", "/mexamhj2", "/mexamhj3", "/mexamresulthj",
             "/error",
     };
 
+    /** Student exam pages whose ?userid= must come from a signed link (or an admin preview). */
+    private static final String[] STUDENT_EXAM_PATHS = {
+            "/examhj", "/examhj2", "/examresulthj", "/teststart", "/edmsaveexam",
+            "/mexamhj", "/mexamhj1", "/mexamhj2", "/mexamhj3", "/mexamresulthj",
+    };
+
     private final JwtAuthInterceptor jwtAuthInterceptor;
     private final LegacyAuthInterceptor legacyAuthInterceptor;
+    private final ExamAccessInterceptor examAccessInterceptor;
     private final String[] corsAllowedOrigins;
+    private final String uploadRoot;
 
     public WebConfig(JwtAuthInterceptor jwtAuthInterceptor, LegacyAuthInterceptor legacyAuthInterceptor,
-                     @Value("${app.cors.allowed-origins:}") String[] corsAllowedOrigins) {
+                     ExamAccessInterceptor examAccessInterceptor,
+                     @Value("${app.cors.allowed-origins:}") String[] corsAllowedOrigins,
+                     @Value("${app.upload.root}") String uploadRoot) {
+        this.uploadRoot = uploadRoot;
         this.jwtAuthInterceptor = jwtAuthInterceptor;
         this.legacyAuthInterceptor = legacyAuthInterceptor;
+        this.examAccessInterceptor = examAccessInterceptor;
         this.corsAllowedOrigins = corsAllowedOrigins;
     }
 
@@ -57,6 +70,8 @@ public class WebConfig implements WebMvcConfigurer {
                 .excludePathPatterns(PUBLIC_LEGACY_PATHS);
         registry.addInterceptor(legacyAuthInterceptor)
                 .addPathPatterns("/api/surveypools");
+        registry.addInterceptor(examAccessInterceptor)
+                .addPathPatterns(STUDENT_EXAM_PATHS);
     }
 
     /**
@@ -103,5 +118,13 @@ public class WebConfig implements WebMvcConfigurer {
                 .addResourceLocations("classpath:/META-INF/resources/assets/");
         registry.addResourceHandler("/images/**")
                 .addResourceLocations("classpath:/META-INF/resources/images/");
+        // Uploaded files (editor images, attachments, data/lecimg|testimg|prdimg), same URLs as production
+        registry.addResourceHandler("/admin/**")
+                .addResourceLocations(uploadAdminLocation());
+    }
+
+    private String uploadAdminLocation() {
+        String uri = new java.io.File(uploadRoot, "admin").getAbsoluteFile().toURI().toString();
+        return uri.endsWith("/") ? uri : uri + "/";
     }
 }

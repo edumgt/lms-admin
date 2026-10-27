@@ -1,6 +1,7 @@
 // List screens served through the BE adapter GET /api/screens/{screen} (legacy controllers -> JSON).
 // Each entry describes the filters, AG Grid columns and the legacy detail/form screens a row or button opens.
 import { fmt } from './dom.js';
+import { flagCol, thumbnailCol } from './grid.js';
 
 const q = (v) => encodeURIComponent(v ?? '');
 const text = (field, headerName, extra = {}) => ({ field, headerName, ...extra });
@@ -30,8 +31,8 @@ export const SCREENS = {
     listKey: 'listview',
     filters: [{ name: 'elsname', label: '보호자명', type: 'text' }],
     columns: [link(text('elsname', '보호자 명')), text('phone', '보호자 폰번호'), num('gocnt', '대상인원(명)')],
-    open: (r) => `etcgoRead?sn=${q(r.sn)}`,
-    actions: [{ label: '신규 보호자', legacy: 'etcgoForm', primary: true }],
+    open: (r) => ({ route: `/guardians/${r.sn}` }),
+    actions: [{ label: '신규 보호자', route: '/guardians/new', primary: true }],
   },
   staffList: {
     title: '관리자 관리', group: 'member',
@@ -164,11 +165,16 @@ export const SCREENS = {
   productList: {
     title: '교재관리', group: 'book',
     listKey: 'listview',
+    rowHeight: 64,
     filters: [
       { name: 'catcode', label: '분류', type: 'select', options: fromList('catlist', 'catcode', 'catname'), all: '전체' },
       { name: 'prdname', label: '교재명', type: 'text' },
     ],
-    columns: [link(text('prdname', '교재명', { flex: 2, minWidth: 220 })), won('sellprice', '가격'), text('pirnt', '프린트물 여부'), text('showset', '노출여부'), text('prdimg_r', '교재이미지', { minWidth: 160 })],
+    columns: [
+      thumbnailCol({ headerName: '표지', shape: 'cover', src: (r) => r.prdimg_r && `/admin/data/prdimg/${encodeURIComponent(r.prdimg_r)}`, alt: (r) => r.prdname }),
+      link(text('prdname', '교재명', { flex: 2, minWidth: 240 })), won('sellprice', '가격'),
+      flagCol('pirnt', '프린트물', { onLabel: '프린트', offLabel: '-' }), flagCol('showset', '노출'),
+    ],
     open: (r) => `productRead?prdcode=${q(r.prdcode)}`,
     actions: [{ label: '신규 교재', legacy: 'productForm', primary: true }],
   },

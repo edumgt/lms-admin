@@ -215,18 +215,6 @@ public class OAuthController {
 	}
 
 	@ResponseBody
-	@GetMapping("/kko3")
-	public void kko3(@RequestParam(required = false) String code) {
-		System.out.println(code);
-	}
-
-	@ResponseBody
-	@GetMapping("/nhn3")
-	public void nhn3(@RequestParam(required = false) String code) {
-		System.out.println(code);
-	}
-
-	@ResponseBody
 	@GetMapping("/kakaologin")
 	public void kakaoLogin(@RequestParam(required = false) String code) {
 
@@ -242,11 +230,7 @@ public class OAuthController {
 		
 	}
 
-	@ResponseBody
-	@GetMapping("/nhn2")
-	public void nhn2(@RequestParam(required = false) String code) {
-		
-	}
+
 
 	public int responseCode = 0;
 

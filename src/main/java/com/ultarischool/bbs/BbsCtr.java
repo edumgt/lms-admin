@@ -154,10 +154,16 @@ public class BbsCtr {
 	@RequestMapping("/FileDown")
 	public ModelAndView download(@RequestParam("filecol") String filecol) {
 
-		String path = "C:\\tom99\\webapps\\admin\\";
-		String fullPath = path + filecol;
-
-		File file = new File(fullPath);
+		// Resolve inside the upload root only (the old code joined the raw parameter to a path: "../" escaped it).
+		File file;
+		try {
+			file = edumgt.common.util.UploadPaths.resolveAdminFile(filecol);
+		} catch (java.io.IOException e) {
+			throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
+		}
+		if (!file.isFile()) {
+			throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND);
+		}
 
 		return new ModelAndView("download", "downloadFile", file);
 	}

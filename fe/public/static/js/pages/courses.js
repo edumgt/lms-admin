@@ -1,6 +1,6 @@
 import { api } from '../api.js';
 import { fmt } from '../dom.js';
-import { createDataGrid, rowNumberCol } from '../grid.js';
+import { createDataGrid, flagCol, rowNumberCol, thumbnailCol } from '../grid.js';
 
 export function renderCourses(view) {
   const state = { page: 1, title: '' };
@@ -25,11 +25,12 @@ export function renderCourses(view) {
   const grid = createDataGrid(view.querySelector('#grid'), {
     columnDefs: [
       rowNumberCol(() => (state.page - 1) * state.size),
+      thumbnailCol({ headerName: '배너', src: (r) => r.bannerImage && `/admin/data/lecimg/${encodeURIComponent(r.bannerImage)}`, alt: (r) => r.title }),
       { headerName: '강좌명', field: 'title', flex: 1, minWidth: 280, cellClass: 'cell-link', tooltipField: 'title' },
       { headerName: '등록일자', field: 'wdate', valueFormatter: (p) => fmt.date(p.value), minWidth: 120 },
-      { headerName: '노출', field: 'visible', width: 90 },
-      { headerName: '배너이미지', field: 'bannerImage', minWidth: 180 },
+      flagCol('visible', '노출'),
     ],
+    gridOptions: { rowHeight: 60 },
     onRowClicked: (row) => api.openLegacy(`courseRead?sn=${encodeURIComponent(row.sn)}`),
     onPage: (p) => { state.page = p; load(); },
     onPageSize: (size) => {

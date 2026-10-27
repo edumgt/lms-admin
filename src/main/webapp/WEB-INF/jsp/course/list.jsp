@@ -90,7 +90,7 @@
 												<td>${list.info_use}</td>
 
 												<td><img
-													src="https://www.khenglish.kr/admin/data/lecimg/${list.lecimg_r}"
+													src="/admin/data/lecimg/${list.lecimg_r}"
 													style="width: 50px"></td>
 
 											</tr>

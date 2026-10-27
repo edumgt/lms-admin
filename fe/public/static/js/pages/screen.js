@@ -26,6 +26,12 @@ function filterControl(f) {
   return `${label}<input id="${id}" class="input" type="${type}" name="${f.name}" placeholder="${esc(f.placeholder || '')}" style="${type === 'text' ? 'width:160px' : ''}">`;
 }
 
+/** Target is a legacy JSP path (string) or a migrated SPA screen ({ route }). */
+function go(target) {
+  if (typeof target === 'object' && target.route) window.location.hash = `#${target.route}`;
+  else api.openLegacy(target);
+}
+
 export function renderScreen(screenKey) {
   const cfg = SCREENS[screenKey];
 
@@ -38,7 +44,7 @@ export function renderScreen(screenKey) {
 
     view.innerHTML = `
       <div class="page-head">
-        <div><h1>${esc(cfg.title)}</h1><p>${esc(cfg.open ? '행을 클릭하면 상세 화면(기존)으로 이동합니다.' : cfg.note || '')}</p></div>
+        <div><h1>${esc(cfg.title)}</h1><p>${esc(cfg.open ? '행을 클릭하면 상세 화면으로 이동합니다.' : cfg.note || '')}</p></div>
         <div class="toolbar" style="margin:0">${actions}</div>
       </div>
       <div class="card">
@@ -59,7 +65,8 @@ export function renderScreen(screenKey) {
 
     const grid = createDataGrid(view.querySelector('#grid'), {
       columnDefs: columns,
-      onRowClicked: cfg.open ? (row) => api.openLegacy(cfg.open(row, state.filters)) : undefined,
+      onRowClicked: cfg.open ? (row) => go(cfg.open(row, state.filters)) : undefined,
+      gridOptions: cfg.rowHeight ? { rowHeight: cfg.rowHeight } : {},
       onPage: (p) => { state.page = p; load(); },
       onPageSize: (size) => {
         state.page = Math.floor(((state.page - 1) * state.size) / size) + 1;
@@ -71,7 +78,7 @@ export function renderScreen(screenKey) {
 
     view.querySelectorAll('[data-action]').forEach((b) => b.addEventListener('click', () => {
       const a = cfg.actions[Number(b.dataset.action)];
-      api.openLegacy(typeof a.legacy === 'function' ? a.legacy(state.filters) : a.legacy);
+      go(a.route ? { route: a.route } : (typeof a.legacy === 'function' ? a.legacy(state.filters) : a.legacy));
     }));
 
     if (form) {

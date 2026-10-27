@@ -99,7 +99,7 @@
 
 
 												<td><img
-													src='https://www.khenglish.kr/admin/data/prdimg/${listview.prdimg_r}'
+													src='/admin/data/prdimg/${listview.prdimg_r}'
 													width="60"></td>
 
 

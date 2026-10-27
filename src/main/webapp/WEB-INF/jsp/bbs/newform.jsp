@@ -177,7 +177,7 @@ const editor = createEditor({
    			
     					withCredentials: false,
     					metaWithUrl: true,
-    					server: 'https://www.khenglish.kr/khadmin/image3',
+    					server: '/image3',
     				    fieldName: 'file'
     				    
     			},

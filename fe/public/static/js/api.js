@@ -74,6 +74,8 @@ async function request(method, path, { query, body } = {}) {
 export const api = {
   get: (path, query) => request('GET', path, { query }),
   post: (path, body) => request('POST', path, { body }),
+  put: (path, body) => request('PUT', path, { body }),
+  del: (path) => request('DELETE', path),
 
   async login(userid, userpw) {
     const data = await request('POST', '/api/auth/login', { body: { userid, userpw } });

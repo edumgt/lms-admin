@@ -35,6 +35,8 @@ services:
       JWT_SECRET: ${JWT_SECRET:-dev-only-change-me-ai-lms-jwt-secret-key-0123456789}
       JWT_EXPIRATION_MINUTES: ${JWT_EXPIRATION_MINUTES:-131}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
+      EXAM_LINK_SECRET: ${EXAM_LINK_SECRET:-dev-only-change-me-ai-lms-exam-link-secret-0123456789}
+      EXAM_LINK_MODE: ${EXAM_LINK_MODE:-warn}
       TZ: Asia/Seoul
     # Not published: clients reach the BE only through the FE's nginx proxy.
     expose:
@@ -44,6 +46,7 @@ services:
         condition: service_healthy
     volumes:
       - app_logs:/app/logs
+      - uploads:/app/uploads
 
   # FE: nginx serving the SPA, proxying /api and legacy screens to the BE
   fe:
@@ -58,3 +61,4 @@ services:
 volumes:
   mariadb_data:
   app_logs:
+  uploads:

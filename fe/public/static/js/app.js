@@ -8,6 +8,12 @@ import { renderCourses } from './pages/courses.js';
 import { renderMonthlyStats, renderCourseStats, renderExamStats } from './pages/stats.js';
 import { renderScreen } from './pages/screen.js';
 import { SCREENS } from './screens.js';
+import { renderGuardianForm } from './pages/guardian.js';
+
+// Detail/form screens migrated from JSP: pattern -> { title, menu route to highlight, render(view, id) }
+const FORM_ROUTES = [
+  { pattern: /^\/guardians\/(new|\d+)$/, title: '보호자', menu: '/s/etcgoList', render: renderGuardianForm },
+];
 
 const ROUTES = {
   '/dashboard': { title: '대시보드', render: renderDashboard },
@@ -49,10 +55,11 @@ async function navigate() {
     return;
   }
 
-  const route = ROUTES[path];
+  const form = FORM_ROUTES.map((r) => ({ r, m: path.match(r.pattern) })).find((x) => x.m);
+  const route = ROUTES[path] || (form && { title: form.r.title, render: (v) => form.r.render(v, form.m[1]) });
   if (!route) { window.location.replace('#/dashboard'); return; }
 
-  const view = mountShell(root, path);
+  const view = mountShell(root, form ? form.r.menu : path);
   document.title = `${route.title} · AI LMS`;
   view.scrollTop = 0;
   try {

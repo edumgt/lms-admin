@@ -1,5 +1,6 @@
 package com.ultarischool.product;
 
+import edumgt.common.util.UploadPaths;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
 import java.io.IOException;
@@ -72,8 +73,7 @@ public class ProductCtr {
 		try {
 
 			String path = "";
-			path = request.getSession().getServletContext().getContext("/khadmin").getRealPath("").replace("khadmin",
-					"") + "/admin/hwp";
+			path = UploadPaths.root() + "/admin/hwp";
 
 			FileUtil fs = new FileUtil();
 			faqinfo.setImgfile(fs.saveHwpFile(request, faqinfo.getUpexfile()));
@@ -405,7 +405,7 @@ public class ProductCtr {
 	public String proExSave(HttpServletRequest request, product faqinfo, ModelMap modelMap) {
 
 		String path = "";
-		path = request.getSession().getServletContext().getContext("/khadmin").getRealPath("").replace("khadmin", "")
+		path = UploadPaths.root()
 				+ "/admin";
 
 		FileUtil fs = new FileUtil();
@@ -420,7 +420,7 @@ public class ProductCtr {
 	public String proExSaveCpn(HttpServletRequest request, product faqinfo, ModelMap modelMap) {
 
 		String path = "";
-		path = request.getSession().getServletContext().getContext("/khadmin").getRealPath("").replace("khadmin", "")
+		path = UploadPaths.root()
 				+ "/admin";
 
 		FileUtil fs = new FileUtil();

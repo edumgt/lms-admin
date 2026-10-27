@@ -1,49 +1,46 @@
 package com.khsmart.kr;
 
-import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.IOException;
-import java.io.OutputStream;
-import java.nio.file.Files;
+import java.util.Locale;
+import java.util.Set;
 import java.util.UUID;
 
-import org.apache.commons.io.IOUtils;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
 
+import edumgt.common.util.UploadPaths;
+
+/**
+ * Editor (wangEditor) image uploads: stored under {upload root}/admin/ and served at /admin/{fname}.
+ * Stateless - the previous version kept the file name in fields of this singleton, which mixed up
+ * concurrent uploads, and saved to a hard-coded Windows path.
+ */
 @Service
 public class StorageServcie {
 
-    @Value("C:\\tom99\\kheng\\admin\\")
-    public String uploadPath;
-
-    public String fullPath;
-    public String fname;
+    private static final Set<String> IMAGE_EXTENSIONS = Set.of("jpg", "jpeg", "png", "gif", "webp", "bmp");
 
     public KhqsVo upload(MultipartFile file) throws IOException {
-
-        UUID a = UUID.randomUUID();
-        fname = a + ".jpg";
-        this.fullPath = uploadPath + a + ".jpg";
-        File file1 = new File(fullPath);
-        file.transferTo(file1);
+        String contentType = file.getContentType();
+        if (file.isEmpty() || contentType == null || !contentType.startsWith("image/")) {
+            throw new IOException("Only image files can be uploaded");
+        }
+        String ext = extension(file.getOriginalFilename());
+        String fname = UUID.randomUUID() + "." + ext;
+        File target = new File(UploadPaths.adminDir(), fname);
+        file.transferTo(target);
 
         KhqsVo kvo = new KhqsVo();
-        
-        kvo.setPath(fullPath);
+        kvo.setPath(target.getAbsolutePath());
         kvo.setFname(fname);
         kvo.setSize(file.getSize());
-        
         return kvo;
     }
 
-    public byte[] bytes(String path, String id) throws IOException {
-        return Files.readAllBytes(
-                new File(fullPath).toPath());
-    }
-
-    public void to(String path, String id, OutputStream out) throws IOException {
-        IOUtils.copy(new ByteArrayInputStream(bytes(path, id)), out);
+    private static String extension(String name) {
+        int dot = name == null ? -1 : name.lastIndexOf('.');
+        String ext = dot < 0 ? "" : name.substring(dot + 1).toLowerCase(Locale.ROOT);
+        return IMAGE_EXTENSIONS.contains(ext) ? ext : "jpg";
     }
 }

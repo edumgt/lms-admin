@@ -32,6 +32,10 @@ public class JwtProvider {
             throw new IllegalStateException("app.jwt.secret (JWT_SECRET) must be at least 32 bytes for HS256");
         }
         this.key = Keys.hmacShaKeyFor(bytes);
+        if (secret.startsWith("dev-only")) {
+            org.slf4j.LoggerFactory.getLogger(getClass()).warn(
+                    "Using the built-in development JWT_SECRET. Set JWT_SECRET before deploying anywhere real.");
+        }
         this.expirationMillis = expirationMinutes * 60_000L;
     }
 

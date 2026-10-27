@@ -1131,7 +1131,7 @@
 		INSERT INTO wiz_admin (id, passwd, name,permi,hphone)
 		VALUES
 		(#{id},
-		md5(#{passwd}),
+		#{passwd},
 		#{name},
 		#{permi},
 		#{hphone} );
@@ -1766,8 +1766,8 @@
 		'' signoutreason
 		from
 		wiz_admin
-		where id = #{userid,jdbcType=VARCHAR} and passwd =
-		md5(#{userpw,jdbcType=VARCHAR})
+		where id = #{userid,jdbcType=VARCHAR}
+		<!-- password is verified in UsertSvc.selectLoginHtt (BCrypt, legacy MD5 upgraded on login) -->
 
 	</select>
 
@@ -2350,5 +2350,11 @@
 
 
 
+
+
+	<!-- BCrypt upgrade of an admin password (see UsertSvc.selectLoginHtt) -->
+	<update id="updateAdminPasswd" parameterType="map">
+		update wiz_admin set passwd = #{passwd} where id = #{id}
+	</update>
 
 </mapper>
