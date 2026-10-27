@@ -74,7 +74,7 @@
 					<td class="tdl" style="width: 15%">비번</td>
 
 					<td style="width: 35%"><input name="userpw" type="password"
-						value="${cvo.userpw}" style="height: 30px; width: 180px"></td>
+						value="" placeholder="변경 시에만 입력" style="height: 30px; width: 180px"></td>
 
 				</tr>
 

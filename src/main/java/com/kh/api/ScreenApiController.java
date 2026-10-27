@@ -55,7 +55,8 @@ public class ScreenApiController {
             "productList", "basketList", "bbsList", "StudyPList", "bunbanList", "slbannerList",
             // detail / form screens (read side of the SPA forms; saving goes to the legacy *Save endpoints)
             "usercodeRead", "codetForm", "slbannerRead", "slbannerForm", "chapterRead", "chapterForm",
-            "productRead", "productForm");
+            "productRead", "productForm", "courseRead", "courseForm", "surveyRead", "surveyForm",
+            "bunbanForm", "basketOne", "studentRead");
 
     private static final String PERMISSION_DENIED_VIEW = "common/Permi";
     private static final Pattern SECRET_FIELD = Pattern.compile("(?i).*(passwd|password|userpw|pwd|secret|token).*");

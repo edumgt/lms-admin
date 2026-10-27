@@ -433,11 +433,11 @@ public class ProductCtr {
 
 	/* 교재 구매 뷰 */
 	@RequestMapping(value = "/basketOne")
-	public String basketOne(HttpServletRequest request, product faqinfo, ModelMap modelMap) {
+	public String basketOne(HttpServletRequest request, ModelMap modelMap) {
 
 		String sn = request.getParameter("sn");
 
-		faqinfo = productSvc.selBookSellOne(sn);
+		product faqinfo = productSvc.selBookSellOne(sn);
 
 		modelMap.addAttribute("faqinfo", faqinfo);
 

@@ -22,6 +22,7 @@ LMS 관리자(백오피스) 시스템입니다. **BE(Spring Boot REST API, JWT)*
 - Vanilla JS (ES Modules, 빌드 단계 없음)
 - 목록: **AG Grid Community** 32.3 / 차트: **ApexCharts** 3.54 (이미지 빌드 시 버전 고정으로 포함)
 - 폰트: Pretendard
+- 로그인 화면: **Three.js** 0.152 3D 배경(검정 바탕, 와이어프레임 형상·궤도·입자, 포인터 패럴랙스). WebGL이 없거나 `prefers-reduced-motion` 이면 정지/그라디언트로 대체
 
 ### Database
 - MariaDB 10.6, 초기 데이터 `db.sql` (가상 데이터)
@@ -155,7 +156,10 @@ docker compose up -d --build
 | GET | `/api/stats/monthly-sales` | `/MonthlyStat1` |
 | GET | `/api/stats/course-enrollment` | `/MonthlyStat2` |
 | GET | `/api/stats/exam-takers` | `/AreaCusStat` |
-| GET | `/api/screens/{screen}?page&displayRowCount&<검색조건>` | 아래 19개 목록 화면 (공통 어댑터) |
+| GET | `/api/screens/{screen}?page&displayRowCount&<검색조건>` | 아래 19개 목록 화면 + 상세 화면 (공통 어댑터) |
+| GET/POST/PUT/DELETE | `/api/guardians[/{sn}]` | 보호자 상세·등록·수정·삭제 |
+| GET/POST/PUT/DELETE | `/api/staff[/{userid}]`, `GET /api/staff/options` | 관리자 상세·등록·수정·삭제 (SA 전용) |
+| GET | `/api/exam-links?svyno&idx&userid&device` | 서명된 학생 시험 링크 발급 |
 
 ### 공통 목록 어댑터 `/api/screens/{screen}`
 
@@ -165,8 +169,10 @@ docker compose up -d --build
 비밀번호류 필드와 업로드 파일 필드는 응답에서 제외됩니다.
 
 ```json
-{ "page": 1, "size": 8, "totalPages": 9, "totalItems": 58, "lists": { "courseserList": [ ... ], "courseList": [ ... ] } }
+{ "page": 1, "size": 8, "totalPages": 9, "totalItems": 58,
+  "lists": { "courseserList": [ ... ], "courseList": [ ... ] }, "objects": { "faqinfo": { ... } } }
 ```
+상세 화면(`usercodeRead`, `slbannerRead`, `chapterRead`, `productRead` 와 각 `*Form`)은 모델의 단일 객체를 `objects` 로 돌려줍니다.
 
 대상(화이트리스트): `usercodeList, etcgoList, staffList, chapterList, worklist, CosUserList, ExamUserList, BookUserList,
 CosExUserList, khqslist, surveyList, surveypoolList, selectVwResponse, productList, basketList, bbsList, StudyPList, bunbanList, slbannerList`
@@ -175,14 +181,18 @@ CosExUserList, khqslist, surveyList, surveypoolList, selectVwResponse, productLi
 
 - **SPA (AG Grid / ApexCharts)**: 로그인, 대시보드, 통/집계 3종, 그리고 **모든 목록 화면 21개**
   (수강생·강좌 + 공통 어댑터 19개). 목록은 화면 높이에 맞춰 한 페이지 행 수가 정해집니다.
-- **기존 JSP**: 상세·등록·수정 폼(행 클릭 / `신규` 버튼으로 이동), 결제 취소 처리·첨삭 평가·수강후기 메인노출 같은 목록 내 편집 기능,
-  그리고 목록이 아닌 5개 메뉴(재원생/문항 엑셀업로드, PDF·HWP 관리, 권한 관리, 일정 관리). 사이드바에 `기존` 표시.
+- **기존 JSP**: 아직 옮기지 않은 폼(강좌, 게시물, 문항, 시험지, 분반, 주문 상세 등), 결제 취소 처리·첨삭 평가·수강후기 메인노출 같은
+  목록 내 편집 기능, 목록이 아닌 5개 메뉴(재원생/문항 엑셀업로드, PDF·HWP 관리, 권한 관리, 일정 관리). 사이드바에 `기존` 표시.
 - 기존 화면은 JWT → 세션 브리지(`/api/auth/legacy-session`)로 열리며, 기존 화면의 메뉴는 이전된 화면을 SPA로 연결합니다.
 - 공통 스타일: `assets/css/ui-modern.css` + `assets/js/ui-modern.js` (Pretendard, Tailwind 톤 버튼 — 라벨로 저장/삭제/목록 역할 판별)
-- **상세·폼 화면 이전 패턴** (첫 적용: 보호자 관리 `#/guardians/new`, `#/guardians/{sn}`)
-  1. `com.kh.api` 에 CRUD REST 컨트롤러 추가(기존 `*Svc` 재사용, `ApiSupport.requirePermission` 으로 목록과 같은 권한, 서버 측 검증·삭제 규칙)
-  2. `fe/public/static/js/pages` 에 폼 화면 추가(`.form-grid` 스타일) → `app.js` 의 `FORM_ROUTES` 에 등록
-  3. `screens.js` 에서 해당 목록의 `open` / `신규` 를 `{ route }` 로 변경
+- **상세·폼 화면 (SPA)**: 보호자, 관리자, 코드, 홈피 배너, 강의/과제, 교재, 강좌, 시험지, 클래스 등록, 교재 주문, 수강생 — 목록에서 행 클릭 / `신규` 버튼으로 이동
+  - 전용 API 방식: 보호자(`/api/guardians`), 관리자(`/api/staff`, SA만 변경 가능·비밀번호 BCrypt·해시 비노출)
+  - 기존 저장 재사용 방식(`pages/legacyform.js` + `forms.js`): 조회는 `/api/screens/{xxxRead|xxxForm}` 의 `objects`,
+    저장·삭제는 기존 `*Save` / `*Delete` 엔드포인트에 multipart POST(파일 업로드 로직 그대로 재사용). 코드·배너·강의·교재·강좌·시험지·클래스·주문·수강생이 이 방식
+    (체크박스 → 숨은 필드 복사, 저장 전 파생값 계산 등 기존 화면의 JS 로직은 `forms.js` 의 `checkboxes` / `beforeSubmit` 으로 옮김)
+  - 긴 폼은 페이지 대신 폼 영역 안에서 스크롤되고(저장 버튼 고정), 수강생 상세는 수강·응시 현황 그리드를 함께 표시
+  - 새 폼 추가: `forms.js` 에 필드 설정 추가 → `app.js` `FORM_ROUTES` 등록 → `screens.js` 의 `open`/`신규` 를 `{ route }` 로 변경
+    (전용 API가 필요하면 보호자/관리자처럼 `com.kh.api` 에 컨트롤러 추가)
 - 새 목록 화면 추가: `ScreenApiController.SCREENS` 에 화면 추가 → `fe/public/static/js/screens.js` 에 필터·컬럼 설정 → `menu.js` 의 `legacy` 를 `route: '/s/<화면>'` 로 변경
 
 ---

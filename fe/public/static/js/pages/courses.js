@@ -10,7 +10,7 @@ export function renderCourses(view) {
       <div><h1>강좌정보관리</h1><p>행을 클릭하면 상세 화면(기존)으로 이동합니다.</p></div>
       <div class="toolbar" style="margin:0">
         <button class="btn btn-neutral" type="button" data-legacy="courseList">기존 화면에서 관리</button>
-        <button class="btn btn-primary" type="button" data-legacy="courseForm">신규 강좌</button>
+        <a class="btn btn-primary" href="#/courses/new">신규 강좌</a>
       </div>
     </div>
     <div class="card">
@@ -31,7 +31,7 @@ export function renderCourses(view) {
       flagCol('visible', '노출'),
     ],
     gridOptions: { rowHeight: 60 },
-    onRowClicked: (row) => api.openLegacy(`courseRead?sn=${encodeURIComponent(row.sn)}`),
+    onRowClicked: (row) => { window.location.hash = `#/courses/${row.sn}`; },
     onPage: (p) => { state.page = p; load(); },
     onPageSize: (size) => {
       // Keep the first visible row on screen when the page size changes.

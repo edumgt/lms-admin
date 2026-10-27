@@ -213,7 +213,7 @@
 		LIMIT ${rowStart-1}, #{displayRowCount};
 	</select>
 
-	<select id="selectStaffBySn" parameterType="java.lang.Integer"
+	<select id="selectStaffBySn" parameterType="java.lang.String"
 		resultType="com.ultarischool.usert.UsertVO">
 		SELECT
 		sn,

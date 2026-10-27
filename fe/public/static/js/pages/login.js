@@ -1,8 +1,10 @@
 import { api } from '../api.js';
+import { startLoginBackground } from '../login3d.js';
 
 export function renderLogin(root) {
   root.innerHTML = `
     <div class="login-page">
+      <canvas class="login-bg" aria-hidden="true"></canvas>
       <div class="login-card">
         <img class="logo" src="/static/img/ai-lms-logo.svg" alt="AI LMS">
         <form novalidate>
@@ -15,6 +17,7 @@ export function renderLogin(root) {
     </div>
     <footer class="app-footer">EDUMGT</footer>`;
 
+  const stopBackground = startLoginBackground(root.querySelector('.login-bg'));
   const form = root.querySelector('form');
   const error = root.querySelector('.form-error');
   const submit = form.querySelector('button');
@@ -41,4 +44,6 @@ export function renderLogin(root) {
       submit.disabled = false;
     }
   });
+
+  return stopBackground;
 }

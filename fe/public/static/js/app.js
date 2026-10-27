@@ -21,6 +21,11 @@ const FORM_ROUTES = [
   { pattern: /^\/banners\/(new|\d+)$/, title: '홈피 배너', menu: '/s/slbannerList', render: renderLegacyForm(FORMS.banners) },
   { pattern: /^\/chapters\/(new|\d+)$/, title: '강의/과제', menu: '/s/chapterList', render: renderLegacyForm(FORMS.chapters) },
   { pattern: /^\/products\/(new|\d+)$/, title: '교재', menu: '/s/productList', render: renderLegacyForm(FORMS.products) },
+  { pattern: /^\/courses\/(new|\d+)$/, title: '강좌', menu: '/courses', render: renderLegacyForm(FORMS.courses) },
+  { pattern: /^\/surveys\/(new|\d+)$/, title: '시험지', menu: '/s/surveyList', render: renderLegacyForm(FORMS.surveys) },
+  { pattern: /^\/classes\/(new)$/, title: '클래스(분반)', menu: '/s/bunbanList', render: renderLegacyForm(FORMS.classes) },
+  { pattern: /^\/orders\/(\d+)$/, title: '교재 주문', menu: '/s/basketList', render: renderLegacyForm(FORMS.orders) },
+  { pattern: /^\/students\/([^/]+)$/, title: '수강생', menu: '/students', render: renderLegacyForm(FORMS.students) },
 ];
 
 const ROUTES = {
@@ -55,7 +60,7 @@ async function navigate() {
     if (auth.isValid()) { window.location.replace('#/dashboard'); return; }
     unmountShell();
     document.title = '로그인 · AI LMS';
-    renderLogin(root);
+    cleanup = renderLogin(root);
     return;
   }
 

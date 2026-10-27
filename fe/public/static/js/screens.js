@@ -142,8 +142,8 @@ export const SCREENS = {
       text('lectpname', '분류'), combo('과제/시험', (r) => (r.showset === 'N' ? '과제' : '시험')), text('mdate', '정답공개일', { minWidth: 110 }),
       link(text('title', '시험지명', { flex: 2, minWidth: 200 })), text('testname', '부제목', { flex: 2, minWidth: 200 }), num('svcnt', '실문항수'),
     ],
-    open: (r) => `surveyRead?idx=${q(r.idx)}`,
-    actions: [{ label: '신규 시험지', legacy: 'surveyForm', primary: true }],
+    open: (r) => ({ route: `/surveys/${r.idx}` }),
+    actions: [{ label: '신규 시험지', route: '/surveys/new', primary: true }],
   },
   surveypoolList: {
     title: '시험지별 문항관리', group: 'exam',
@@ -191,7 +191,7 @@ export const SCREENS = {
       combo('교재명(교재코드)', (r) => `${r.prdname ?? ''} (${r.prdcode ?? ''})`, { flex: 2, minWidth: 220 }),
       won('prdprice', '구매가격'), date('wdate', '주문일자'), date('deliver_date', '배송(다운)일자'),
     ],
-    open: (r) => `basketOne?sn=${q(r.idx)}`,
+    open: (r) => ({ route: `/orders/${r.idx}` }),
   },
   bbsList: {
     title: '게시물 관리', group: 'ops',
@@ -231,7 +231,7 @@ export const SCREENS = {
       combo('운영기간', (r) => `${r.cu_use_day ?? ''} ~ ${r.cu_use_time ?? ''}`, { minWidth: 200 }), text('cu_opt1', '강사'), text('cu_explan', '대상', { minWidth: 160 }),
     ],
     open: (r) => `bunbanRead?cu_no=${q(r.cu_no)}`,
-    actions: [{ label: '신규 클래스', legacy: 'bunbanForm', primary: true }],
+    actions: [{ label: '신규 클래스', route: '/classes/new', primary: true }],
   },
   slbannerList: {
     title: '홈피 배너관리', group: 'biz',

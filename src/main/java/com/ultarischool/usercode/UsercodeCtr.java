@@ -81,7 +81,7 @@ public class UsercodeCtr {
 	public String usercodeRead(UsercodeExample example, HttpServletRequest request, UsercodeVO codet,
 			ModelMap modelMap) {
 		String idx = request.getParameter("idx");
-		String code2 = request.getParameter("code2");
+		String code2 = request.getParameter("code2") == null ? "" : request.getParameter("code2");
 		List<UsercodeVO> code2List = usercodeSvc.selUnionCode(example);
 		modelMap.addAttribute("code2List", code2List);
 		if (code2.equals("BBSCAT")) {

@@ -17,6 +17,8 @@ ADD https://cdn.jsdelivr.net/npm/ag-grid-community@${AG_GRID_VERSION}/dist/ag-gr
 ADD https://cdn.jsdelivr.net/npm/apexcharts@${APEXCHARTS_VERSION}/dist/apexcharts.min.js \
     https://cdn.jsdelivr.net/npm/apexcharts@${APEXCHARTS_VERSION}/dist/apexcharts.css \
     /usr/share/nginx/html/static/vendor/apexcharts/
+ARG THREE_VERSION=0.152.2
+ADD https://cdn.jsdelivr.net/npm/three@${THREE_VERSION}/build/three.min.js /usr/share/nginx/html/static/vendor/three/
 RUN chmod -R a+rX /usr/share/nginx/html
 
 EXPOSE 80

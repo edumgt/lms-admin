@@ -55,7 +55,7 @@
 												<td class="tdl" style="width: 15%">비번(MD5)</td>
 
 												<td style="width: 35%"><input name="passwd"
-													type="password" value="${cvo.passwd}"
+													type="password" value="" placeholder="변경 시에만 입력"
 													style="height: 30px; width: 250px">&nbsp; <input
 													type="button" class="btn btn-info" value="비번갱신"
 													onclick="fm_upw()"></td>

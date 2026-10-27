@@ -37,7 +37,7 @@ export function renderStudents(view) {
       { headerName: 'SNS', field: 'sns', minWidth: 80 },
       { headerName: '최근접속일', field: 'lastLogin', valueFormatter: (p) => fmt.datetime(p.value), minWidth: 150 },
     ],
-    onRowClicked: (row) => api.openLegacy(`studentRead?userid=${encodeURIComponent(row.userid)}`),
+    onRowClicked: (row) => { window.location.hash = `#/students/${encodeURIComponent(row.userid)}`; },
     onPage: (p) => { state.page = p; load(); },
     onPageSize: (size) => {
       // Keep the first visible row on screen when the page size changes.
