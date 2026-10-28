@@ -1,10 +1,11 @@
 // Config-driven detail/form screen.
 // Read: GET /api/screens/{readScreen} (legacy controller -> JSON objects/lists).
-// Save/delete: migrated forms use JWT-protected /api/content endpoints; remaining forms continue
-// through the legacy bridge until their write APIs are migrated. Configs live in ../forms.js.
+// Save/delete: multipart POST to the legacy *Save / *Delete endpoint, so its persistence and file-upload
+// logic is reused unchanged. Configs live in ../forms.js.
 import { api, auth } from '../api.js';
 import { esc } from '../dom.js';
 import { createDataGrid } from '../grid.js';
+import { openFormModal } from '../modal.js';
 
 function valueOf(field, record) {
   if (typeof field.value === 'function') return field.value(record || {});
@@ -13,13 +14,18 @@ function valueOf(field, record) {
 }
 
 function optionPairs(field, lists) {
-  if (typeof field.options === 'function') return field.options();
+  if (typeof field.options === 'function') return field.options(lists);
   if (Array.isArray(field.options)) return field.options;
   const rows = lists[field.options.list] || [];
   return rows.map((r) => [String(r[field.options.value] ?? ''), String(r[field.options.label] ?? '')]);
 }
 
 const truthy = (v) => ['on', 'Y', 'y', '1', 'true', true, 1].includes(v);
+
+/** Legacy pages stored editor HTML with \\uXXXX escapes at some point; undo that for display. */
+export function decodeUnicodeEscapes(s) {
+  return String(s ?? '').replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
+}
 
 function control(field, record, lists, isNew) {
   const id = `f-${field.name}`;
@@ -31,6 +37,17 @@ function control(field, record, lists, isNew) {
       return `<div class="static">${esc(v === '' ? '-' : v)}</div>`;
     case 'textarea':
       return `<textarea id="${id}" class="input textarea" name="${field.name}" rows="${field.rows || 4}" ${req} ${ro ? 'readonly' : ''}>${esc(v)}</textarea>`;
+    case 'richtext':
+      return `<div class="richtext" data-field="${field.name}"><div class="richtext__toolbar"></div><div class="richtext__editor" style="height:${field.height || 260}px"></div>
+              <textarea name="${field.name}" hidden>${esc(decodeUnicodeEscapes(v))}</textarea></div>`;
+    case 'multitext': {
+      const items = (typeof field.items === 'function' ? field.items(record || {}, lists) : []).filter((x) => x !== null && x !== undefined);
+      const rows = (items.length ? items : ['']).map((val) => `<div class="row multitext__row">
+          <input class="input" type="text" name="${field.name}" value="${esc(val)}" placeholder="${esc(field.placeholder || '')}">
+          <button class="btn btn-neutral" type="button" data-remove title="삭제">−</button></div>`).join('');
+      return `<div class="multitext stack" data-field="${field.name}" ${field.count ? `data-count="${field.count}"` : ''}>${rows}
+              <div><button class="btn btn-neutral" type="button" data-add>+ 추가</button></div></div>`;
+    }
     case 'select': {
       const opts = optionPairs(field, lists).map(([val, label]) =>
         `<option value="${esc(val)}" ${String(v) === String(val) ? 'selected' : ''}>${esc(label)}</option>`).join('');
@@ -50,39 +67,47 @@ function control(field, record, lists, isNew) {
         ? (isImg ? `<a href="${esc(current)}" target="_blank" rel="noopener"><img class="file-preview" src="${esc(current)}" alt=""></a>`
           : `<a href="${esc(current)}" target="_blank" rel="noopener">${esc(current.split('/').pop())}</a>`)
         : '<span class="hint">등록된 파일 없음</span>';
-      return `<div class="stack">${now}<input id="${id}" type="file" name="${field.name}" ${field.accept ? `accept="${field.accept}"` : ''}></div>`;
+      return `<div class="stack">${now}<input id="${id}" type="file" name="${field.name}" ${field.accept ? `accept="${field.accept}"` : ''} ${req}></div>`;
     }
     default: {
-      const type = field.type === 'number' ? 'number' : field.type === 'date' ? 'date' : 'text';
+      const type = ['number', 'date', 'password', 'time'].includes(field.type) ? field.type : 'text';
       return `<input id="${id}" class="input" type="${type}" name="${field.name}" value="${esc(v)}" ${req} ${ro ? 'readonly' : ''}
                      placeholder="${esc(field.placeholder || '')}" ${field.maxlength ? `maxlength="${field.maxlength}"` : ''}>`;
     }
   }
 }
 
-/** Multipart POST to a legacy endpoint. Legacy handlers answer with a redirect on success. */
-async function postLegacy(url, formData) {
-  await api.post('/api/auth/legacy-session'); // legacy code reads the admin from the session
-  const res = await fetch(`/${url}`, {
-    method: 'POST',
-    body: formData,
-    credentials: 'same-origin',
-    redirect: 'manual',
-    headers: { Authorization: `Bearer ${auth.token}` },
+/** wangEditor (vendored) for richtext fields; images upload to the BE's /image3. */
+function mountEditors(form) {
+  const editors = [];
+  const lib = window.wangEditor;
+  form.querySelectorAll('.richtext').forEach((box) => {
+    const textarea = box.querySelector('textarea');
+    if (!lib) { textarea.hidden = false; textarea.className = 'input textarea'; textarea.rows = 10; return; }
+    const editor = lib.createEditor({
+      selector: box.querySelector('.richtext__editor'),
+      html: textarea.value || '<p></p>',
+      mode: 'default',
+      config: {
+        placeholder: '내용을 입력하세요',
+        MENU_CONF: {
+          uploadImage: { server: '/image3', fieldName: 'file', maxFileSize: 10 * 1024 * 1024, headers: { Authorization: `Bearer ${auth.token}` } },
+        },
+        onChange: (ed) => { textarea.value = ed.getHtml(); },
+      },
+    });
+    lib.createToolbar({ editor, selector: box.querySelector('.richtext__toolbar'), mode: 'default',
+      config: { excludeKeys: ['group-video', 'fullScreen'] } });
+    editors.push(editor);
   });
-  if (res.type === 'opaqueredirect' || res.ok) return;
-  throw new Error(`저장하지 못했습니다. (${res.status}) 입력값을 확인하세요.`);
-}
-
-function restPath(resource, id = '') {
-  return `/api/content/${resource}${id === '' ? '' : `/${encodeURIComponent(id)}`}`;
+  return editors;
 }
 
 export function renderLegacyForm(cfg) {
   return async (view, id, query = {}) => {
     const isNew = id === 'new';
     const read = isNew ? cfg.create : cfg.read;
-    const data = await api.get(`/api/screens/${read.screen}`, read.params ? read.params(id, query) : {});
+    const data = read ? await api.get(`/api/screens/${read.screen}`, read.params ? read.params(id, query) : {}) : { objects: {}, lists: {} };
     const record = isNew ? null : data.objects?.[cfg.object];
     if (!isNew && (!record || Object.keys(record).length === 0)) throw new Error(`${cfg.title} 정보를 찾을 수 없습니다.`);
     const lists = data.lists || {};
@@ -91,12 +116,13 @@ export function renderLegacyForm(cfg) {
 
     const fields = cfg.fields.filter((f) => !(f.only === 'edit' && isNew) && !(f.only === 'new' && !isNew));
     const extras = (cfg.extra || []).filter((a) => !(a.only === 'edit' && isNew))
-      .map((a, i) => `<button class="btn btn-neutral" type="button" data-extra="${i}">${esc(a.label)}</button>`).join('');
+      .map((a, i) => `<button class="btn ${a.primary ? 'btn-primary' : 'btn-neutral'}" type="button" data-extra="${i}">${esc(a.label)}</button>`).join('');
     const grids = isNew ? [] : (cfg.grids || []);
+    const note = typeof cfg.note === 'function' ? cfg.note(record || {}, data) : cfg.note;
 
     view.innerHTML = `
       <div class="page-head">
-        <div><h1>${esc(cfg.title)} ${isNew ? '등록' : '상세'}</h1>${cfg.note ? `<p>${esc(cfg.note)}</p>` : ''}</div>
+        <div><h1>${esc(cfg.title)} ${isNew ? '등록' : (cfg.readOnly ? '' : '상세')}</h1>${note ? `<p>${esc(note)}</p>` : ''}</div>
         ${extras ? `<div class="toolbar" style="margin:0">${extras}</div>` : ''}
       </div>
       <div class="fit-scroll">
@@ -108,11 +134,31 @@ export function renderLegacyForm(cfg) {
         <div class="form-actions">
           <a class="btn btn-neutral" href="${listHash}">목록</a>
           ${!isNew && cfg.remove ? `<button class="btn btn-danger" type="button" data-act="delete" ${canDelete ? '' : `disabled title="${esc(cfg.remove.blocked || '삭제할 수 없습니다.')}"`}>삭제</button>` : ''}
-          ${cfg.readOnly ? '' : '<button class="btn btn-primary" type="submit">저장</button>'}
+          ${cfg.readOnly ? '' : `<button class="btn btn-primary" type="submit">${esc(cfg.saveLabel || '저장')}</button>`}
         </div>
       </form>
       ${grids.map((g, i) => `<div class="card"><h2>${esc(g.title)}</h2><div id="grid-${i}"></div></div>`).join('')}
       </div>`;
+
+    const form = view.querySelector('form');
+    const error = form.querySelector('.form-error');
+    const editors = mountEditors(form);
+
+    // multitext: add / remove rows
+    form.querySelectorAll('.multitext').forEach((box) => {
+      box.addEventListener('click', (e) => {
+        if (e.target.closest('[data-add]')) {
+          const row = box.querySelector('.multitext__row').cloneNode(true);
+          row.querySelector('input').value = '';
+          box.querySelector('[data-add]').parentElement.before(row);
+          row.querySelector('input').focus();
+        } else if (e.target.closest('[data-remove]')) {
+          const rows = box.querySelectorAll('.multitext__row');
+          if (rows.length > 1) e.target.closest('.multitext__row').remove();
+          else rows[0].querySelector('input').value = '';
+        }
+      });
+    });
 
     // Long forms scroll inside this box (never the page): size it to the viewport bottom.
     const scroller = view.querySelector('.fit-scroll');
@@ -125,19 +171,30 @@ export function renderLegacyForm(cfg) {
     window.addEventListener('resize', fitScroller);
     fitScroller();
 
-    const form = view.querySelector('form');
-    const error = form.querySelector('.form-error');
-
     const gridApis = grids.map((g, i) => {
       const grid = createDataGrid(view.querySelector(`#grid-${i}`), { columnDefs: g.columns, gridOptions: { domLayout: 'autoHeight' } });
       grid.setData(lists[g.list] || []);
       return grid;
     });
 
-    view.querySelectorAll('[data-extra]').forEach((b) => b.addEventListener('click', () => {
+    view.querySelectorAll('[data-extra]').forEach((b) => b.addEventListener('click', async () => {
       const a = cfg.extra[Number(b.dataset.extra)];
-      if (a.route) window.location.hash = `#${typeof a.route === 'function' ? a.route(record, query) : a.route}`;
-      else api.openLegacy(typeof a.legacy === 'function' ? a.legacy(record, query) : a.legacy);
+      if (a.route) { window.location.hash = `#${typeof a.route === 'function' ? a.route(record, query) : a.route}`; return; }
+      if (a.prompt) {
+        const values = await openFormModal({ title: a.prompt.title || a.label, fields: a.prompt.fields, submitLabel: a.prompt.submitLabel || '저장' });
+        if (!values) return;
+        try {
+          const fd = new FormData();
+          Object.entries(a.payload(record || {}, values, query)).forEach(([k, v]) => fd.set(k, v ?? ''));
+          await api.postLegacy(a.url, fd);
+          error.textContent = '';
+          alert(a.success || '처리되었습니다.');
+        } catch (err) {
+          error.textContent = err.message;
+        }
+        return;
+      }
+      api.openLegacy(typeof a.legacy === 'function' ? a.legacy(record, query) : a.legacy);
     }));
 
     function payload() {
@@ -148,25 +205,31 @@ export function renderLegacyForm(cfg) {
       form.querySelectorAll('select[disabled]').forEach((s) => fd.set(s.name, s.value));
       // checkbox mirrors: legacy JS copied the checkbox state into a hidden field before submitting
       form.querySelectorAll('input[type="checkbox"][data-mirror]').forEach((c) => fd.set(c.dataset.mirror, c.checked ? c.dataset.on : c.dataset.off));
-      if (cfg.beforeSubmit) cfg.beforeSubmit(fd, form, record || {});
+      // multitext: drop empty rows, publish the count (legacy anscnt-style hidden field)
+      form.querySelectorAll('.multitext').forEach((box) => {
+        const name = box.dataset.field;
+        const values = [...box.querySelectorAll(`input[name="${name}"]`)].map((i) => i.value.trim()).filter(Boolean);
+        fd.delete(name);
+        values.forEach((v) => fd.append(name, v));
+        if (box.dataset.count) fd.set(box.dataset.count, String(values.length));
+      });
+      if (cfg.beforeSubmit) cfg.beforeSubmit(fd, form, record || {}, data);
       return fd;
     }
 
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       error.textContent = '';
-      const missing = fields.find((f) => f.required && !String(form.elements[f.name]?.value ?? '').trim());
-      if (missing) { error.textContent = `${missing.label}을(를) 입력하세요.`; form.elements[missing.name].focus(); return; }
+      const missing = fields.find((f) => f.required && f.type !== 'file' && !String(form.elements[f.name]?.value ?? '').trim());
+      if (missing) { error.textContent = `${missing.label}을(를) 입력하세요.`; form.elements[missing.name]?.focus?.(); return; }
+      const missingFile = fields.find((f) => f.required && f.type === 'file' && !form.elements[f.name]?.files?.length);
+      if (missingFile) { error.textContent = `${missingFile.label} 파일을 선택하세요.`; return; }
       const submit = form.querySelector('button[type="submit"]');
       submit.disabled = true;
       try {
-        if (cfg.apiResource) {
-          const recordId = cfg.apiId?.(record || {}) ?? id;
-          await api.form(isNew ? 'POST' : 'PUT', restPath(cfg.apiResource, isNew ? '' : recordId), payload());
-        } else {
-          await postLegacy(isNew && cfg.saveNew ? cfg.saveNew : cfg.save, payload());
-        }
-        window.location.hash = listHash;
+        const res = await api.postLegacy(isNew && cfg.saveNew ? cfg.saveNew : cfg.save, payload());
+        if (cfg.afterSave) { await cfg.afterSave(res, view, query); return; }
+        window.location.hash = typeof cfg.after === 'function' ? cfg.after(query, record) : listHash;
       } catch (err) {
         error.textContent = err.message;
       } finally {
@@ -177,18 +240,18 @@ export function renderLegacyForm(cfg) {
     form.querySelector('[data-act="delete"]')?.addEventListener('click', async () => {
       if (!confirm(cfg.remove.confirm || '삭제하시겠습니까?')) return;
       try {
-        if (cfg.apiResource) {
-          await api.del(restPath(cfg.apiResource, cfg.apiId(record)));
-        } else {
-          const url = typeof cfg.remove.url === 'function' ? cfg.remove.url(record, query) : cfg.remove.url;
-          await postLegacy(url, payload());
-        }
+        const url = typeof cfg.remove.url === 'function' ? cfg.remove.url(record, query) : cfg.remove.url;
+        await api.postLegacy(url, payload());
         window.location.hash = listHash;
       } catch (err) {
         error.textContent = err.message.replace('저장하지', '삭제하지');
       }
     });
 
-    return () => { window.removeEventListener('resize', fitScroller); gridApis.forEach((g) => g.destroy()); };
+    return () => {
+      window.removeEventListener('resize', fitScroller);
+      gridApis.forEach((g) => g.destroy());
+      editors.forEach((ed) => { try { ed.destroy(); } catch { /* already gone */ } });
+    };
   };
 }

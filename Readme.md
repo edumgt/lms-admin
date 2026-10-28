@@ -183,21 +183,15 @@ CosExUserList, khqslist, surveyList, surveypoolList, selectVwResponse, productLi
 
 ## 화면 이전 현황
 
-- **SPA (AG Grid / ApexCharts)**: 로그인, 대시보드, 통/집계 3종, 그리고 **모든 목록 화면 21개**
-  (수강생·강좌 + 공통 어댑터 19개). 목록은 화면 높이에 맞춰 한 페이지 행 수가 정해집니다.
-- **기존 JSP**: 아직 옮기지 않은 폼(강좌, 게시물, 문항, 시험지, 분반, 주문 상세 등), 결제 취소 처리·첨삭 평가·수강후기 메인노출 같은
-  목록 내 편집 기능, 목록이 아닌 5개 메뉴(재원생/문항 엑셀업로드, PDF·HWP 관리, 권한 관리, 일정 관리). 사이드바에 `기존` 표시.
-- 기존 화면은 JWT → 세션 브리지(`/api/auth/legacy-session`)로 열리며, 기존 화면의 메뉴는 이전된 화면을 SPA로 연결합니다.
-- 공통 스타일: `assets/css/ui-modern.css` + `assets/js/ui-modern.js` (Pretendard, Tailwind 톤 버튼 — 라벨로 저장/삭제/목록 역할 판별)
-- **상세·폼 화면 (SPA)**: 보호자, 관리자, 코드, 홈피 배너, 강의/과제, 교재, 강좌, 시험지, 클래스 등록, 교재 주문, 수강생 — 목록에서 행 클릭 / `신규` 버튼으로 이동
-  - 전용 API 방식: 보호자(`/api/guardians`), 관리자(`/api/staff`, SA만 변경 가능·비밀번호 BCrypt·해시 비노출)
-  - 기존 저장 재사용 방식(`pages/legacyform.js` + `forms.js`): 조회는 `/api/screens/{xxxRead|xxxForm}` 의 `objects`,
-    저장·삭제는 기존 `*Save` / `*Delete` 엔드포인트에 multipart POST(파일 업로드 로직 그대로 재사용). 코드·배너·강의·교재·강좌·시험지·클래스·주문·수강생이 이 방식
-    (체크박스 → 숨은 필드 복사, 저장 전 파생값 계산 등 기존 화면의 JS 로직은 `forms.js` 의 `checkboxes` / `beforeSubmit` 으로 옮김)
-  - 긴 폼은 페이지 대신 폼 영역 안에서 스크롤되고(저장 버튼 고정), 수강생 상세는 수강·응시 현황 그리드를 함께 표시
-  - 새 폼 추가: `forms.js` 에 필드 설정 추가 → `app.js` `FORM_ROUTES` 등록 → `screens.js` 의 `open`/`신규` 를 `{ route }` 로 변경
-    (전용 API가 필요하면 보호자/관리자처럼 `com.kh.api` 에 컨트롤러 추가)
-- 새 목록 화면 추가: `ScreenApiController.SCREENS` 에 화면 추가 → `fe/public/static/js/screens.js` 에 필터·컬럼 설정 → `menu.js` 의 `legacy` 를 `route: '/s/<화면>'` 로 변경
+**관리자 화면은 모두 SPA(FE)에서 동작합니다.** BE는 REST API(`/api/**`)와, 아직 JSP 저장 로직을 재사용하는 기존 엔드포인트(`*Save`/`*Delete` 등, SPA가 multipart로 호출)만 제공합니다.
+
+- **목록** 21개: AG Grid (화면 높이에 맞춘 페이지 크기). 목록 안 작업(결제 취소처리, 첨삭 평가, 수강후기 메인노출, 권한 허용/해제)은 행 버튼 + 모달로 처리
+- **상세·폼**: 보호자, 관리자, 코드, 배너, 강의/과제, 교재, 강좌, 시험지, 클래스(등록·편성), 교재 주문, 수강생(비밀번호 변경 포함), 게시물(wangEditor), 서술형 문항(에디터·답안 목록), 시험지 문항, 과정/시험/교재 신청 대행
+- **전용 화면**: 권한 관리(`#/permissions`), 일정 관리(`#/calendar`, FullCalendar), 분반 편성(`#/classes/{cu_no}`), 응시결과 상세(`#/exam-results`, 레이더 차트), 재원생/문항 엑셀 업로드, PDF·HWP 생성(`#/tools/hwp`)
+- 에디터 이미지는 BE `/image3` 로 업로드되어 `/admin/**` 로 제공됩니다. 서드파티(AG Grid, ApexCharts, Three.js, wangEditor, FullCalendar)는 모두 FE 이미지에 고정 버전으로 포함됩니다.
+- **JSP가 남는 곳**: 학생 시험 응시 흐름(`/examhj*`, `/teststart`, `/qr` 등 — 관리자 화면이 아니라 학생용 공개 화면), 시험 미리보기(`/prev`), 그리고 SPA가 저장 로직으로 재사용하는 기존 컨트롤러. JSP 관리자 화면 자체는 더 이상 메뉴에서 연결되지 않습니다.
+- 새 폼 추가: `forms.js` 에 필드 설정 추가 → `app.js` `FORM_ROUTES` 등록 → `screens.js` 의 `open`/`신규` 를 `{ route }` 로 변경. 목록 안 작업은 `screens.js` 의 `rowActions` 로 추가
+- 공통 어댑터 `/api/screens/{screen}` 은 `ScreenApiController.SCREENS` 화이트리스트에 있는 화면만 허용합니다.
 
 ---
 

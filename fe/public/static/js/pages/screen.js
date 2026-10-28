@@ -3,6 +3,7 @@ import { api } from '../api.js';
 import { el, esc } from '../dom.js';
 import { createDataGrid } from '../grid.js';
 import { SCREENS } from '../screens.js';
+import { openFormModal } from '../modal.js';
 
 function optionPairs(filter, lists) {
   const o = filter.options;
@@ -61,7 +62,44 @@ export function renderScreen(screenKey) {
         valueGetter: (p) => (state.total != null ? state.total - (state.page - 1) * state.size - p.node.rowIndex : p.node.rowIndex + 1),
       },
       ...cfg.columns.map((c) => ({ minWidth: 100, ...c })),
+      ...(cfg.rowActions ? [{
+        headerName: '관리', sortable: false, resizable: false, cellClass: 'actions-cell',
+        width: 24 + cfg.rowActions.length * 92,
+        cellRenderer: (p) => {
+          if (!p.data) return '';
+          const wrap = document.createElement('span');
+          wrap.className = 'row-actions';
+          cfg.rowActions.filter((a) => !a.when || a.when(p.data)).forEach((a) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.className = `btn btn-sm ${a.style === 'danger' ? 'btn-danger' : a.style === 'primary' ? 'btn-primary' : 'btn-neutral'}`;
+            b.textContent = typeof a.label === 'function' ? a.label(p.data) : a.label;
+            b.addEventListener('click', (e) => { e.stopPropagation(); runRowAction(a, p.data); });
+            wrap.append(b);
+          });
+          return wrap;
+        },
+      }] : []),
     ];
+
+    /** Legacy per-row operations (취소처리, 평가, 메인노출 …): optional modal form, then multipart POST to the legacy endpoint. */
+    async function runRowAction(a, row) {
+      let values = {};
+      if (a.fields?.length) {
+        values = await openFormModal({ title: typeof a.title === 'function' ? a.title(row) : (a.title || a.label), fields: a.fields.map((f) => ({ ...f, value: typeof f.value === 'function' ? f.value(row) : f.value })), submitLabel: a.submitLabel || '저장', danger: a.style === 'danger' });
+        if (!values) return;
+      } else if (a.confirm && !confirm(typeof a.confirm === 'function' ? a.confirm(row) : a.confirm)) {
+        return;
+      }
+      try {
+        const fd = new FormData();
+        Object.entries(a.payload(row, state.filters, values)).forEach(([k, v]) => fd.set(k, v ?? ''));
+        await api.postLegacy(a.url, fd);
+        load();
+      } catch (err) {
+        alert(err.message);
+      }
+    }
 
     const grid = createDataGrid(view.querySelector('#grid'), {
       columnDefs: columns,

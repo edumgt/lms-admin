@@ -7,8 +7,7 @@ export function renderStudents(view) {
 
   view.innerHTML = `
     <div class="page-head">
-      <div><h1>수강생 관리</h1><p>행을 클릭하면 상세 화면(기존)으로 이동합니다.</p></div>
-      <button class="btn btn-neutral" type="button" data-legacy="studentList">기존 화면에서 관리</button>
+      <div><h1>수강생 관리</h1><p>행을 클릭하면 상세 화면으로 이동합니다.</p></div>
     </div>
     <div class="card">
       <form class="toolbar">
@@ -60,7 +59,6 @@ export function renderStudents(view) {
     load();
   });
   form.addEventListener('reset', () => setTimeout(() => form.requestSubmit(), 0));
-  view.querySelector('[data-legacy]').addEventListener('click', () => api.openLegacy('studentList'));
 
   async function load() {
     grid.loading();

@@ -101,6 +101,25 @@ export const api = {
     return data.user;
   },
 
+  /** Multipart POST to a legacy endpoint (reuses its persistence/upload code). Success = redirect or 2xx. */
+  async postLegacy(url, formData) {
+    await request('POST', '/api/auth/legacy-session'); // legacy code reads the admin from the session
+    const res = await fetch(`/${url.replace(/^\//, '')}`, {
+      method: 'POST', body: formData, credentials: 'same-origin', redirect: 'manual',
+      headers: { Authorization: `Bearer ${auth.token}` },
+    });
+    if (res.type === 'opaqueredirect' || res.ok) return res;
+    throw new Error(`저장하지 못했습니다. (${res.status}) 입력값을 확인하세요.`);
+  },
+
+  /** GET to a legacy endpoint that mutates (a few legacy screens use links for that). */
+  async getLegacy(url) {
+    await request('POST', '/api/auth/legacy-session');
+    const res = await fetch(`/${url.replace(/^\//, '')}`, { credentials: 'same-origin', redirect: 'manual', headers: { Authorization: `Bearer ${auth.token}` } });
+    if (res.type === 'opaqueredirect' || res.ok) return res;
+    throw new Error(`처리하지 못했습니다. (${res.status})`);
+  },
+
   async logout() {
     try { if (auth.token) await request('POST', '/api/auth/logout'); } catch { /* token may be expired */ }
     auth.clear();

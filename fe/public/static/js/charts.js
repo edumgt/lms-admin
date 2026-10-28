@@ -109,3 +109,20 @@ export function rankedBars(container, items, { valueFormatter = fmt.number, unit
     },
   });
 }
+
+
+/** Radar chart for per-area scores (labels: areas, values: points). */
+export function radarChart(container, labels, values, { height = 320 } = {}) {
+  return render(container, {
+    ...base(height),
+    chart: { ...base(height).chart, type: 'radar' },
+    series: [{ name: '점수', data: values }],
+    colors: [SERIES[0]],
+    fill: { opacity: 0.25 },
+    stroke: { width: 2 },
+    markers: { size: 4 },
+    xaxis: { categories: labels, labels: { style: { colors: labels.map(() => INK_2), fontSize: '13px' } } },
+    yaxis: { show: false, min: 0 },
+    tooltip: { y: { formatter: (v) => `${fmt.number(v)}점` } },
+  });
+}

@@ -41,11 +41,11 @@
 
 						<li><a
 							class="<c:if test="${fn:indexOf(requestPath, 'excelbookupload') != -1}">active</c:if>"
-							href="excelbookupload">재원생 엑셀업로드</a></li>
+							href="/#/tools/excel-students">재원생 엑셀업로드</a></li>
 					
 					<li><a
 							class="<c:if test="${fn:indexOf(requestPath, 'exceltup') != -1}">active</c:if>"
-							href="exceltup">문항 엑셀업로드</a></li>
+							href="/#/tools/excel-questions">문항 엑셀업로드</a></li>
 
 
 
@@ -79,7 +79,7 @@
 
 						<li><a
 							class="<c:if test="${fn:indexOf(requestPath, 'MemberPermi') != -1}">active</c:if>"
-							href="MemberPermi">권한 관리</a></li>
+							href="/#/permissions">권한 관리</a></li>
 
 
 
@@ -115,7 +115,7 @@
 							
 						<li><a
 							class="<c:if test="${fn:indexOf(requestPath, 'hwp') != -1}">active</c:if>"
-							href="hwpdev1">PDF,HWP 관리</a></li>
+							href="/#/tools/hwp">PDF,HWP 관리</a></li>
 
 
 					</ul>
@@ -255,7 +255,7 @@
 
 						<li><a
 							class="<c:if test="${fn:indexOf(requestPath, 'calendar') != -1}">active</c:if>"
-							href="calendar">일정 관리</a></li>
+							href="/#/calendar">일정 관리</a></li>
 
 
 						<li><a

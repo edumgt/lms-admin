@@ -7,8 +7,8 @@ export const MENU = [
     items: [
       { label: '대시보드', route: '/dashboard' },
       { label: '코드 관리', route: '/s/usercodeList' },
-      { label: '재원생 엑셀업로드', legacy: 'excelbookupload' },
-      { label: '문항 엑셀업로드', legacy: 'exceltup' },
+      { label: '재원생 엑셀업로드', route: '/tools/excel-students' },
+      { label: '문항 엑셀업로드', route: '/tools/excel-questions' },
     ],
   },
   {
@@ -17,7 +17,7 @@ export const MENU = [
       { label: '수강생 관리', route: '/students' },
       { label: '보호자 관리', route: '/s/etcgoList' },
       { label: '관리자 관리', route: '/s/staffList' },
-      { label: '권한 관리', legacy: 'MemberPermi' },
+      { label: '권한 관리', route: '/permissions' },
     ],
   },
   {
@@ -26,7 +26,7 @@ export const MENU = [
       { label: '강좌정보관리', route: '/courses' },
       { label: '강의/과제 관리', route: '/s/chapterList' },
       { label: '첨삭과제 관리', route: '/s/worklist' },
-      { label: 'PDF,HWP 관리', legacy: 'hwpdev1' },
+      { label: 'PDF,HWP 관리', route: '/tools/hwp' },
     ],
   },
   {
@@ -57,7 +57,7 @@ export const MENU = [
   {
     id: 'ops', label: '운영관리',
     items: [
-      { label: '일정 관리', legacy: 'calendar' },
+      { label: '일정 관리', route: '/calendar' },
       { label: '게시물 관리', route: '/s/bbsList' },
       { label: '수강후기관리', route: '/s/StudyPList' },
     ],

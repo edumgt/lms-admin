@@ -7,9 +7,8 @@ export function renderCourses(view) {
 
   view.innerHTML = `
     <div class="page-head">
-      <div><h1>강좌정보관리</h1><p>행을 클릭하면 상세 화면(기존)으로 이동합니다.</p></div>
+      <div><h1>강좌정보관리</h1><p>행을 클릭하면 상세 화면으로 이동합니다.</p></div>
       <div class="toolbar" style="margin:0">
-        <button class="btn btn-neutral" type="button" data-legacy="courseList">기존 화면에서 관리</button>
         <a class="btn btn-primary" href="#/courses/new">신규 강좌</a>
       </div>
     </div>

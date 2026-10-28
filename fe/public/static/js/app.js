@@ -12,6 +12,11 @@ import { renderGuardianForm } from './pages/guardian.js';
 import { renderStaffForm } from './pages/staff.js';
 import { renderLegacyForm } from './pages/legacyform.js';
 import { FORMS } from './forms.js';
+import { renderPermissions } from './pages/permissions.js';
+import { renderExamResults } from './pages/examResults.js';
+import { renderCalendar } from './pages/calendar.js';
+import { renderClassDetail } from './pages/classDetail.js';
+import { renderHwpTool } from './pages/hwpTool.js';
 
 // Detail/form screens migrated from JSP: pattern -> { title, menu route to highlight, render(view, id) }
 const FORM_ROUTES = [
@@ -26,6 +31,17 @@ const FORM_ROUTES = [
   { pattern: /^\/classes\/(new)$/, title: '클래스(분반)', menu: '/s/bunbanList', render: renderLegacyForm(FORMS.classes) },
   { pattern: /^\/orders\/(\d+)$/, title: '교재 주문', menu: '/s/basketList', render: renderLegacyForm(FORMS.orders) },
   { pattern: /^\/students\/([^/]+)$/, title: '수강생', menu: '/students', render: renderLegacyForm(FORMS.students) },
+  { pattern: /^\/classes\/(\d+)$/, title: '클래스(분반)', menu: '/s/bunbanList', render: renderClassDetail },
+  { pattern: /^\/posts\/(new|\d+)$/, title: '게시물', menu: '/s/bbsList', render: renderLegacyForm(FORMS.posts) },
+  { pattern: /^\/questions\/(new|\d+)$/, title: '서술형 문항', menu: '/s/khqslist', render: renderLegacyForm(FORMS.questions) },
+  { pattern: /^\/qstn\/(\d+)$/, title: '시험지 문항', menu: '/s/surveypoolList', render: renderLegacyForm(FORMS.qstn) },
+  { pattern: /^\/enroll\/(course|exam|book)$/, title: '신청 대행', menu: '/s/CosUserList', render: (v, kind, q) => renderLegacyForm(FORMS['enroll_' + kind])(v, 'new', q) },
+  { pattern: /^\/exam-results$/, title: '응시결과 관리', menu: '/s/selectVwResponse', render: renderExamResults },
+  { pattern: /^\/permissions$/, title: '권한 관리', menu: '/permissions', render: renderPermissions },
+  { pattern: /^\/calendar$/, title: '일정 관리', menu: '/calendar', render: renderCalendar },
+  { pattern: /^\/tools\/excel-students$/, title: '재원생 엑셀업로드', menu: '/tools/excel-students', render: (v, _i, q) => renderLegacyForm(FORMS.excelStudents)(v, 'new', q) },
+  { pattern: /^\/tools\/excel-questions$/, title: '문항 엑셀업로드', menu: '/tools/excel-questions', render: (v, _i, q) => renderLegacyForm(FORMS.excelQuestions)(v, 'new', q) },
+  { pattern: /^\/tools\/hwp$/, title: 'PDF, HWP 관리', menu: '/tools/hwp', render: renderHwpTool },
 ];
 
 const ROUTES = {

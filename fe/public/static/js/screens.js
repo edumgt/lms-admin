@@ -69,8 +69,11 @@ export const SCREENS = {
       text('workfile', '과제파일', { minWidth: 150 }), text('stfile', '제출파일', { minWidth: 150 }), date('wdate', '제출일자'),
       text('advice', '강사평가', { minWidth: 160 }),
     ],
-    note: '강사 평가 입력은 기존 화면에서 진행합니다.',
-    actions: [{ label: '기존 화면에서 평가', legacy: 'worklist' }],
+    rowActions: [{
+      label: '평가', style: 'primary', title: (r) => `첨삭 평가 · ${r.username ?? ''} (${r.userid})`,
+      fields: [{ name: 'title', label: '평가 제목', required: true, value: (r) => r.advice ? '' : '' }, { name: 'post', label: '평가 내용', type: 'textarea', required: true }],
+      url: 'updateWorkTT', payload: (r, f, v) => ({ userid: r.userid, memo1: r.idx, title: v.title, post: v.post }),
+    }],
   },
   CosUserList: {
     title: '강좌결제내역', group: 'payment',
@@ -81,8 +84,12 @@ export const SCREENS = {
       { name: 'userid', label: '수강생아이디', type: 'text' },
     ],
     columns: [combo('수강생', nameWithId('username', 'userid'), { minWidth: 200 }), text('title', '강좌명', { flex: 2, minWidth: 200 }), won('price', '구매가'), date('wdate', '신청일자')],
-    note: '결제 취소 처리는 기존 화면에서 진행합니다.',
-    actions: [{ label: '취소 처리(기존)', legacy: 'CosUserList' }, { label: '과정신청대행', legacy: 'CosUserForm', primary: true }],
+    rowActions: [{
+      label: '취소처리', style: 'danger', title: (r) => `수강 취소 · ${r.username ?? ''} (${r.userid})`,
+      fields: [{ name: 'refund', label: '환불금액', type: 'number', required: true, value: (r) => r.price }, { name: 'reason', label: '취소사유', type: 'textarea', required: true }],
+      url: 'deleteCosUser', payload: (r, f, v) => ({ userid: r.userid, courseid: r.courseid || f.code2 || '', refund: v.refund, reason: v.reason }),
+    }],
+    actions: [{ label: '과정신청대행', route: '/enroll/course', primary: true }],
   },
   ExamUserList: {
     title: '시험결제내역', group: 'payment',
@@ -93,7 +100,12 @@ export const SCREENS = {
       { name: 'userid', label: '수강생아이디', type: 'text' },
     ],
     columns: [combo('수강생', nameWithId('username', 'userid'), { minWidth: 200 }), text('title', '시험명', { flex: 2, minWidth: 200 }), won('price', '구매가'), date('wdate', '신청일자')],
-    actions: [{ label: '취소 처리(기존)', legacy: 'ExamUserList' }, { label: '시험신청대행', legacy: 'ExamUserForm', primary: true }],
+    rowActions: [{
+      label: '취소처리', style: 'danger', title: (r) => `시험 취소 · ${r.username ?? ''} (${r.userid})`,
+      fields: [{ name: 'refund', label: '환불금액', type: 'number', required: true, value: (r) => r.price }, { name: 'reason', label: '취소사유', type: 'textarea', required: true }],
+      url: 'deleteExamUser', payload: (r, f, v) => ({ userid: r.userid, courseid: r.courseid || f.code2 || '', refund: v.refund, reason: v.reason }),
+    }],
+    actions: [{ label: '시험신청대행', route: '/enroll/exam', primary: true }],
   },
   BookUserList: {
     title: '교재결제내역', group: 'payment',
@@ -104,7 +116,12 @@ export const SCREENS = {
       { name: 'userid', label: '수강생아이디', type: 'text' },
     ],
     columns: [combo('수강생', nameWithId('username', 'userid'), { minWidth: 200 }), text('title', '교재명', { flex: 2, minWidth: 200 }), won('price', '구매가'), date('wdate', '신청일자')],
-    actions: [{ label: '취소 처리(기존)', legacy: 'BookUserList' }, { label: '교재신청대행', legacy: 'BookUserForm', primary: true }],
+    rowActions: [{
+      label: '취소처리', style: 'danger', title: (r) => `교재 취소 · ${r.username ?? ''} (${r.userid})`,
+      fields: [{ name: 'refund', label: '환불금액', type: 'number', required: true, value: (r) => r.price }, { name: 'reason', label: '취소사유', type: 'textarea', required: true }],
+      url: 'deleteBookUser', payload: (r, f, v) => ({ userid: r.userid, courseid: r.courseid || f.code2 || '', refund: v.refund, reason: v.reason }),
+    }],
+    actions: [{ label: '교재신청대행', route: '/enroll/book', primary: true }],
   },
   CosExUserList: {
     title: '취소내역', group: 'payment',
@@ -128,8 +145,8 @@ export const SCREENS = {
       { name: 'searchKeyword', label: '검색어', type: 'text', placeholder: '제목 또는 키워드' },
     ],
     columns: [text('lecname', '과목', { minWidth: 140 }), link(text('title', '문항 제목', { flex: 3, minWidth: 260 })), text('qstype', '타입'), text('qsri', '분류')],
-    open: (r) => `khqsread?sn=${q(r.sn)}`,
-    actions: [{ label: '신규 문항', legacy: 'khqsform', primary: true }],
+    open: (r) => ({ route: `/questions/${r.sn}` }),
+    actions: [{ label: '신규 문항', route: '/questions/new', primary: true }],
   },
   surveyList: {
     title: '시험지 관리', group: 'exam',
@@ -153,14 +170,14 @@ export const SCREENS = {
       options: { list: 'surveyList', value: (o) => `${o.testcode}_${o.idx}`, label: (o) => `${o.title} / ${o.testname}` },
     }],
     columns: [text('qtype', '문항속성코드'), text('qtypename', '문항속성분류'), link(text('title', '문항', { flex: 2, minWidth: 220 })), text('answer', '정답')],
-    open: (r, f) => `qstnRead?idx=${q(r.idx)}&svyno=${q(f.svyno)}`,
+    open: (r, f) => ({ route: `/qstn/${r.idx}?svyno=${q(f.svyno)}` }),
   },
   selectVwResponse: {
     title: '응시결과 관리', group: 'exam',
     listKey: 'splist',
     filters: [],
     columns: [text('title', '분류', { minWidth: 160 }), link(text('testname', '시험지명', { flex: 2, minWidth: 240 })), num('rescnt', '응시수')],
-    open: (r) => `selectVwResponseOne?testcode=${q(r.testcode)}&idx=${q(r.idx)}&testicon=${q(r.testicon)}`,
+    open: (r) => ({ route: `/exam-results?testcode=${q(r.testcode)}&idx=${q(r.idx)}&testicon=${q(r.testicon)}` }),
   },
   productList: {
     title: '교재관리', group: 'book',
@@ -204,8 +221,8 @@ export const SCREENS = {
       { name: 'wdate2', label: 'to', type: 'date' },
     ],
     columns: [link(text('subject', '제목', { flex: 3, minWidth: 260 })), date('wdate', '날짜'), text('memid', '작성인'), text('catname', '분류')],
-    open: (r, f) => `bbsRead?sn=${q(r.idx)}&code2=${q(f.code2)}`,
-    actions: [{ label: '새 글', legacy: (f) => `bbsForm?code2=${q(f.code2)}`, primary: true }],
+    open: (r, f) => ({ route: `/posts/${r.idx}?code2=${q(f.code2)}` }),
+    actions: [{ label: '새 글', route: (f) => `/posts/new?code2=${q(f.code2)}`, primary: true }],
   },
   StudyPList: {
     title: '수강후기관리', group: 'ops',
@@ -219,8 +236,11 @@ export const SCREENS = {
       combo('작성자', nameWithId('name', 'memid'), { minWidth: 170 }), num('star', '하트수'), text('content', '내용', { flex: 3, minWidth: 260, tooltipField: 'content' }),
       date('wdate', '날짜'), combo('메인노출', (r) => (String(r.recom) === '1' ? '메인노출 중' : '-')),
     ],
-    note: '메인노출 설정은 기존 화면에서 변경합니다.',
-    actions: [{ label: '메인노출 설정(기존)', legacy: 'StudyPList' }],
+    rowActions: [{
+      label: (r) => (String(r.recom) === '1' ? '메인노출 해제' : '메인노출'), style: 'neutral',
+      confirm: (r) => (String(r.recom) === '1' ? '메인 노출을 해제할까요?' : '메인에 노출할까요?'),
+      url: 'postUpMain', payload: (r) => ({ sn: r.idx, type: r.recom ?? '0' }),
+    }],
   },
   bunbanList: {
     title: '클래스(분반)관리', group: 'biz',
@@ -230,7 +250,7 @@ export const SCREENS = {
       link(text('cu_memo', '반명', { flex: 2, minWidth: 180 })), text('cu_number', '반번호'),
       combo('운영기간', (r) => `${r.cu_use_day ?? ''} ~ ${r.cu_use_time ?? ''}`, { minWidth: 200 }), text('cu_opt1', '강사'), text('cu_explan', '대상', { minWidth: 160 }),
     ],
-    open: (r) => `bunbanRead?cu_no=${q(r.cu_no)}`,
+    open: (r) => ({ route: `/classes/${r.cu_no}` }),
     actions: [{ label: '신규 클래스', route: '/classes/new', primary: true }],
   },
   slbannerList: {

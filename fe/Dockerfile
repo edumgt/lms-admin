@@ -19,6 +19,12 @@ ADD https://cdn.jsdelivr.net/npm/apexcharts@${APEXCHARTS_VERSION}/dist/apexchart
     /usr/share/nginx/html/static/vendor/apexcharts/
 ARG THREE_VERSION=0.152.2
 ADD https://cdn.jsdelivr.net/npm/three@${THREE_VERSION}/build/three.min.js /usr/share/nginx/html/static/vendor/three/
+ARG WANGEDITOR_VERSION=5.1.23
+ADD https://cdn.jsdelivr.net/npm/@wangeditor/editor@${WANGEDITOR_VERSION}/dist/index.js \
+    https://cdn.jsdelivr.net/npm/@wangeditor/editor@${WANGEDITOR_VERSION}/dist/css/style.css \
+    /usr/share/nginx/html/static/vendor/wangeditor/
+ARG FULLCALENDAR_VERSION=6.1.15
+ADD https://cdn.jsdelivr.net/npm/fullcalendar@${FULLCALENDAR_VERSION}/index.global.min.js /usr/share/nginx/html/static/vendor/fullcalendar/
 RUN chmod -R a+rX /usr/share/nginx/html
 
 EXPOSE 80

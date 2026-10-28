@@ -237,3 +237,104 @@ export const FORMS = {
     ],
   },
 };
+
+// ── Remaining legacy screens ────────────────────────────────────────────────
+const enroll = (kind, title, screen, save, list, valueKey, labelKey, courseLabel) => ({
+  title, list,
+  note: '수강생을 대신해 신청을 등록합니다. (기존 화면과 같은 처리)',
+  create: { screen, params: () => ({ code2: '' }) },
+  save,
+  saveLabel: '신청 등록',
+  fields: [
+    { name: 'courseid', label: courseLabel, type: 'select', placeholder: '::선택::', required: true, options: { list: 'courseList', value: valueKey, label: labelKey } },
+    { name: 'userid', label: '수강생 아이디', required: true, placeholder: '수강생 관리에서 아이디를 확인하세요' },
+  ],
+});
+Object.assign(FORMS, {
+  enroll_course: enroll('course', '과정 신청 대행', 'CosUserForm', 'CosUserSave', '#/s/CosUserList', 'cosn', 'cotitle', '과정'),
+  enroll_exam: enroll('exam', '시험 신청 대행', 'ExamUserForm', 'ExamUserSave', '#/s/ExamUserList', 'testcode', 'cotitle', '시험'),
+  enroll_book: enroll('book', '교재 신청 대행', 'BookUserForm', 'BookUserSave', '#/s/BookUserList', 'prdcode', 'prdname', '교재'),
+
+  posts: {
+    title: '게시물', list: (qs) => `#/s/bbsList`,
+    read: { screen: 'bbsRead', params: (id, qs) => ({ sn: id, code2: qs.code2 || '' }) },
+    create: { screen: 'bbsForm', params: (id, qs) => ({ code2: qs.code2 || '' }) },
+    object: 'bbs',
+    save: 'bbsSave',
+    saveNew: 'bbsSave2',
+    remove: { url: 'bbsDelete2', confirm: '게시물을 삭제하시겠습니까?' },
+    hidden: (r, qs, isNew, data) => ({ idx: r.idx ?? '', sn: r.idx ?? '', code: r.code || data.objects?.code || qs.code2 || '' }),
+    note: (r, data) => `게시판: ${r.catname || data.objects?.code || ''}`,
+    fields: [
+      { name: 'subject', label: '제목', required: true },
+      { name: 'category', label: '요약', type: 'textarea', rows: 2, help: '목록·메인에 표시되는 짧은 요약(선택)' },
+      { name: 'content', label: '내용', type: 'richtext', height: 320 },
+      { name: 'img1file', label: '첨부파일', type: 'file', preview: (r) => r.upfile5 && `/admin/${q(r.upfile5)}` },
+    ],
+  },
+
+  questions: {
+    title: '서술형 문항', list: '#/s/khqslist',
+    read: { screen: 'khqsread', params: (id) => ({ sn: id }) },
+    create: { screen: 'khqsform' },
+    object: 'khqsvo',
+    save: 'khqsupdate',
+    saveNew: 'khqssave',
+    remove: { url: 'khqsdelete', confirm: '문항을 삭제하면 관련 시험 구성과 응시 기록도 삭제됩니다. 삭제하시겠습니까?' },
+    hidden: (r, qs, isNew, data) => ({ sn: r.sn ?? '', quuid: r.quuid || data.objects?.quuid || (isNew ? crypto.randomUUID().replace(/-/g, '').slice(0, 20) : '') }),
+    fields: [
+      { name: 'title', label: '제목', required: true },
+      { name: 'leccode', label: '분류', type: 'select', placeholder: '::선택::', options: { list: 'leccodeList', value: 'code', label: 'codename' } },
+      { name: 'qstype', label: '타입', type: 'select', required: true, placeholder: '::선택::', options: [['Q1', 'Q1: 단일선택'], ['Q2', 'Q2: 단답형'], ['Q3', 'Q3: 단답 유사답안'], ['Q5', 'Q5: OX'], ['Q6', 'Q6: 지문 선택'], ['Q7', 'Q7: Drag 지문'], ['Q8', 'Q8: Drag 문장'], ['Q10', 'Q10: Click 지문'], ['Q11', 'Q11: Click 문장']] },
+      { name: 'keywrd', label: '키워드' },
+      { name: 'qsbi', label: '비중', type: 'select', options: Array.from({ length: 9 }, (_, i) => [String(i + 1), String(i + 1)]), default: '5' },
+      { name: 'qsdi', label: '난이도', type: 'select', options: Array.from({ length: 9 }, (_, i) => [String(i + 1), String(i + 1)]), default: '5' },
+      { name: 'qsri', label: '종류(Radar)', type: 'select', options: ['문법', '독해', '어휘', '리스닝', '작문'].map((x) => [x, x]) },
+      { name: 'qstsubject_h', label: '문항(지문)', type: 'richtext', source: 'qstsubject', height: 260 },
+      { name: 'qstsubject2', label: '지문 2', type: 'textarea', rows: 3 },
+      { name: 'qstword', label: '단어/문장 1', type: 'textarea', rows: 2 },
+      { name: 'qstword2', label: '단어/문장 2', type: 'textarea', rows: 2 },
+      { name: 'answord', label: '답안', type: 'multitext', count: 'anscnt', placeholder: 'Q1: 정답 번호 / 그 외: 정답(유사답안은 여러 줄)', items: (r, lists) => (lists.listAns || []).map((a) => a.answord) },
+      { name: 'qmemo', label: '해설', type: 'textarea', rows: 4 },
+    ],
+  },
+
+  qstn: {
+    title: '시험지 문항', list: '#/s/surveypoolList',
+    read: { screen: 'qstnRead', params: (id, qs) => ({ idx: id, svyno: qs.svyno || '' }) },
+    object: 'surveypool',
+    save: 'qstnSaveHjj',
+    remove: { url: 'qstnDel', confirm: '문항 삭제로 응시자 성적 및 전체 시험지 구성에 오류가 발생할 수 있습니다. 삭제하시겠습니까?' },
+    hidden: (r, qs, isNew, data) => ({ idx: r.idx ?? '', testcode: data.objects?.testcode ?? '', subidx: data.objects?.subidx ?? '', svyno: qs.svyno || '' }),
+    note: (r, data) => `시험코드-서브번호: ${data.objects?.testcode ?? ''}_${data.objects?.subidx ?? ''}`,
+    fields: [
+      { name: 'qnum', label: '순서', type: 'number' },
+      { name: 'qtype', label: '문항 속성(Radar)', type: 'select', placeholder: '::선택::', options: { list: 'code2List', value: 'code', label: 'codename' } },
+      { name: 'answer', label: '정답 번호' },
+      { name: 'titlefile', label: '문항 이미지', type: 'file', accept: 'image/*', preview: (r) => r.title && `/admin/data/testimg/${q(r.title)}`, help: '문항/해설 이미지는 함께 수정해야 합니다.' },
+      { name: 'imgfile', label: '해설 이미지', type: 'file', accept: 'image/*', preview: (r) => r.upfile_name && `/admin/data/testimg/${q(r.upfile_name)}` },
+    ],
+  },
+
+  excelStudents: {
+    title: '재원생 엑셀 업로드', list: '#/students',
+    note: '엑셀 파일(모든 셀은 텍스트 형식). 아이디는 중복될 수 없으며, 중복이 있으면 전체가 저장되지 않습니다. 열 순서: 아이디/비번/이름/본인휴대폰/이메일/출생년도/보호자휴대폰/학교/학년/반',
+    create: { screen: 'excelbookupload' },
+    save: 'ExSave', saveLabel: '업로드',
+    after: () => '#/students',
+    fields: [{ name: 'upexfile', label: '엑셀 파일', type: 'file', accept: '.xls,.xlsx', required: true }],
+  },
+  excelQuestions: {
+    title: '문항 엑셀 업로드', list: '#/s/khqslist',
+    note: 'Q1(단일선택) 문항 엑셀 파일(모든 셀은 텍스트 형식). 열 순서: 문항명/지문/해설/정답/보기1/보기2/보기3/보기4/보기5',
+    create: { screen: 'exceltup' },
+    save: 'ExSave2', saveLabel: '업로드',
+    after: () => '#/s/khqslist',
+    fields: [{ name: 'upexfile', label: '엑셀 파일', type: 'file', accept: '.xls,.xlsx', required: true }],
+  },
+});
+// students: password change (legacy UserPwEncUpdate stores md5 for the student site)
+FORMS.students.extra = [{
+  label: '비밀번호 변경', prompt: { title: '수강생 비밀번호 변경', fields: [{ name: 'userpw', label: '새 비밀번호', type: 'password', required: true }], submitLabel: '변경' },
+  url: 'UserPwEncUpdate', payload: (r, v) => ({ userid: r.userid, username: r.username, mobile: r.mobile, userpw: v.userpw }), success: '비밀번호를 변경했습니다.',
+}];
