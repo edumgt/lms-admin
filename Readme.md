@@ -1,5 +1,5 @@
 # AI LMS (khadmin)
-
+ 
 LMS 관리자(백오피스) 시스템입니다. **BE(Spring Boot REST API, JWT)** 와 **FE(nginx + Vanilla JS SPA)** 로 분리되어 있으며,
 아직 SPA로 옮기지 않은 화면은 기존 JSP를 그대로 사용하는 **단계적 전환(strangler)** 구조입니다.
 
