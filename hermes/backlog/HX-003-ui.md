@@ -2,7 +2,7 @@
 id: HX-003
 title: 상담·입학 접수 화면 기본 UI 및 데이터 저장 구현
 priority: P0
-status: todo
+status: review
 area: frontend
 stages: [pm, design, dev, qa]
 acceptance:
