@@ -34,3 +34,10 @@ Tech Lead 에이전트 제안. 사람이 검토 후 `hermes-fleet approve <repo>
 - 프로젝트 ID: PX-20261110-115504-563
 - 요구사항 원문: `hermes/workspace/enhancements/PX-20261110-115504-563/requirements.md`
 - 이 원문을 범위 판단의 최우선 기준으로 사용한다.
+
+## 구현 지침 (2026-11-10)
+
+- 반·회차: `lms_class`, `lms_class_session`(회차 커리큘럼: topic/material/homework_plan). 출석부 = 회차 × 반 학생(`lms_class_student`) 격자, 저장은 `lms_attendance` UPSERT (unique session_sn+student_sn). 역할 TEACHER 는 `lms_class.teacher_userid` 가 본인인 반만.
+- 보충 숙제: 진단서 취약 영역 → `AiJobType.HOMEWORK` 요청 → 결과 `lms_homework`(source=AI, status=DRAFT) → 강사 확인 후 APPROVED → `lms_homework_assignment` 로 학생별/반별 배포.
+- 오답 피드백: 제출(SUBMITTED) 건에 `AiJobType.FEEDBACK` → `lms_homework_feedback.draft_text` → 강사 수정 `final_text` → PUBLISHED.
+- 결과 반영은 `com.kh.lms.ai.AiJobResultHandler` 구현체로. 스키마 원본: lms-student `db/migration/V001__lms_v1_core.sql`.

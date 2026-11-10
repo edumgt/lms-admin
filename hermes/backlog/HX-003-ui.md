@@ -35,3 +35,8 @@ Tech Lead 에이전트 제안. 사람이 검토 후 `hermes-fleet approve <repo>
 - 프로젝트 ID: PX-20261110-115504-563
 - 요구사항 원문: `hermes/workspace/enhancements/PX-20261110-115504-563/requirements.md`
 - 이 원문을 범위 판단의 최우선 기준으로 사용한다.
+
+## 재검토 (2026-11-10)
+
+- 실제 변경은 레거시 보호자 등록 폼(`fe/public/static/js/pages/guardian.js`) 개선에 그쳤고, 요구사항 2-1 상담·입학 접수 **화면**은 lms-student 레포 HX-003 담당으로 확정됐다.
+- lms-admin 측 2-1 관련 범위(접수 **관리**)는 HX-005 에서 진행한다. 이 티켓은 추가 작업 없이 done 으로 둔다.

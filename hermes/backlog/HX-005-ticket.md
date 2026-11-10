@@ -35,3 +35,11 @@ Tech Lead 에이전트 제안. 사람이 검토 후 `hermes-fleet approve <repo>
 - 프로젝트 ID: PX-20261110-115504-563
 - 요구사항 원문: `hermes/workspace/enhancements/PX-20261110-115504-563/requirements.md`
 - 이 원문을 범위 판단의 최우선 기준으로 사용한다.
+
+## 구현 지침 (2026-11-10)
+
+- 접수 관리: `lms_intake` 목록·상세·상태 변경(RECEIVED→CONTACTED→RESERVED→DONE|CANCELLED), 변경마다 `lms_intake_log`. 담당 배정 `assigned_to`. 역할: `api.requireRole(request, LmsRole.COUNSELOR)` (OWNER 자동 통과).
+- 자동채점: `lms_test_attempt`(status=SUBMITTED) + `lms_test_answer` 를 `lms_rule_asset` 활성 `LEVEL_TEST_SCORING` 규칙으로 채점 → `total_score/max_score/area_scores`, status=SCORED. 정답은 khqstnans 참조. 수치는 코드로 산출, AI 는 쓰지 않는다.
+- 진단서: 채점 후 `lms_diagnosis` DRAFT 생성 + `AiJobService.enqueue(AiJobType.DIAGNOSIS, studentSn, "lms_diagnosis", diagnosisSn, input)` 로 설명 문구 요청. 결과 반영은 `AiJobResultHandler` 구현체(type=DIAGNOSIS)를 `@Component` 로 추가해 `summary_text` 갱신.
+- 반 배정: `CLASS_PLACEMENT` 규칙으로 `recommend_class_sn` 표시, 대표(OWNER)만 `confirmed_class_sn` 확정 → `lms_student.class_sn`, `lms_class_student`.
+- 스키마 원본: lms-student `src/main/resources/db/migration/V001__lms_v1_core.sql`. 이 레포에서 DDL 을 실행하지 말 것.

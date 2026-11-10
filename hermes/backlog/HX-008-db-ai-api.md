@@ -2,7 +2,7 @@
 id: HX-008
 title: 데이터 통합 DB 설계 및 AI 파이프라인 연동 API 구현
 priority: P0
-status: proposed
+status: done
 area: frontend
 stages: [pm, design, dev, qa]
 acceptance:
@@ -36,3 +36,9 @@ Tech Lead 에이전트 제안. 사람이 검토 후 `hermes-fleet approve <repo>
 - 프로젝트 ID: PX-20261110-115504-563
 - 요구사항 원문: `hermes/workspace/enhancements/PX-20261110-115504-563/requirements.md`
 - 이 원문을 범위 판단의 최우선 기준으로 사용한다.
+
+## 범위 조정 및 완료 (2026-11-10, 사람 직접 구현)
+
+- 이 레포 범위 = **AI 파이프라인 연동 API·처리 이력·재처리·비식별 처리·룰/프롬프트 관리·역할**. 통합 DB 스키마(DDL)는 lms-student HX-008 로 이관(그 레포가 DB 소유).
+- 구현 패키지 `com.kh.lms`: `LmsSchemaCheck`, `role/`(LmsRole, RoleService, RoleApiController `/api/roles`), `ai/`(AiJobService 큐·재시도·콜백, Deidentifier, Mock/Http 어댑터, AiJobWorker, `/api/ai/**`), `rule/`(RuleAssetService, `/api/rules`). `ApiSupport.requireRole()` 추가.
+- 산출물: `hermes/workspace/HX-008/dev-report.md`

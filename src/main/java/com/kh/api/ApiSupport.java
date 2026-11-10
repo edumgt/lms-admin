@@ -9,6 +9,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.kh.lms.role.LmsRole;
+import com.kh.lms.role.RoleService;
 import com.khsmart.kr.Member1Svc;
 
 import edumgt.common.util.PageVO;
@@ -23,9 +25,31 @@ import jakarta.servlet.http.HttpServletRequest;
 public class ApiSupport {
 
     private final Member1Svc member1Svc;
+    private final RoleService roleService;
 
-    public ApiSupport(Member1Svc member1Svc) {
+    public ApiSupport(Member1Svc member1Svc, RoleService roleService) {
         this.member1Svc = member1Svc;
+        this.roleService = roleService;
+    }
+
+    /** LMS 역할 (대표/상담실장/강사). lms_staff_role 오버라이드 → usertype 매핑 순. 없으면 null. */
+    public LmsRole role(HttpServletRequest request) {
+        Claims c = claims(request);
+        return roleService.resolve(c.getSubject(), c.get(JwtProvider.CLAIM_USERTYPE, String.class));
+    }
+
+    /** 나열한 역할 중 하나가 아니면 403. OWNER 는 항상 통과한다. */
+    public LmsRole requireRole(HttpServletRequest request, LmsRole... allowed) {
+        LmsRole role = role(request);
+        if (role == LmsRole.OWNER) {
+            return role;
+        }
+        for (LmsRole a : allowed) {
+            if (a == role) {
+                return role;
+            }
+        }
+        throw new ResponseStatusException(HttpStatus.FORBIDDEN, "이 기능에 대한 역할 권한이 없습니다.");
     }
 
     public Claims claims(HttpServletRequest request) {
