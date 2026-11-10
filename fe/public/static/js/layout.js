@@ -5,6 +5,7 @@ import { el, esc } from './dom.js';
 
 const COLLAPSED_KEY = 'ailms.sideCollapsed';
 const OPEN_GROUPS_KEY = 'ailms.openGroups';
+const THEME_KEY = 'ailms.theme';
 
 const svg = (d) => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const ICONS = {
@@ -27,6 +28,19 @@ function writeJson(key, value) {
   try { window.localStorage.setItem(key, JSON.stringify(value)); } catch { /* storage unavailable */ }
 }
 
+function currentTheme() {
+  try {
+    const saved = window.localStorage.getItem(THEME_KEY);
+    if (saved === 'light' || saved === 'dark') return saved;
+  } catch { /* storage unavailable */ }
+  return window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  try { window.localStorage.setItem(THEME_KEY, theme); } catch { /* storage unavailable */ }
+}
+
 let shell = null;
 
 /** Mounts the shell once and returns the content element; updates active menu state on each call. */
@@ -45,6 +59,7 @@ export function unmountShell() {
 
 function buildShell(root) {
   const user = auth.user || {};
+  applyTheme(currentTheme());
   const openGroups = new Set(readJson(OPEN_GROUPS_KEY, []));
   if (readJson(COLLAPSED_KEY, false)) document.body.classList.add('side-collapsed');
 
@@ -57,6 +72,7 @@ function buildShell(root) {
       <button class="btn btn-ghost hamburger" type="button" aria-label="메뉴 접기/펼치기">${HAMBURGER}</button>
       <div class="spacer"></div>
       <div class="user">
+        <button class="btn btn-ghost theme-toggle" type="button" aria-label="다크 모드로 전환" aria-pressed="false" title="다크 모드로 전환"><span aria-hidden="true">◐</span><span>다크</span></button>
         <span>${esc(user.username || user.userid || '')}</span>
         <span class="role">${esc(user.usertype || '')}</span>
         <a class="btn btn-neutral" href="#/logout">로그아웃</a>
@@ -68,6 +84,16 @@ function buildShell(root) {
 
   const nav = root.querySelector('.sidebar');
   const content = root.querySelector('.content');
+  const themeToggle = root.querySelector('.theme-toggle');
+  const syncThemeToggle = () => {
+    const dark = document.documentElement.dataset.theme === 'dark';
+    themeToggle.setAttribute('aria-pressed', String(dark));
+    themeToggle.setAttribute('aria-label', dark ? '화이트 모드로 전환' : '다크 모드로 전환');
+    themeToggle.title = dark ? '화이트 모드로 전환' : '다크 모드로 전환';
+    themeToggle.lastElementChild.textContent = dark ? '화이트' : '다크';
+  };
+  syncThemeToggle();
+  themeToggle.addEventListener('click', () => { applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); syncThemeToggle(); });
 
   MENU.forEach((group) => {
     const g = el(`

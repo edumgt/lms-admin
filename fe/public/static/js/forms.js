@@ -194,6 +194,7 @@ export const FORMS = {
 
   students: {
     title: '수강생', list: '#/students',
+    layout: 'student-detail',
     read: { screen: 'studentRead', params: (id) => ({ userid: id }) },
     object: 'cvo',
     save: 'studentSave',
@@ -214,6 +215,11 @@ export const FORMS = {
       { name: 'addinfo4', label: '학년' },
       { name: 'addinfo5', label: '반' },
       { name: 'post', label: '비고', type: 'textarea', rows: 3 },
+    ],
+    sections: [
+      { title: '기본 정보', fields: ['userid', 'username', 'birthday', 'flags'] },
+      { title: '연락 정보', fields: ['mobile', 'email', 'job'] },
+      { title: '학적 · 메모', fields: ['addinfo3', 'addinfo4', 'addinfo5', 'post'] },
     ],
     extra: [{ label: '비밀번호 변경(기존)', legacy: (r) => `studentRead?userid=${q(r.userid)}` }],
     grids: [
@@ -268,7 +274,7 @@ Object.assign(FORMS, {
     fields: [
       { name: 'subject', label: '제목', required: true },
       { name: 'category', label: '요약', type: 'textarea', rows: 2, help: '목록·메인에 표시되는 짧은 요약(선택)' },
-      { name: 'content', label: '내용', type: 'richtext', height: 320 },
+      { name: 'content', label: '내용', type: 'richtext', height: 200 },
       { name: 'img1file', label: '첨부파일', type: 'file', preview: (r) => r.upfile5 && `/admin/${q(r.upfile5)}` },
     ],
   },

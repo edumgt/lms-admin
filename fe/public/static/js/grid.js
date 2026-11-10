@@ -5,7 +5,11 @@ import { el, fmt } from './dom.js';
 const ROW_H = 44;
 const HEADER_H = 44;
 const GRID_BORDER = 2;
-const PAGER_BLOCK = 16 + 34; // .pager margin-top + button height
+// Pager margin/button, card breathing room and a small viewport guard.  The
+// guard prevents one extra row from pushing the document into a vertical scroll
+// bar when browser zoom/font metrics round up by a pixel or two.
+const PAGER_BLOCK = 16 + 34 + 22;
+const VIEWPORT_GUARD = 18;
 const MIN_ROWS = 5;
 const MIN_FILL_H = 200;
 
@@ -40,9 +44,13 @@ export function createDataGrid(container, { columnDefs, onRowClicked, onPage, on
     const px = (e, prop) => (e ? parseFloat(getComputedStyle(e)[prop]) || 0 : 0);
     const content = gridEl.closest('.content');
     const card = gridEl.closest('.card');
-    const top = gridEl.getBoundingClientRect().top + window.scrollY;
+    // getBoundingClientRect is already viewport-relative.  Adding scrollY made
+    // paged grids increasingly optimistic after any page movement, which was
+    // the cause of the unnecessary document scrollbar.
+    const top = gridEl.getBoundingClientRect().top;
     return window.innerHeight - top - PAGER_BLOCK
-      - px(card, 'paddingBottom') - px(card, 'borderBottomWidth') - px(content, 'paddingBottom');
+      - px(card, 'paddingBottom') - px(card, 'borderBottomWidth') - px(content, 'paddingBottom')
+      - VIEWPORT_GUARD;
   }
   const fitRows = () => Math.max(MIN_ROWS, Math.floor((availableHeight() - HEADER_H - GRID_BORDER) / rowH));
   const fitHeight = () => Math.max(MIN_FILL_H, Math.floor(availableHeight()));

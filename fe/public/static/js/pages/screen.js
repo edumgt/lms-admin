@@ -3,7 +3,7 @@ import { api } from '../api.js';
 import { el, esc } from '../dom.js';
 import { createDataGrid } from '../grid.js';
 import { SCREENS } from '../screens.js';
-import { openFormModal } from '../modal.js';
+import { confirmModal, openFormModal, openRecordModal } from '../modal.js';
 
 function optionPairs(filter, lists) {
   const o = filter.options;
@@ -33,6 +33,14 @@ function go(target) {
   else api.openLegacy(target);
 }
 
+function recordFields(columns, row) {
+  return columns.filter((column) => column.field || column.valueGetter).map((column) => {
+    let value = column.valueGetter ? column.valueGetter({ data: row }) : row[column.field];
+    if (column.valueFormatter) value = column.valueFormatter({ value, data: row });
+    return { label: column.headerName || column.field, value };
+  });
+}
+
 export function renderScreen(screenKey) {
   const cfg = SCREENS[screenKey];
 
@@ -45,7 +53,7 @@ export function renderScreen(screenKey) {
 
     view.innerHTML = `
       <div class="page-head">
-        <div><h1>${esc(cfg.title)}</h1><p>${esc(cfg.open ? '행을 클릭하면 상세 화면으로 이동합니다.' : cfg.note || '')}</p></div>
+        <div><h1>${esc(cfg.title)}</h1><p>${esc(cfg.note || '행을 클릭하면 상세 정보를 팝업으로 확인합니다.')}</p></div>
         <div class="toolbar" style="margin:0">${actions}</div>
       </div>
       <div class="card">
@@ -88,8 +96,9 @@ export function renderScreen(screenKey) {
       if (a.fields?.length) {
         values = await openFormModal({ title: typeof a.title === 'function' ? a.title(row) : (a.title || a.label), fields: a.fields.map((f) => ({ ...f, value: typeof f.value === 'function' ? f.value(row) : f.value })), submitLabel: a.submitLabel || '저장', danger: a.style === 'danger' });
         if (!values) return;
-      } else if (a.confirm && !confirm(typeof a.confirm === 'function' ? a.confirm(row) : a.confirm)) {
-        return;
+      } else if (a.confirm) {
+        const message = typeof a.confirm === 'function' ? a.confirm(row) : a.confirm;
+        if (!await confirmModal(a.label || '작업 확인', message, { danger: a.style === 'danger' })) return;
       }
       try {
         const fd = new FormData();
@@ -103,7 +112,12 @@ export function renderScreen(screenKey) {
 
     const grid = createDataGrid(view.querySelector('#grid'), {
       columnDefs: columns,
-      onRowClicked: cfg.open ? (row) => go(cfg.open(row, state.filters)) : undefined,
+      onRowClicked: (row) => openRecordModal({
+        title: cfg.title,
+        subtitle: String(row.title || row.name || row.username || row.userid || row.code || ''),
+        fields: recordFields(cfg.columns, row),
+        onEdit: cfg.open ? () => go(cfg.open(row, state.filters)) : undefined,
+      }),
       gridOptions: cfg.rowHeight ? { rowHeight: cfg.rowHeight } : {},
       onPage: (p) => { state.page = p; load(); },
       onPageSize: (size) => {

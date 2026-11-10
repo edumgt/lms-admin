@@ -170,7 +170,9 @@ export const SCREENS = {
       options: { list: 'surveyList', value: (o) => `${o.testcode}_${o.idx}`, label: (o) => `${o.title} / ${o.testname}` },
     }],
     columns: [text('qtype', '문항속성코드'), text('qtypename', '문항속성분류'), link(text('title', '문항', { flex: 2, minWidth: 220 })), text('answer', '정답')],
-    open: (r, f) => ({ route: `/qstn/${r.idx}?svyno=${q(f.svyno)}` }),
+    // Test composition rows can originate from either the legacy wiz_question
+    // table or the current khqstn composition.  Show a safe read-only popup;
+    // question editing remains available from 서술형 문항관리.
   },
   selectVwResponse: {
     title: '응시결과 관리', group: 'exam',

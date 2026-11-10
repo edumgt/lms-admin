@@ -1,7 +1,7 @@
 // 일정 관리 (replaces posts/calendar.jsp + vwcal/newcal popups) with FullCalendar (vendored).
 import { api, auth } from '../api.js';
 import { esc } from '../dom.js';
-import { openFormModal } from '../modal.js';
+import { confirmModal, openFormModal } from '../modal.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 const HOURS = Array.from({ length: 11 }, (_, i) => [String(10 + i), `${10 + i}시`]);
@@ -95,7 +95,7 @@ export async function renderCalendar(view) {
       // right-click (or long press) deletes
       info.el.addEventListener('contextmenu', async (e) => {
         e.preventDefault();
-        if (!confirm(`'${info.event.title}' 일정을 삭제할까요?`)) return;
+        if (!await confirmModal('일정 삭제', `'${info.event.title}' 일정을 삭제할까요?`)) return;
         const fd = new FormData();
         fd.set('sn', info.event.extendedProps.sn);
         try { await api.postLegacy('calDel', fd); calendar.refetchEvents(); } catch (err) { alert(err.message); }

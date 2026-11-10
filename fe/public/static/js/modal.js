@@ -54,3 +54,25 @@ export function openFormModal({ title, fields = [], submitLabel = '저장', dang
 export function confirmModal(title, message, { danger = true, submitLabel = '확인' } = {}) {
   return openFormModal({ title, message, fields: [], submitLabel, danger }).then((v) => v !== null);
 }
+
+/** Read-only record view used by management lists; editing is an explicit secondary action. */
+export function openRecordModal({ title, subtitle = '', fields = [], onEdit } = {}) {
+  const wrap = document.createElement('div');
+  wrap.className = 'record-modal';
+  wrap.innerHTML = `
+    <div class="record-modal__backdrop" data-close></div>
+    <section class="record-modal__panel" role="dialog" aria-modal="true" aria-label="${esc(title || '상세 정보')}">
+      <header class="record-modal__head"><div><h2>${esc(title || '상세 정보')}</h2>${subtitle ? `<p>${esc(subtitle)}</p>` : ''}</div><button type="button" class="record-modal__close" data-close aria-label="닫기">×</button></header>
+      <div class="record-modal__body"><dl class="record-modal__fields">${fields.map((field) => `<dt>${esc(field.label)}</dt><dd title="${esc(field.value == null || field.value === '' ? '-' : String(field.value))}">${esc(field.value == null || field.value === '' ? '-' : String(field.value))}</dd>`).join('')}</dl></div>
+      <footer class="record-modal__actions"><button type="button" class="btn btn-neutral" data-close>닫기</button>${onEdit ? '<button type="button" class="btn btn-primary" data-edit>상세 편집</button>' : ''}</footer>
+    </section>`;
+  document.body.append(wrap);
+  const close = () => { document.removeEventListener('keydown', onKey); wrap.remove(); };
+  const onKey = (event) => { if (event.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey);
+  wrap.addEventListener('click', (event) => {
+    if (event.target.closest('[data-close]')) close();
+    if (event.target.closest('[data-edit]')) { close(); onEdit(); }
+  });
+  wrap.querySelector('.record-modal__close').focus();
+}

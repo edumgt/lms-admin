@@ -1,6 +1,7 @@
 // 보호자 등록/수정 (replaces etcgo/detail.jsp). Route: #/guardians/new, #/guardians/{sn}
 import { api } from '../api.js';
 import { esc } from '../dom.js';
+import { confirmModal } from '../modal.js';
 
 const POSTCODE_SRC = 'https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js'; // same as the legacy screen
 
@@ -73,7 +74,7 @@ export async function renderGuardianForm(view, id) {
   });
 
   form.querySelector('[data-act="delete"]')?.addEventListener('click', async () => {
-    if (!confirm('보호자 정보를 삭제하시겠습니까?')) return;
+    if (!await confirmModal('보호자 삭제', '보호자 정보를 삭제하시겠습니까?')) return;
     try {
       await api.del(`/api/guardians/${encodeURIComponent(id)}`);
       window.location.hash = listHash;

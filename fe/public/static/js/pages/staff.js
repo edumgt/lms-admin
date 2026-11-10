@@ -1,6 +1,7 @@
 // 관리자 등록/수정 (replaces usert/detailStaff.jsp, staffForm.jsp). Route: #/staff/new, #/staff/{userid}
 import { api, auth } from '../api.js';
 import { esc } from '../dom.js';
+import { confirmModal } from '../modal.js';
 
 export async function renderStaffForm(view, id) {
   const isNew = id === 'new';
@@ -57,7 +58,7 @@ export async function renderStaffForm(view, id) {
     }
   });
   form.querySelector('[data-act="delete"]')?.addEventListener('click', async () => {
-    if (!confirm('관리자 계정을 삭제하시겠습니까?')) return;
+    if (!await confirmModal('관리자 계정 삭제', '관리자 계정을 삭제하시겠습니까?')) return;
     try {
       await api.del(`/api/staff/${encodeURIComponent(id)}`);
       window.location.hash = listHash;

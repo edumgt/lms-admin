@@ -139,31 +139,61 @@
 		parameterType="com.ultarischool.surveypool.surveypoolExample"
 		resultType="java.lang.Integer">
 
-		select count(*) from wiz_question
-		where testcode = #{svyno}
-		and subidx = #{idx}
+		/*
+		 * Older tests keep their questions in wiz_question.  The current test
+		 * authoring flow stores questions in khqstn and only keeps the test
+		 * composition in khtestqstn.  Prefer the legacy rows when they exist,
+		 * otherwise expose the current composition so the list is never blank.
+		 */
+		select count(*) from (
+			select wq.idx
+			from wiz_question wq
+			where wq.testcode = #{svyno}
+			  and wq.subidx = #{idx}
+			union all
+			select kt.sn
+			from khtestqstn kt
+			join wiz_test wt on wt.sn = kt.tsn
+			where wt.testcode = #{svyno}
+			  and not exists (
+				select 1 from wiz_question wq
+				where wq.testcode = #{svyno} and wq.subidx = #{idx}
+			  )
+		) q
 	</select>
 
 	<select id="selectByExampleSp"
 		parameterType="com.ultarischool.surveypool.surveypoolExample"
 		resultType="com.ultarischool.surveypool.surveypool">
 
-		select
+		select * from (
+			select
+				wq.idx, wq.testcode, wq.subidx, wq.qnum, wq.title,
+				wq.example1, wq.example2, wq.example3, wq.example4, wq.example5,
+				wq.answer, wq.content, wq.qtype,
+				(SELECT codename FROM usercode WHERE usercode.code = wq.qtype) qtypename
+			from wiz_question wq
+			where wq.testcode = #{svyno}
+			  and wq.subidx = #{idx}
 
-		idx,testcode,subidx,qnum,title,
+			union all
 
-		example1,example2,example3,example4,example5,
-
-		answer,content,
-
-		qtype,
-		(SELECT codename FROM usercode WHERE usercode.code =
-		wiz_question.qtype ) qtypename
-		FROM
-		wiz_question
-		where testcode =
-		#{svyno} and subidx = #{idx}
-
+			select
+				kt.sn as idx, wt.testcode, cast(#{idx} as unsigned) as subidx,
+				kt.tord as qnum, kq.title,
+				kq.ans1 as example1, kq.ans2 as example2, kq.ans3 as example3,
+				kq.ans4 as example4, kq.ans5 as example5,
+				kq.jungdap as answer, kq.qstsubject as content, kq.qstype as qtype,
+				coalesce((SELECT codename FROM usercode WHERE usercode.code = kq.qstype), kq.qstype) qtypename
+			from khtestqstn kt
+			join wiz_test wt on wt.sn = kt.tsn
+			join khqstn kq on kq.sn = kt.qsn
+			where wt.testcode = #{svyno}
+			  and not exists (
+				select 1 from wiz_question wq
+				where wq.testcode = #{svyno} and wq.subidx = #{idx}
+			  )
+		) questions
 		order by qnum
 	</select>
 

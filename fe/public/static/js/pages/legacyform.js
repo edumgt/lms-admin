@@ -5,7 +5,7 @@
 import { api, auth } from '../api.js';
 import { esc } from '../dom.js';
 import { createDataGrid } from '../grid.js';
-import { openFormModal } from '../modal.js';
+import { confirmModal, openFormModal } from '../modal.js';
 
 function valueOf(field, record) {
   if (typeof field.value === 'function') return field.value(record || {});
@@ -38,7 +38,7 @@ function control(field, record, lists, isNew) {
     case 'textarea':
       return `<textarea id="${id}" class="input textarea" name="${field.name}" rows="${field.rows || 4}" ${req} ${ro ? 'readonly' : ''}>${esc(v)}</textarea>`;
     case 'richtext':
-      return `<div class="richtext" data-field="${field.name}"><div class="richtext__toolbar"></div><div class="richtext__editor" style="height:${field.height || 260}px"></div>
+      return `<div class="richtext" data-field="${field.name}" data-default-height="${field.height || 260}"><div class="richtext__toolbar"></div><div class="richtext__editor" style="height:${field.height || 260}px"></div>
               <textarea name="${field.name}" hidden>${esc(decodeUnicodeEscapes(v))}</textarea></div>`;
     case 'multitext': {
       const items = (typeof field.items === 'function' ? field.items(record || {}, lists) : []).filter((x) => x !== null && x !== undefined);
@@ -75,6 +75,52 @@ function control(field, record, lists, isNew) {
                      placeholder="${esc(field.placeholder || '')}" ${field.maxlength ? `maxlength="${field.maxlength}"` : ''}>`;
     }
   }
+}
+
+function fieldMarkup(field, record, lists, isNew) {
+  return `<label class="student-detail__field" for="f-${field.name}">
+    <span>${esc(field.label)}${field.required ? ' <b class="req">*</b>' : ''}</span>
+    ${control(field, record, lists, isNew)}
+    ${field.help ? `<small class="hint">${esc(field.help)}</small>` : ''}
+  </label>`;
+}
+
+function studentDetailMarkup({ cfg, fields, record, lists, isNew, listHash, extras, canDelete }) {
+  const byName = new Map(fields.map((field) => [field.name, field]));
+  const sections = (cfg.sections || []).map((section) => ({
+    ...section,
+    fields: section.fields.map((name) => byName.get(name)).filter(Boolean),
+  }));
+  return `<div class="student-detail">
+    <form class="card form-grid student-detail__profile" novalidate>
+      <div class="student-detail__profile-head">
+        <div><h2>개인 정보</h2><p>수강생의 기본 정보, 연락처 및 학적 정보를 수정합니다.</p></div>
+      </div>
+      <div class="student-detail__sections">
+        ${sections.map((section) => `<section class="student-detail__section" aria-label="${esc(section.title)}">
+          <h3>${esc(section.title)}</h3>
+          <div class="student-detail__section-body">${section.fields.map((field) => fieldMarkup(field, record, lists, isNew)).join('')}</div>
+        </section>`).join('')}
+      </div>
+      <p class="form-error" role="alert"></p>
+      <div class="form-actions student-detail__actions">
+        <a class="btn btn-neutral" href="${listHash}">목록</a>
+        ${!isNew && cfg.remove ? `<button class="btn btn-danger" type="button" data-act="delete" ${canDelete ? '' : `disabled title="${esc(cfg.remove.blocked || '삭제할 수 없습니다.')}"`}>삭제</button>` : ''}
+        ${cfg.readOnly ? '' : `<button class="btn btn-primary" type="submit">${esc(cfg.saveLabel || '저장')}</button>`}
+      </div>
+    </form>
+    <section class="card student-detail__history" aria-label="수강 및 응시 현황">
+      <div class="student-detail__history-head">
+        <div><h2>학습 이력</h2><p>수강 진도와 시험 응시 기록을 확인합니다.</p></div>
+        <div class="student-detail__tabs" role="tablist" aria-label="학습 이력">
+          ${(cfg.grids || []).map((grid, index) => `<button type="button" role="tab" id="student-tab-${index}" aria-controls="student-panel-${index}" aria-selected="${index === 0}" class="${index === 0 ? 'active' : ''}" data-student-tab="${index}">${esc(grid.title)}</button>`).join('')}
+        </div>
+      </div>
+      <div class="student-detail__panels">
+        ${(cfg.grids || []).map((grid, index) => `<div class="student-detail__panel" id="student-panel-${index}" role="tabpanel" aria-labelledby="student-tab-${index}" ${index ? 'hidden' : ''}><div id="grid-${index}"></div></div>`).join('')}
+      </div>
+    </section>
+  </div>`;
 }
 
 /** wangEditor (vendored) for richtext fields; images upload to the BE's /image3. */
@@ -119,13 +165,14 @@ export function renderLegacyForm(cfg) {
       .map((a, i) => `<button class="btn ${a.primary ? 'btn-primary' : 'btn-neutral'}" type="button" data-extra="${i}">${esc(a.label)}</button>`).join('');
     const grids = isNew ? [] : (cfg.grids || []);
     const note = typeof cfg.note === 'function' ? cfg.note(record || {}, data) : cfg.note;
+    const isStudentDetail = cfg.layout === 'student-detail' && !isNew;
 
     view.innerHTML = `
       <div class="page-head">
         <div><h1>${esc(cfg.title)} ${isNew ? '등록' : (cfg.readOnly ? '' : '상세')}</h1>${note ? `<p>${esc(note)}</p>` : ''}</div>
         ${extras ? `<div class="toolbar" style="margin:0">${extras}</div>` : ''}
       </div>
-      <div class="fit-scroll">
+      ${isStudentDetail ? studentDetailMarkup({ cfg, fields, record, lists, isNew, listHash, extras, canDelete }) : `<div class="fit-scroll">
       <form class="card form-grid" novalidate>
         ${fields.map((f) => `
           <label for="f-${f.name}">${esc(f.label)}${f.required ? ' <span class="req">*</span>' : ''}</label>
@@ -138,9 +185,10 @@ export function renderLegacyForm(cfg) {
         </div>
       </form>
       ${grids.map((g, i) => `<div class="card"><h2>${esc(g.title)}</h2><div id="grid-${i}"></div></div>`).join('')}
-      </div>`;
+      </div>`}`;
 
     const form = view.querySelector('form');
+    if (form.querySelector('.richtext')) form.classList.add('form-grid--richtext');
     const error = form.querySelector('.form-error');
     const editors = mountEditors(form);
 
@@ -162,20 +210,61 @@ export function renderLegacyForm(cfg) {
 
     // Long forms scroll inside this box (never the page): size it to the viewport bottom.
     const scroller = view.querySelector('.fit-scroll');
+    const richtextBoxes = [...form.querySelectorAll('.richtext')];
+
+    // A rich-text toolbar can make an otherwise compact form overflow by a few pixels on FHD.
+    // Keep the action row visible and give the editor (which already has its own scrollbar) only
+    // the vertical space that remains in the work area.
+    function fitRichtextEditors() {
+      if (!scroller || !richtextBoxes.length) return;
+      richtextBoxes.forEach((box) => {
+        box.querySelector('.richtext__editor').style.height = `${box.dataset.defaultHeight}px`;
+      });
+      const px = (e, prop) => parseFloat(getComputedStyle(e)[prop]) || 0;
+      const content = scroller.closest('.content');
+      const available = window.innerHeight - scroller.getBoundingClientRect().top - px(content, 'paddingBottom');
+      const richHeight = richtextBoxes.reduce((sum, box) => sum + box.offsetHeight, 0);
+      const fixedHeight = form.offsetHeight - richHeight;
+      const boxBudget = Math.floor((available - fixedHeight - 2) / richtextBoxes.length);
+      richtextBoxes.forEach((box) => {
+        const editor = box.querySelector('.richtext__editor');
+        const toolbarHeight = box.querySelector('.richtext__toolbar').offsetHeight;
+        const preferred = Number(box.dataset.defaultHeight) || 260;
+        editor.style.height = `${Math.max(140, Math.min(preferred, boxBudget - toolbarHeight - 2))}px`;
+      });
+    }
     function fitScroller() {
       const px = (e, prop) => parseFloat(getComputedStyle(e)[prop]) || 0;
       const content = scroller.closest('.content');
       const top = scroller.getBoundingClientRect().top + window.scrollY;
       scroller.style.maxHeight = `${Math.max(240, window.innerHeight - top - px(content, 'paddingBottom'))}px`;
+      fitRichtextEditors();
     }
-    window.addEventListener('resize', fitScroller);
-    fitScroller();
+    if (scroller) {
+      window.addEventListener('resize', fitScroller);
+      fitScroller();
+    }
+    if (isStudentDetail) view.closest('.content')?.classList.add('student-detail-content');
 
     const gridApis = grids.map((g, i) => {
-      const grid = createDataGrid(view.querySelector(`#grid-${i}`), { columnDefs: g.columns, gridOptions: { domLayout: 'autoHeight' } });
+      const grid = createDataGrid(view.querySelector(`#grid-${i}`), { columnDefs: g.columns, gridOptions: { domLayout: isStudentDetail ? 'normal' : 'autoHeight' } });
       grid.setData(lists[g.list] || []);
       return grid;
     });
+
+    if (isStudentDetail) {
+      view.querySelectorAll('[data-student-tab]').forEach((tab) => tab.addEventListener('click', () => {
+        const selected = Number(tab.dataset.studentTab);
+        view.querySelectorAll('[data-student-tab]').forEach((button, index) => {
+          const active = index === selected;
+          button.classList.toggle('active', active);
+          button.setAttribute('aria-selected', String(active));
+          view.querySelector(`#student-panel-${index}`).hidden = !active;
+        });
+        requestAnimationFrame(() => gridApis[selected]?.refit());
+      }));
+      requestAnimationFrame(() => gridApis[0]?.refit());
+    }
 
     view.querySelectorAll('[data-extra]').forEach((b) => b.addEventListener('click', async () => {
       const a = cfg.extra[Number(b.dataset.extra)];
@@ -238,7 +327,7 @@ export function renderLegacyForm(cfg) {
     });
 
     form.querySelector('[data-act="delete"]')?.addEventListener('click', async () => {
-      if (!confirm(cfg.remove.confirm || '삭제하시겠습니까?')) return;
+      if (!await confirmModal('삭제 확인', cfg.remove.confirm || '삭제하시겠습니까?')) return;
       try {
         const url = typeof cfg.remove.url === 'function' ? cfg.remove.url(record, query) : cfg.remove.url;
         await api.postLegacy(url, payload());
@@ -249,7 +338,8 @@ export function renderLegacyForm(cfg) {
     });
 
     return () => {
-      window.removeEventListener('resize', fitScroller);
+      if (scroller) window.removeEventListener('resize', fitScroller);
+      if (isStudentDetail) view.closest('.content')?.classList.remove('student-detail-content');
       gridApis.forEach((g) => g.destroy());
       editors.forEach((ed) => { try { ed.destroy(); } catch { /* already gone */ } });
     };

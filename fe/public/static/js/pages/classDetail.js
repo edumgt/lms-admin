@@ -1,7 +1,7 @@
 // 클래스(분반) 상세 + 편성 (replaces bunban/bunbanRead.jsp): class info, student/lecture assignment, notes.
 import { api } from '../api.js';
 import { esc } from '../dom.js';
-import { openFormModal } from '../modal.js';
+import { confirmModal, openFormModal } from '../modal.js';
 
 const DAYS = [['1', '월'], ['2', '화'], ['3', '수'], ['4', '목'], ['5', '금'], ['6', '토'], ['7', '일']];
 
@@ -111,11 +111,11 @@ export async function renderClassDetail(view, cuNo) {
     try { await post('bbBbsSave', [['cu_no', b.cu_no], ['bbstype', b.cu_no] /* notes are keyed by bbstype = class no */, ['title', v.title], ['memo1', v.memo1]]); reload(); } catch (ex) { alert(ex.message); }
   });
   view.querySelectorAll('[data-note-del]').forEach((btn) => btn.addEventListener('click', async () => {
-    if (!confirm('메모를 삭제할까요?')) return;
+    if (!await confirmModal('메모 삭제', '메모를 삭제할까요?')) return;
     try { await post('bbBbsDel', [['cu_no', b.cu_no], ['sn', btn.dataset.noteDel]]); reload(); } catch (ex) { alert(ex.message); }
   }));
   view.querySelector('[data-delete]').addEventListener('click', async () => {
-    if (!confirm('클래스를 삭제하시겠습니까? 편성 정보도 함께 삭제됩니다.')) return;
+    if (!await confirmModal('클래스 삭제', '클래스를 삭제하시겠습니까? 편성 정보도 함께 삭제됩니다.')) return;
     try { await post('bunbanDelete', [['cu_no', b.cu_no]]); window.location.hash = '#/s/bunbanList'; } catch (ex) { alert(ex.message); }
   });
 
