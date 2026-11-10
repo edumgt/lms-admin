@@ -2,7 +2,7 @@
 id: HX-004
 title: 학생·학부모 화면 레벨테스트 응시 및 숙제 열람/제출 기능 구현
 priority: P0
-status: proposed
+status: todo
 area: frontend
 stages: [pm, design, dev, qa]
 acceptance:
