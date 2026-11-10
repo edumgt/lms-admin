@@ -2,7 +2,7 @@
 id: HX-001
 title: 프런트엔드 공통 셸 사이드바 세 상태 미구현 및 상단 바 내비게이션 부재
 priority: P1
-status: todo
+status: review
 area: frontend
 stages: [pm, design, dev, qa]
 acceptance:
