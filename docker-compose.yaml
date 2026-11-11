@@ -22,6 +22,8 @@ services:
       AI_PIPELINE_URL: ${AI_PIPELINE_URL:-}
       AI_PIPELINE_TOKEN: ${AI_PIPELINE_TOKEN:-}
       AI_CALLBACK_TOKEN: ${AI_CALLBACK_TOKEN:-}
+      # lms-student public site: level-test links handed to students point here
+      STUDENT_BASE_URL: ${STUDENT_BASE_URL:-http://localhost:8081}
       TZ: Asia/Seoul
     # Not published: clients reach the BE only through the FE's nginx proxy.
     expose:

@@ -18,6 +18,8 @@ import { renderCalendar } from './pages/calendar.js';
 import { renderClassDetail } from './pages/classDetail.js';
 import { renderHwpTool } from './pages/hwpTool.js';
 import { renderIntakes } from './pages/intakes.js';
+import { renderLevelTests } from './pages/levelTests.js';
+import { renderDiagnoses } from './pages/diagnoses.js';
 
 // Detail/form screens migrated from JSP: pattern -> { title, menu route to highlight, render(view, id) }
 const FORM_ROUTES = [
@@ -43,6 +45,8 @@ const FORM_ROUTES = [
   { pattern: /^\/tools\/excel-students$/, title: '재원생 엑셀업로드', menu: '/tools/excel-students', render: (v, _i, q) => renderLegacyForm(FORMS.excelStudents)(v, 'new', q) },
   { pattern: /^\/tools\/excel-questions$/, title: '문항 엑셀업로드', menu: '/tools/excel-questions', render: (v, _i, q) => renderLegacyForm(FORMS.excelQuestions)(v, 'new', q) },
   { pattern: /^\/tools\/hwp$/, title: 'PDF, HWP 관리', menu: '/tools/hwp', render: renderHwpTool },
+  { pattern: /^\/level-tests$/, title: '레벨테스트 응시', menu: '/level-tests', render: (v, _i, q) => renderLevelTests(v, q) },
+  { pattern: /^\/diagnoses$/, title: '진단서 · 반 배정', menu: '/diagnoses', render: (v, _i, q) => renderDiagnoses(v, q) },
 ];
 
 const ROUTES = {

@@ -32,9 +32,11 @@ public class IntakeService {
             + "privacy_consent AS privacyConsent, created_at AS createdAt, updated_at AS updatedAt";
 
     private final JdbcTemplate jdbc;
+    private final String studentBaseUrl;
 
-    public IntakeService(JdbcTemplate jdbc) {
+    public IntakeService(JdbcTemplate jdbc, @org.springframework.beans.factory.annotation.Value("${app.student.base-url:http://localhost:8081}") String studentBaseUrl) {
         this.jdbc = jdbc;
+        this.studentBaseUrl = studentBaseUrl.replaceAll("/+$", "");
     }
 
     public Map<String, Object> list(String status, String kind, String q, String from, String to, int page, int size) {
@@ -119,6 +121,15 @@ public class IntakeService {
             out.put("student", st.isEmpty() ? null : st.get(0));
         }
         out.put("nextStatus", nextOf(String.valueOf(intake.get("status"))));
+        if (studentSn != null) {
+            List<Map<String, Object>> attempts = jdbc.queryForList("SELECT a.sn, a.status, a.access_token AS accessToken, a.token_expires AS tokenExpires, a.started_at AS startedAt, "
+                    + "a.submitted_at AS submittedAt, a.total_score AS totalScore, a.max_score AS maxScore, a.scored_at AS scoredAt, a.created_at AS createdAt, t.title AS testTitle, "
+                    + "(SELECT d.sn FROM lms_diagnosis d WHERE d.attempt_sn = a.sn ORDER BY d.sn DESC LIMIT 1) AS diagnosisSn "
+                    + "FROM lms_test_attempt a JOIN lms_level_test t ON t.sn = a.test_sn WHERE a.student_sn = ? ORDER BY a.sn DESC", ((Number) studentSn).longValue());
+            attempts.forEach(IntakeService::normalize);
+            attempts.forEach(a -> a.put("url", studentBaseUrl + "/level-test/" + a.get("accessToken")));
+            out.put("attempts", attempts);
+        }
         return out;
     }
 

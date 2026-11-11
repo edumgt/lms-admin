@@ -58,6 +58,8 @@ export const MENU = [
     id: 'ops', label: '운영관리',
     items: [
       { label: '접수 관리', route: '/intakes' },
+      { label: '레벨테스트 응시', route: '/level-tests' },
+      { label: '진단서 · 반 배정', route: '/diagnoses' },
       { label: '일정 관리', route: '/calendar' },
       { label: '게시물 관리', route: '/s/bbsList' },
       { label: '수강후기관리', route: '/s/StudyPList' },

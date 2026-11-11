@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.kh.api.ApiSupport;
+import com.kh.lms.leveltest.LevelTestService;
 import com.kh.lms.role.LmsRole;
 import com.kh.lms.role.RoleService;
 
@@ -35,6 +36,7 @@ import jakarta.servlet.http.HttpServletRequest;
  * PATCH /api/intakes/{sn}/assign  {assignedTo}                 담당만 변경
  * PUT   /api/intakes/{sn}         {studentSchool?, studentGrade?, guardianName?, message?, preferredAt?, preferredAt2?}
  * POST  /api/intakes/{sn}/convert                              보호자(전화 재사용)+학생 생성, student_sn 연결
+ * POST  /api/intakes/{sn}/level-test {testSn?}                 전환된 학생에게 레벨테스트 링크 발급 (lms-student 응시 URL)
  */
 @RestController
 @RequestMapping("/api/intakes")
@@ -44,11 +46,13 @@ public class IntakeAdminApiController {
 
     private final IntakeService intakes;
     private final RoleService roles;
+    private final LevelTestService levelTests;
     private final ApiSupport api;
 
-    public IntakeAdminApiController(IntakeService intakes, RoleService roles, ApiSupport api) {
+    public IntakeAdminApiController(IntakeService intakes, RoleService roles, LevelTestService levelTests, ApiSupport api) {
         this.intakes = intakes;
         this.roles = roles;
+        this.levelTests = levelTests;
         this.api = api;
     }
 
@@ -112,6 +116,19 @@ public class IntakeAdminApiController {
     public Map<String, Object> convert(HttpServletRequest request, @PathVariable long sn) {
         api.requireRole(request, LmsRole.COUNSELOR);
         return intakes.convert(sn, actor(request));
+    }
+
+    public record LevelTestRequest(Long testSn) {
+    }
+
+    @PostMapping("/{sn}/level-test")
+    public Map<String, Object> issueLevelTest(HttpServletRequest request, @PathVariable long sn, @RequestBody(required = false) LevelTestRequest body) {
+        api.requireRole(request, LmsRole.COUNSELOR);
+        Map<String, Object> intake = intakes.find(sn).orElseThrow(() -> new ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND, "접수 건이 없습니다."));
+        if (intake.get("studentSn") == null) {
+            throw new ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT, "먼저 '학생으로 전환' 을 해야 레벨테스트 링크를 발급할 수 있습니다.");
+        }
+        return levelTests.issue(((Number) intake.get("studentSn")).longValue(), sn, body == null ? null : body.testSn(), actor(request));
     }
 
     private String actor(HttpServletRequest request) {

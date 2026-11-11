@@ -48,3 +48,4 @@ Tech Lead 에이전트 제안. 사람이 검토 후 `hermes-fleet approve <repo>
 
 - 전반부 **접수 관리** 완료: `com.kh.lms.intake.{IntakeService, IntakeAdminApiController}` (`/api/intakes` 목록·stats·assignees·상세·status/assign PATCH·PUT·convert), FE `pages/intakes.js` + 메뉴 "운영관리 > 접수 관리". curl 로 전이 검증(RECEIVED→RESERVED 409, RESERVED 에 reservedAt 필수 400, DONE→CANCELLED 409), TEACHER 403, convert 중복 409 확인.
 - 후반부 **자동채점·진단서·반 배정**은 미착수 (3단계). 티켓 status 는 proposed 유지 — 크루에 맡기려면 `hermes-fleet approve lms-admin HX-005`, 단 접수 관리 부분은 이미 구현됐으니 범위를 자동채점 이후로 좁혀 줄 것.
+- (2026-11-11 오후) 후반부 **레벨테스트 발급·자동채점·진단서·반 배정** 완료: `com.kh.lms.leveltest`, `com.kh.lms.diagnosis`, `com.kh.lms.classroom`, FE `#/level-tests`, `#/diagnoses`, 접수 모달 "레벨테스트 링크 발급". E2E: 발급 → lms-student 응시 제출 → 채점 17/35(영역별 점수, 레벨 C) → 진단서 DRAFT + Mock AI 문구 → 반 생성 → 권장 반 → OWNER 확정 → 학생 ENROLLED/class_sn/lms_class_student. COUNSELOR 확정 403, TEACHER 조회 403. 티켓 범위는 모두 구현됐으므로 사람이 검토 후 status 를 done 으로 바꿔도 된다.
