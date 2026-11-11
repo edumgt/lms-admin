@@ -48,7 +48,7 @@ function openRankingModal(view, { title, subtitle, items, unit }) {
 
 export async function renderDashboard(view) {
   view.innerHTML = `
-    <div class="page-head"><div><h1>대시보드</h1><p>운영 현황 요약</p></div></div>
+    <div class="page-head"><div><h1>대시보드</h1><p>운영 현황 요약</p></div><div class="intake-kpis" id="lms-kpis" aria-live="polite"></div></div>
     <div class="stats">${TILES.map((t) => `
       <div class="stat" data-key="${t.key}"><div class="k">${t.label}</div><div class="v">–</div></div>`).join('')}
     </div>
@@ -93,6 +93,14 @@ export async function renderDashboard(view) {
       view.querySelector(`[data-key="${t.key}"] .v`).innerHTML = `${esc(fmt.number(v))}<small>${t.unit}</small>`;
     });
   }
+
+  // LMS 오늘 할 일 (접수·채점·진단·출결). 역할에 따라 항목이 다르다. 실패해도 대시보드 나머지는 그대로 보인다.
+  api.get('/api/dashboard/lms').then((k) => {
+    const items = k.role === 'TEACHER'
+      ? [['담당 반', k.myClasses, '#/classes'], ['담당 학생', k.myStudents, '#/lms-students'], ['오늘 수업', k.sessionsToday, '#/attendance'], ['출결 미입력', k.attendancePending, '#/attendance', true]]
+      : [['오늘 접수', k.intakesToday, '#/intakes'], ['미처리 접수', k.intakesOpen, '#/intakes', true], ['채점 대기', k.attemptsToScore, '#/level-tests', true], ['진단 확정 대기', k.diagnosesDraft, '#/diagnoses', true], ['재원생', k.enrolled, '#/lms-students'], ['오늘 출결 미입력', k.attendancePending, '#/attendance', true]];
+    view.querySelector('#lms-kpis').innerHTML = items.map(([label, v, href, warn]) => `<a class="intake-kpi ${warn && Number(v) > 0 ? 'is-warn' : ''}" href="${href}" style="text-decoration:none;color:inherit"><small>${esc(label)}</small><b>${esc(fmt.number(v))}</b></a>`).join('');
+  }).catch(() => { /* LMS 역할이 없으면 비워 둔다 */ });
 
   const drawn = [];
   show(view.querySelector('#c-trend'), sales, (box, d) =>
