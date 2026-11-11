@@ -18,6 +18,7 @@ export const MENU = [
       { label: '보호자 관리', route: '/s/etcgoList' },
       { label: '관리자 관리', route: '/s/staffList' },
       { label: '권한 관리', route: '/permissions' },
+      { label: 'LMS 역할 관리', route: '/roles' },
     ],
   },
   {
@@ -65,6 +66,8 @@ export const MENU = [
       { label: '출석부', route: '/attendance' },
       { label: '숙제 · 오답 피드백', route: '/homework' },
       { label: '학부모 리포트', route: '/reports' },
+      { label: '룰 · 프롬프트', route: '/rules' },
+      { label: 'AI 작업 큐', route: '/ai-jobs' },
       { label: '일정 관리', route: '/calendar' },
       { label: '게시물 관리', route: '/s/bbsList' },
       { label: '수강후기관리', route: '/s/StudyPList' },

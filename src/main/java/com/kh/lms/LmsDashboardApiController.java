@@ -39,6 +39,9 @@ public class LmsDashboardApiController {
             out.put("sessionsToday", count("SELECT COUNT(*) FROM lms_class_session WHERE session_date = CURDATE() AND status <> 'CANCELLED'"));
             out.put("attendancePending", count("SELECT COUNT(*) FROM lms_class_session x JOIN lms_class c ON c.sn = x.class_sn WHERE x.session_date = CURDATE() AND x.status <> 'CANCELLED' "
                     + "AND (SELECT COUNT(*) FROM lms_attendance a WHERE a.session_sn = x.sn) < (SELECT COUNT(*) FROM lms_class_student cs WHERE cs.class_sn = c.sn AND cs.left_at IS NULL)"));
+            out.put("homeworkToReview", count("SELECT COUNT(*) FROM lms_homework_assignment WHERE status = 'SUBMITTED'"));
+            out.put("reportsToApprove", count("SELECT COUNT(*) FROM lms_report WHERE status = 'DRAFT'"));
+            out.put("aiFailed", count("SELECT COUNT(*) FROM lms_ai_job WHERE status IN ('FAILED','DEAD')"));
         } else {
             out.put("myClasses", jdbc.queryForObject("SELECT COUNT(*) FROM lms_class WHERE teacher_userid = ? AND status = 'ACTIVE'", Integer.class, me));
             out.put("myStudents", jdbc.queryForObject("SELECT COUNT(*) FROM lms_class_student cs JOIN lms_class c ON c.sn = cs.class_sn WHERE c.teacher_userid = ? AND cs.left_at IS NULL", Integer.class, me));

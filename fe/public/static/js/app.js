@@ -24,6 +24,9 @@ import { renderLmsStudents } from './pages/lmsStudents.js';
 import { renderClasses, renderAttendance } from './pages/classes.js';
 import { renderHomework, renderHomeworkReview } from './pages/homework.js';
 import { renderReports } from './pages/reports.js';
+import { renderRules } from './pages/rules.js';
+import { renderAiJobs } from './pages/aiJobs.js';
+import { renderRoles } from './pages/roles.js';
 
 // Detail/form screens migrated from JSP: pattern -> { title, menu route to highlight, render(view, id) }
 const FORM_ROUTES = [
@@ -57,6 +60,9 @@ const FORM_ROUTES = [
   { pattern: /^\/homework$/, title: '숙제 · 오답 피드백', menu: '/homework', render: (v, _i, q) => renderHomework(v, q) },
   { pattern: /^\/homework-review$/, title: '숙제 제출 검토', menu: '/homework', render: (v, _i, q) => renderHomeworkReview(v, q) },
   { pattern: /^\/reports$/, title: '학부모 리포트', menu: '/reports', render: (v, _i, q) => renderReports(v, q) },
+  { pattern: /^\/rules$/, title: '룰 · 프롬프트', menu: '/rules', render: (v) => renderRules(v) },
+  { pattern: /^\/ai-jobs$/, title: 'AI 작업 큐', menu: '/ai-jobs', render: (v) => renderAiJobs(v) },
+  { pattern: /^\/roles$/, title: 'LMS 역할 관리', menu: '/roles', render: (v) => renderRoles(v) },
 ];
 
 const ROUTES = {

@@ -98,7 +98,7 @@ export async function renderDashboard(view) {
   api.get('/api/dashboard/lms').then((k) => {
     const items = k.role === 'TEACHER'
       ? [['담당 반', k.myClasses, '#/classes'], ['담당 학생', k.myStudents, '#/lms-students'], ['오늘 수업', k.sessionsToday, '#/attendance'], ['출결 미입력', k.attendancePending, '#/attendance', true]]
-      : [['오늘 접수', k.intakesToday, '#/intakes'], ['미처리 접수', k.intakesOpen, '#/intakes', true], ['채점 대기', k.attemptsToScore, '#/level-tests', true], ['진단 확정 대기', k.diagnosesDraft, '#/diagnoses', true], ['재원생', k.enrolled, '#/lms-students'], ['오늘 출결 미입력', k.attendancePending, '#/attendance', true]];
+      : [['오늘 접수', k.intakesToday, '#/intakes'], ['미처리 접수', k.intakesOpen, '#/intakes', true], ['채점 대기', k.attemptsToScore, '#/level-tests', true], ['진단 확정 대기', k.diagnosesDraft, '#/diagnoses', true], ['재원생', k.enrolled, '#/lms-students'], ['오늘 출결 미입력', k.attendancePending, '#/attendance', true], ['숙제 검토', k.homeworkToReview, '#/homework-review', true], ['리포트 확정', k.reportsToApprove, '#/reports', true], ['AI 실패', k.aiFailed, '#/ai-jobs', true]];
     view.querySelector('#lms-kpis').innerHTML = items.map(([label, v, href, warn]) => `<a class="intake-kpi ${warn && Number(v) > 0 ? 'is-warn' : ''}" href="${href}" style="text-decoration:none;color:inherit"><small>${esc(label)}</small><b>${esc(fmt.number(v))}</b></a>`).join('');
   }).catch(() => { /* LMS 역할이 없으면 비워 둔다 */ });
 

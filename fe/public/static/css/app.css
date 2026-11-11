@@ -633,3 +633,4 @@ body.side-collapsed .nav-group ul { display: none; }
 #lms-kpis .intake-kpi { padding: 2px 10px; min-width: 84px; }
 #lms-kpis .intake-kpi b { font-size: 15px; line-height: 1.2; }
 #lms-kpis .intake-kpi small { font-size: 10.5px; }
+.rule-pre { max-height: 360px; overflow: auto; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-word; }

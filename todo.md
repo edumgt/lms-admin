@@ -1,7 +1,7 @@
-# TODO — lms-admin (2026-11-11 13:05 갱신)
+# TODO — lms-admin (2026-11-11 13:50 갱신)
 
 ## 현재 상태
-- 1단계 기반 → 2단계 접수 관리 → 3단계 레벨테스트·채점·진단서·반 배정 → 4단계 학생 관리·반 운영·출석부(4c4d5bd) → 대시보드 LMS 타일(4482044) → 5단계 숙제·오답 피드백(afb173e) → **6단계 학부모 리포트·알림톡(Mock) 완료·커밋**. 학생 쪽 제출·리포트 열람 화면은 lms-student 에 구현됨(계정 연결 기준 `wiz_member.id`).
+- 1단계 기반 → 2단계 접수 관리 → 3단계 레벨테스트·채점·진단서·반 배정 → 4단계 학생 관리·반 운영·출석부(4c4d5bd) → 대시보드 LMS 타일(4482044) → 5단계 숙제·오답 피드백(afb173e) → 6단계 학부모 리포트·알림톡(Mock)(598574c) → **7단계 운영 도구 완료·커밋**: `#/rules` 룰·프롬프트, `#/ai-jobs` AI 큐 모니터, `#/roles` LMS 역할(회원관리 메뉴), `LmsExceptionAdvice`, 대시보드 타일 9개, 테스트 데이터 정리 SQL. 학생 쪽 제출·리포트 열람 화면은 lms-student 에 구현됨(계정 연결 기준 `wiz_member.id`).
   - 패키지: `com.kh.lms.{role, ai, rule, intake, leveltest, diagnosis, classroom, student, homework, report}`, 공통 `LmsRows`, `LmsDashboardApiController`.
   - FE(운영관리 메뉴): `#/intakes` 접수 관리, `#/level-tests` 레벨테스트 응시, `#/diagnoses` 진단서·반 배정, `#/lms-students` 학생 관리(LMS), `#/classes` 반 운영, `#/attendance` 출석부, `#/homework` 숙제·오답 피드백(+`#/homework-review`), `#/reports` 학부모 리포트. 대시보드 page-head 에 역할별 LMS 타일.
   - 검증: curl E2E(학생 등록·반 이동·정원 409·회차 생성 13건·출결·데일리 테스트·휴강 409·강사 담당 반 403) + Playwright(세 화면 1920×1080 세로 스크롤 없음, 모달 정중앙, 콘솔 오류 없음).
@@ -19,14 +19,18 @@
 - `ReportService`: `buildMetrics`(출결·영역별 성취도·숙제·오답·다음 과제, 코드 집계) → `generate`/`generateForClass`(DRAFT + view_token + AI REPORT 큐) → `saveText`/`approve`(APPROVED) → `send`(`NotificationService` → `AlimtalkClient`, 수신 거부 차단, 실패 시 FAILED) → 열람 시 lms-student 가 `viewed_at` 기록. `upsertSchedule`/`runDueSchedules` + `ReportScheduleWorker`(5분 주기, 기한 지난 일정은 최근 7일 리포트 초안 생성).
 - FE `pages/reports.js`: 상태 칩·KPI(확정 대기·발송 대기·열람·자동 일정·채널), 생성 모달(학생/반·기간), 상세 모달(집계 표·영역 막대·AI 초안·본문 편집·승인·발송·링크 복사·발송 이력), 자동 일정 모달.
 
-## 7단계 (이 레포 몫) — 다음 작업: 운영 도구·마무리
-1. **룰·프롬프트 관리 UI** `#/rules`: `/api/rules` 목록(kind·code·버전·활성), 상세(내용 보기), 새 버전 등록·활성화(OWNER/COUNSELOR). JSON 룰은 textarea + 유효성(파싱) 검사. 커리큘럼 페이지(`CURRICULUM_PAGE`) 편집도 여기서.
-2. **AI 작업 큐 모니터** `#/ai-jobs`: `/api/ai/jobs` 목록(상태·종류·학생 ID·시도·오류), 상세(요청/결과 JSON), 재시도(`POST /{sn}/retry`). 대시보드 타일에 FAILED/DEAD 수.
-3. **권한·계정 UI** `#/roles`: `/api/roles` 목록, 오버라이드 부여/해제(OWNER). (현재 API 만 있음)
-4. **공통 정리**: 컨트롤러별 `@ExceptionHandler` → `com.kh.lms.LmsExceptionAdvice`(`@RestControllerAdvice`, `basePackages=com.kh.lms`) 로 통합; `IntakeService.normalize` → `LmsRows.normalize` 로 교체; 테스트 데이터 정리 SQL(`hermes/workspace/…/cleanup.sql`) 작성.
-5. **알림톡 실연동 준비**: `AlimtalkClient` 실제 구현체 자리(업체 SDK/REST), 템플릿 코드 매핑표(`LEVEL_TEST_LINK`, `PARENT_REPORT_LINK`), 발송 실패 재시도(`lms_notification.attempts`) 워커.
-6. **리포트 PDF/인쇄**: lms-student `/report/{token}` 인쇄 CSS 또는 서버 PDF(기존 한글 폰트 설치됨).
-7. Hermes 크루에 넘길 때: `hermes-fleet resume lms-admin`, HX-005~007 은 status done 처리 후 7단계 티켓 신규 작성(`hermes-fleet new`).
+## 7단계 완료 내역 (참고)
+- `pages/rules.js`: 종류 칩·코드 검색, 상세(JSON 정렬 보기·버전 이력), "이 내용으로 새 버전"(JSON 종류는 파싱 검사), 활성화. `pages/aiJobs.js`: 상태 칩·종류 필터·어댑터 표시, 요청/결과 JSON·이벤트 로그·대상 열기·재시도. `pages/roles.js`: OWNER 전용, 오버라이드 저장/제거.
+- 공통: `LmsExceptionAdvice`(com.kh.lms 전체 4xx `{message}`), `IntakeService.normalize` → `LmsRows`, AI 작업 API KST 문자열, `/api/dashboard/lms` 에 숙제 검토·리포트 확정·AI 실패.
+- 검증: curl(룰 v2 등록→활성→복원, 404/400 메시지, AI 재시도 409, 역할 403) + Playwright(세 화면 세로 스크롤 없음, 모달 정중앙, 콘솔 오류 없음).
+
+## 다음 작업 후보 (V1 범위 외 또는 발주처 확인 필요)
+1. **알림톡 실연동**: 업체 확정 후 `AlimtalkClient` 구현체(REST/SDK), 템플릿 코드 매핑(`LEVEL_TEST_LINK`, `PARENT_REPORT_LINK`), 실패 재시도 워커(`lms_notification.attempts`), 발송 결과 웹훅.
+2. **AI 파이프라인 실연동**: `AI_PIPELINE_URL` 설정 후 `HttpAiPipelineClient` 요청/응답 스키마를 발주처 명세에 맞춤(현재 결과 키 가정: summaryText / items / draftText). 콜백 토큰 운영값.
+3. **전화·방문 접수 UI 보강**: 접수 관리 화면에서 직접 접수 등록(현재는 학생 관리 "학생 등록" 경유).
+4. **리포트 PDF 서버 생성**(한글 폰트 설치됨) 및 알림톡 첨부, 월간 요약 리포트.
+5. **운영 전 점검**: `cleanup-test-data.sql` 실행, `STUDENT_BASE_URL` 운영 도메인, JWT/콜백 시크릿 교체, HX-005~007 done 처리, Hermes 재개(`hermes-fleet resume lms-admin`).
+6. 레거시 수강생(`usert`)·회원(`wiz_member`) 이중 계정 체계 정리 방안 합의.
 
 ## 메모
 - 4xx `{message}` 는 컨트롤러별 `@ExceptionHandler` → 공통 `@RestControllerAdvice` 통합 검토.

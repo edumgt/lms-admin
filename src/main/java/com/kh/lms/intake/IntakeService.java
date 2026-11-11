@@ -3,7 +3,6 @@ package com.kh.lms.intake;
 import java.sql.Timestamp;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -249,21 +248,9 @@ public class IntakeService {
 
     // --- helpers -----------------------------------------------------------
 
-    private static final DateTimeFormatter WALL = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
-
-    /**
-     * DATETIME 컬럼(java.sql.Timestamp)을 DB 에 적힌 KST 벽시계 문자열 "yyyy-MM-dd HH:mm:ss" 로 바꾼다.
-     * Jackson 기본 직렬화는 UTC ISO("…T06:00:00.000Z") 라 FE 가 9시간 어긋나게 보여 주는 것을 막는다.
-     */
+    /** DATETIME → KST 벽시계 문자열 (공통 LmsRows 위임). */
     static Map<String, Object> normalize(Map<String, Object> row) {
-        for (Map.Entry<String, Object> e : row.entrySet()) {
-            if (e.getValue() instanceof Timestamp ts) {
-                e.setValue(ts.toLocalDateTime().format(WALL));
-            } else if (e.getValue() instanceof LocalDateTime ldt) {
-                e.setValue(ldt.format(WALL));
-            }
-        }
-        return row;
+        return com.kh.lms.LmsRows.normalize(row);
     }
 
     private static boolean notBlank(String s) {

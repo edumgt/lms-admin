@@ -51,7 +51,7 @@ public class AiJobApiController {
             @RequestParam(required = false) Long studentSn,
             @RequestParam(defaultValue = "50") int limit) {
         api.requireRole(request, LmsRole.COUNSELOR, LmsRole.TEACHER);
-        return service.list(status, type, studentSn, limit);
+        return com.kh.lms.LmsRows.normalize(service.list(status, type, studentSn, limit));
     }
 
     @GetMapping("/jobs/stats")
@@ -65,10 +65,10 @@ public class AiJobApiController {
         api.requireRole(request, LmsRole.COUNSELOR, LmsRole.TEACHER);
         Map<String, Object> job = service.find(sn)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "작업이 없습니다."));
-        Map<String, Object> out = new LinkedHashMap<>(job);
+        Map<String, Object> out = com.kh.lms.LmsRows.normalize(new LinkedHashMap<>(job));
         out.put("request_payload", service.fromJson((String) job.get("request_payload")));
         out.put("response_payload", job.get("response_payload") == null ? null : service.fromJson((String) job.get("response_payload")));
-        out.put("logs", service.logs(sn));
+        out.put("logs", com.kh.lms.LmsRows.normalize(service.logs(sn)));
         return out;
     }
 
