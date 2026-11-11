@@ -28,10 +28,10 @@ public class LmsStudentService {
     public static final List<String> STATUSES = List.of("PROSPECT", "TESTED", "ENROLLED", "LEAVE", "WITHDRAWN");
     private static final String COLUMNS = "s.sn, s.userid, s.name, s.school, s.grade, s.phone, s.guardian_sn AS guardianSn, s.status, s.level_code AS levelCode, s.class_sn AS classSn, "
             + "s.enrolled_at AS enrolledAt, s.memo, s.created_at AS createdAt, s.updated_at AS updatedAt, g.name AS guardianName, g.phone AS guardianPhone, g.relation AS guardianRelation, "
-            + "g.alimtalk_optin AS alimtalkOptin, c.name AS className, c.level_code AS classLevel, u.username AS accountName, "
+            + "g.alimtalk_optin AS alimtalkOptin, c.name AS className, c.level_code AS classLevel, COALESCE(m.name, u.username) AS accountName, "
             + "(SELECT a.status FROM lms_test_attempt a WHERE a.student_sn = s.sn ORDER BY a.sn DESC LIMIT 1) AS lastAttemptStatus, "
             + "(SELECT d.status FROM lms_diagnosis d WHERE d.student_sn = s.sn ORDER BY d.sn DESC LIMIT 1) AS lastDiagnosisStatus";
-    private static final String FROM = " FROM lms_student s LEFT JOIN lms_guardian g ON g.sn = s.guardian_sn LEFT JOIN lms_class c ON c.sn = s.class_sn LEFT JOIN usert u ON u.userid = s.userid";
+    private static final String FROM = " FROM lms_student s LEFT JOIN lms_guardian g ON g.sn = s.guardian_sn LEFT JOIN lms_class c ON c.sn = s.class_sn LEFT JOIN wiz_member m ON m.id = s.userid LEFT JOIN usert u ON u.userid = s.userid";
 
     private final JdbcTemplate jdbc;
 
@@ -165,8 +165,9 @@ public class LmsStudentService {
         }
         String userid = b.containsKey("userid") ? opt(b.get("userid"), "계정", 30) : (String) s.get("userid");
         if (userid != null && !userid.equals(s.get("userid"))) {
-            if (jdbc.queryForObject("SELECT COUNT(*) FROM usert WHERE userid = ?", Integer.class, userid) == 0) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "학습 계정이 없습니다: " + userid);
+            // 학생 사이트(lms-student) 로그인은 wiz_member, 레거시 수강생 관리는 usert. 둘 중 하나에 있으면 연결 허용.
+            if (jdbc.queryForObject("SELECT (SELECT COUNT(*) FROM wiz_member WHERE id = ?) + (SELECT COUNT(*) FROM usert WHERE userid = ?)", Integer.class, userid, userid) == 0) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "학습 계정이 없습니다 (학생 사이트 회원 또는 수강생 계정): " + userid);
             }
             List<Long> dup = jdbc.queryForList("SELECT sn FROM lms_student WHERE userid = ? AND sn <> ?", Long.class, userid, sn);
             if (!dup.isEmpty()) {
@@ -252,14 +253,16 @@ public class LmsStudentService {
         return detail(sn);
     }
 
-    /** 레거시 학습 계정 검색 (연결용). */
+    /** 학습 계정 검색 (연결용): 학생 사이트 회원(wiz_member) + 레거시 수강생(usert). 같은 아이디는 한 번만. */
     public List<Map<String, Object>> searchAccounts(String q) {
         if (q == null || q.strip().length() < 2) {
             return List.of();
         }
         String like = "%" + q.strip() + "%";
-        return jdbc.queryForList("SELECT u.userid, u.username, u.mobile, u.regdate, (SELECT s.sn FROM lms_student s WHERE s.userid = u.userid LIMIT 1) AS linkedStudentSn "
-                + "FROM usert u WHERE (u.signout IS NULL OR u.signout <> 'Y') AND (u.userid LIKE ? OR u.username LIKE ? OR u.mobile LIKE ?) ORDER BY u.username LIMIT 20", like, like, like);
+        return LmsRows.normalize(jdbc.queryForList("SELECT x.userid, x.username, x.mobile, x.source, (SELECT s.sn FROM lms_student s WHERE s.userid = x.userid LIMIT 1) AS linkedStudentSn FROM ("
+                + "SELECT m.id AS userid, m.name AS username, m.hphone AS mobile, 'MEMBER' AS source FROM wiz_member m WHERE m.id LIKE ? OR m.name LIKE ? OR m.hphone LIKE ? "
+                + "UNION SELECT u.userid, u.username, u.mobile, 'USERT' FROM usert u WHERE (u.signout IS NULL OR u.signout <> 'Y') AND (u.userid LIKE ? OR u.username LIKE ? OR u.mobile LIKE ?) "
+                + "AND NOT EXISTS (SELECT 1 FROM wiz_member m2 WHERE m2.id = u.userid)) x ORDER BY x.username LIMIT 20", like, like, like, like, like, like));
     }
 
     // --- helpers -----------------------------------------------------------
