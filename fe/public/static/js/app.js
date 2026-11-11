@@ -23,6 +23,7 @@ import { renderDiagnoses } from './pages/diagnoses.js';
 import { renderLmsStudents } from './pages/lmsStudents.js';
 import { renderClasses, renderAttendance } from './pages/classes.js';
 import { renderHomework, renderHomeworkReview } from './pages/homework.js';
+import { renderReports } from './pages/reports.js';
 
 // Detail/form screens migrated from JSP: pattern -> { title, menu route to highlight, render(view, id) }
 const FORM_ROUTES = [
@@ -55,6 +56,7 @@ const FORM_ROUTES = [
   { pattern: /^\/attendance$/, title: '출석부', menu: '/attendance', render: (v, _i, q) => renderAttendance(v, q) },
   { pattern: /^\/homework$/, title: '숙제 · 오답 피드백', menu: '/homework', render: (v, _i, q) => renderHomework(v, q) },
   { pattern: /^\/homework-review$/, title: '숙제 제출 검토', menu: '/homework', render: (v, _i, q) => renderHomeworkReview(v, q) },
+  { pattern: /^\/reports$/, title: '학부모 리포트', menu: '/reports', render: (v, _i, q) => renderReports(v, q) },
 ];
 
 const ROUTES = {

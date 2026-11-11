@@ -104,7 +104,7 @@ public class ClassService {
         return detail(sn);
     }
 
-    static String normalizeWeekdays(Object o) {
+    public static String normalizeWeekdays(Object o) {
         if (o == null || String.valueOf(o).isBlank()) {
             return "";
         }
@@ -311,7 +311,7 @@ public class ClassService {
 
     // ------------------------------------------------------------------ helpers
 
-    static LocalDate parseDate(String s, String label) {
+    public static LocalDate parseDate(String s, String label) {
         try {
             return LocalDate.parse(s.strip());
         } catch (DateTimeParseException | NullPointerException e) {
