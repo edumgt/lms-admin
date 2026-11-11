@@ -10,8 +10,10 @@
 - 주의: 새 컨트롤러 클래스 이름이 `com.kh.api` 의 레거시 클래스와 겹치면 Spring bean 이름 충돌로 기동 실패 → `Lms*` 접두사 사용(`LmsStudentApiController`).
 - Hermes 데몬: 이 레포 **pause 상태** (`hermes-fleet resume lms-admin`). 푸시는 안 함.
 
-## 진행 중 (2026-11-11 10:45)
-- 대시보드 LMS 타일: `LmsDashboardApiController`(`GET /api/dashboard/lms`) + `pages/dashboard.js` page-head 우측 KPI 링크 — 컴파일 통과, 도커 빌드·확인·커밋 남음. 중단됐다면 `git status` → 빌드 → `#/dashboard` 확인 → 커밋.
+## 진행 중 (2026-11-11 11:20) — 5단계 숙제·오답 피드백, 미커밋
+- 대시보드 LMS 타일은 커밋됨(4482044).
+- 작성됨(컴파일 통과, 도커 빌드 중): `com.kh.lms.homework.{HomeworkService, HomeworkApiController, HomeworkResultHandlers(HOMEWORK/FEEDBACK)}` (`/api/homework`, `/api/homework/assignments`), FE `pages/homework.js` (#/homework 문항 세트·배포, #/homework-review 제출 검토, 배포 건 모달: 대리 제출·검토·AI 피드백·발행), 메뉴 1건, 대시보드 타일 CSS 축소.
+- 남은 것: 빌드 후 `/tmp/.../scratchpad/e2e_stage5.sh` 검증 → Playwright → 커밋 → HX-006 메모 갱신. 중단됐다면 `git status` → `mvn -q -o -DskipTests compile` → 빌드 → 검증 → 커밋.
 
 ## 5단계 (이 레포 몫) — 다음 작업: 숙제·오답 피드백 (요구사항 2-4/2-6, HX-006 후반부)
 1. **숙제 배포** `com.kh.lms.homework`: `lms_homework`(제목·범위·마감·반/학생 대상, 생성자) + `lms_homework_assignment`(학생별 ASSIGNED→SUBMITTED→REVIEWED). 회차 `homework_plan` 과 연결(선택). API `/api/homework` CRUD + `POST /{sn}/assign {classSn|studentSns}`.

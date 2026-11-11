@@ -46,3 +46,4 @@ Tech Lead 에이전트 제안. 사람이 검토 후 `hermes-fleet approve <repo>
 
 - **출석부 완료**: `com.kh.lms.classroom.{ClassService, SessionApiController}` + FE `#/classes`(반 운영: 학생·회차 생성·월별 회차), `#/attendance`(날짜별 수업 → 출석부 모달: 출결 4종·비고·전원 출석, 데일리 테스트 점수, 휴강·주제). 강사는 담당 반만(403 검증). 학생 관리 `#/lms-students` 도 함께.
 - **숙제 배포·회수**는 미착수(5단계: HOMEWORK/FEEDBACK AI 큐 + `lms_homework*`). 티켓 범위를 숙제로 좁혀 승인하면 됨.
+- (2026-11-11 11:30) **숙제 배포·회수 완료**: `com.kh.lms.homework` (`/api/homework`, `/api/homework/assignments`): 강사 작성/AI 보충 문항 세트 → 승인 → 반·학생 배포 → 제출(대리 입력 포함, 정답 비교 자동 채점) → 검토 → AI 오답 피드백 초안 → 확정·발행(COMPLETED). FE `#/homework`, `#/homework-review`. E2E 및 TEACHER 담당 반 403 검증. 학생 쪽 제출 화면은 lms-student 에서 별도. 티켓 범위 전부 구현됨 → 사람 검토 후 done.
