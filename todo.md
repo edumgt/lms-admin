@@ -18,6 +18,9 @@
 - **그리드 페이징 규칙**: 서버 페이징이면 `onPage`, 전체 행을 한 번에 받는 목록이면 `clientPaging: true`. `onPage: () => {}` 같은 빈 핸들러는 쓰지 않는다(전체 행이 펼쳐져 페이지 스크롤 발생).
 
 ## 최근 작업 기록
+- **2026-11-11 16:54 KST — Codex 직접 운영 배포 절차 기록**
+  - GitHub Actions 외에도 Codex가 AWS SSM으로 대상 EC2(`i-0436b32f1d5c9ae5b`) 접근을 준비하고, 현재 작업본을 `/home/ubuntu/lms-admin`으로 동기화한 뒤 `deploy/server/deploy.sh`를 실행하는 절차를 Codex LMS 작업 스킬에 기록했다. 서버 `.env`는 동기화 대상에서 제외한다.
+  - 완료 판정은 Compose 설정 검사·컨테이너 상태·`https://lms.edumgt.co.kr` HTTPS 200 확인으로 고정했다.
 - **2026-11-11 16:52 KST — 운영 도메인·HTTPS·GitHub Actions 자동 배포 구성**
   - `lms.edumgt.co.kr`을 관리자 FE로 Caddy 역방향 프록시하고 Let’s Encrypt 인증서를 발급했다. 공개 URL을 `REPORT_PDF_BASE_URL=https://lms.edumgt.co.kr`로, 학생 사이트 URL을 `STUDENT_BASE_URL=https://stu.edumgt.co.kr`로 운영 환경 변수에 설정했다.
   - `lms-web` 외부 Docker 네트워크와 안정적인 `lms-admin-fe` 별칭을 추가했다. Caddy는 이 네트워크로만 FE에 연결하고, 컨테이너 포트는 서버 loopback에만 바인딩한다.
