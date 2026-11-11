@@ -12,7 +12,9 @@ import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -24,28 +26,65 @@ import jakarta.servlet.http.HttpServletRequest;
 
 /**
  * 반(lms_class) 최소 관리 — 반 배정 확정에 필요한 만큼만 (4단계 학생·반·출석부에서 확장).
- * GET /api/classes   POST /api/classes {name, levelCode?, teacherUserid?, weekdays?, startTime?, endTime?, capacity?} (OWNER)
- * PATCH /api/classes/{sn}/status {status: ACTIVE|CLOSED} (OWNER)
+ * GET /api/classes[?mine=true&active=true]   POST /api/classes {name, levelCode?, teacherUserid?, weekdays?, startTime?, endTime?, capacity?} (OWNER)
+ * PATCH /api/classes/{sn}/status {status: ACTIVE|CLOSED} (OWNER)   PUT /api/classes/{sn} 반 정보 수정 (OWNER/COUNSELOR)
+ * GET /api/classes/{sn} 상세(학생·회차 수)   GET /api/classes/{sn}/sessions?from=&to=   POST /api/classes/{sn}/sessions/generate {from,to}   POST /api/classes/{sn}/sessions {sessionDate,...}
  */
 @RestController
 @RequestMapping("/api/classes")
 public class ClassApiController {
 
     private final JdbcTemplate jdbc;
+    private final ClassService classes;
     private final ApiSupport api;
 
-    public ClassApiController(JdbcTemplate jdbc, ApiSupport api) {
+    public ClassApiController(JdbcTemplate jdbc, ClassService classes, ApiSupport api) {
         this.jdbc = jdbc;
+        this.classes = classes;
         this.api = api;
     }
 
     @GetMapping
-    public List<Map<String, Object>> list(HttpServletRequest request) {
+    public List<Map<String, Object>> list(HttpServletRequest request, @RequestParam(defaultValue = "false") boolean mine, @RequestParam(defaultValue = "false") boolean active) {
+        LmsRole role = api.requireRole(request, LmsRole.COUNSELOR, LmsRole.TEACHER);
+        return classes.list(mine || role == LmsRole.TEACHER ? api.claims(request).getSubject() : null, active);
+    }
+
+    @GetMapping("/{sn}")
+    public Map<String, Object> detail(HttpServletRequest request, @PathVariable long sn) {
         api.requireRole(request, LmsRole.COUNSELOR, LmsRole.TEACHER);
-        return LmsRows.normalize(jdbc.queryForList("SELECT c.sn, c.name, c.level_code AS levelCode, c.teacher_userid AS teacherUserid, w.name AS teacherName, c.weekdays, "
-                + "c.start_time AS startTime, c.end_time AS endTime, c.capacity, c.status, c.created_at AS createdAt, "
-                + "(SELECT COUNT(*) FROM lms_class_student cs WHERE cs.class_sn = c.sn AND cs.left_at IS NULL) AS members "
-                + "FROM lms_class c LEFT JOIN wiz_admin w ON w.id = c.teacher_userid ORDER BY c.status, c.level_code, c.name"));
+        return classes.detail(sn);
+    }
+
+    @PutMapping("/{sn}")
+    public Map<String, Object> update(HttpServletRequest request, @PathVariable long sn, @RequestBody Map<String, Object> body) {
+        api.requireRole(request, LmsRole.COUNSELOR);
+        return classes.update(sn, body == null ? Map.of() : body, api.claims(request).getSubject());
+    }
+
+    @GetMapping("/{sn}/sessions")
+    public List<Map<String, Object>> sessions(HttpServletRequest request, @PathVariable long sn, @RequestParam(required = false) String from, @RequestParam(required = false) String to) {
+        LmsRole role = api.requireRole(request, LmsRole.COUNSELOR, LmsRole.TEACHER);
+        classes.requireOwnClass(sn, role, api.claims(request).getSubject());
+        return classes.sessions(sn, from, to);
+    }
+
+    public record RangeRequest(String from, String to) {
+    }
+
+    @PostMapping("/{sn}/sessions/generate")
+    public Map<String, Object> generate(HttpServletRequest request, @PathVariable long sn, @RequestBody RangeRequest body) {
+        LmsRole role = api.requireRole(request, LmsRole.COUNSELOR, LmsRole.TEACHER);
+        classes.requireOwnClass(sn, role, api.claims(request).getSubject());
+        int n = classes.generateSessions(sn, body == null ? null : body.from(), body == null ? null : body.to(), api.claims(request).getSubject());
+        return Map.of("created", n);
+    }
+
+    @PostMapping("/{sn}/sessions")
+    public Map<String, Object> addSession(HttpServletRequest request, @PathVariable long sn, @RequestBody Map<String, Object> body) {
+        LmsRole role = api.requireRole(request, LmsRole.COUNSELOR, LmsRole.TEACHER);
+        classes.requireOwnClass(sn, role, api.claims(request).getSubject());
+        return classes.addSession(sn, body == null ? Map.of() : body, api.claims(request).getSubject());
     }
 
     public record ClassRequest(String name, String levelCode, String teacherUserid, String weekdays, String startTime, String endTime, Integer capacity) {
@@ -66,9 +105,9 @@ public class ClassApiController {
         }
         jdbc.update("INSERT INTO lms_class (name, level_code, teacher_userid, weekdays, start_time, end_time, capacity, status) VALUES (?, ?, ?, ?, ?, ?, ?, 'ACTIVE')",
                 b.name().strip(), blank(b.levelCode()) ? null : b.levelCode().strip().toUpperCase(), blank(b.teacherUserid()) ? null : b.teacherUserid().strip(),
-                blank(b.weekdays()) ? "" : b.weekdays().strip().toUpperCase(), blank(b.startTime()) ? null : b.startTime().strip(), blank(b.endTime()) ? null : b.endTime().strip(), b.capacity());
+                ClassService.normalizeWeekdays(b.weekdays()), blank(b.startTime()) ? null : b.startTime().strip(), blank(b.endTime()) ? null : b.endTime().strip(), b.capacity());
         long sn = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
-        return list(request).stream().filter(c -> ((Number) c.get("sn")).longValue() == sn).findFirst().orElseThrow();
+        return classes.detail(sn);
     }
 
     public record StatusRequest(String status) {

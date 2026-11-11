@@ -41,3 +41,8 @@ Tech Lead 에이전트 제안. 사람이 검토 후 `hermes-fleet approve <repo>
 - 보충 숙제: 진단서 취약 영역 → `AiJobType.HOMEWORK` 요청 → 결과 `lms_homework`(source=AI, status=DRAFT) → 강사 확인 후 APPROVED → `lms_homework_assignment` 로 학생별/반별 배포.
 - 오답 피드백: 제출(SUBMITTED) 건에 `AiJobType.FEEDBACK` → `lms_homework_feedback.draft_text` → 강사 수정 `final_text` → PUBLISHED.
 - 결과 반영은 `com.kh.lms.ai.AiJobResultHandler` 구현체로. 스키마 원본: lms-student `db/migration/V001__lms_v1_core.sql`.
+
+## 진행 메모 (2026-11-11, 사람 직접 구현)
+
+- **출석부 완료**: `com.kh.lms.classroom.{ClassService, SessionApiController}` + FE `#/classes`(반 운영: 학생·회차 생성·월별 회차), `#/attendance`(날짜별 수업 → 출석부 모달: 출결 4종·비고·전원 출석, 데일리 테스트 점수, 휴강·주제). 강사는 담당 반만(403 검증). 학생 관리 `#/lms-students` 도 함께.
+- **숙제 배포·회수**는 미착수(5단계: HOMEWORK/FEEDBACK AI 큐 + `lms_homework*`). 티켓 범위를 숙제로 좁혀 승인하면 됨.

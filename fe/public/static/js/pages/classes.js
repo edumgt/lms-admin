@@ -1,0 +1,280 @@
+// 반 운영 (4단계). Route: #/classes[?sn=]
+// 반 목록 → 반 모달(학생 목록·정보 수정·회차 생성·월별 회차) → 회차 클릭 시 출석부 모달(출결 + 데일리 테스트). 강사는 자기 반만.
+import { api } from '../api.js';
+import { esc, fmt } from '../dom.js';
+import { createDataGrid, rowNumberCol } from '../grid.js';
+import { confirmModal, openFormModal } from '../modal.js';
+import { AREA_LABEL, kst, myRole } from './levelTests.js';
+import { STUDENT_STATUS } from './lmsStudents.js';
+
+const SESSION = { PLANNED: { label: '예정', pill: 'pill-received' }, HELD: { label: '진행', pill: 'pill-done' }, CANCELLED: { label: '휴강', pill: 'pill-cancelled' } };
+export const ATT = { PRESENT: '출석', LATE: '지각', ABSENT: '결석', EXCUSED: '공결' };
+const DAY = { MON: '월', TUE: '화', WED: '수', THU: '목', FRI: '금', SAT: '토', SUN: '일' };
+const dash = (v) => (v === null || v === undefined || v === '' ? '-' : String(v));
+const hm = (t) => (t ? String(t).slice(0, 5) : '');
+const days = (w) => (w ? String(w).split(',').filter(Boolean).map((d) => DAY[d] || d).join('') : '-');
+const pillOf = (map, s) => `<span class="pill ${map[s]?.pill || 'pill-cancelled'}">${esc(map[s]?.label || s || '-')}</span>`;
+const ym = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+const monthRange = (m) => { const [y, mo] = m.split('-').map(Number); const last = new Date(y, mo, 0).getDate(); return { from: `${m}-01`, to: `${m}-${String(last).padStart(2, '0')}` }; };
+
+export function renderClasses(view, query = {}) {
+  view.innerHTML = `
+    <div class="page-head">
+      <div><h1>반 운영</h1><p>반 정보와 학생, 회차(수업일)와 출석부를 관리합니다. 강사는 담당 반만 보입니다.</p></div>
+      <div class="intake-kpis" aria-live="polite"></div>
+    </div>
+    <div class="card">
+      <form class="toolbar intake-toolbar">
+        <label><input type="checkbox" name="active" checked> 운영 중만</label>
+        <span class="grow"></span>
+        <button class="btn btn-neutral" type="button" data-act="new" hidden>반 추가</button>
+      </form>
+      <div id="grid"></div>
+    </div>`;
+  const kpis = view.querySelector('.intake-kpis');
+  const form = view.querySelector('form');
+  const grid = createDataGrid(view.querySelector('#grid'), {
+    columnDefs: [
+      rowNumberCol(() => 0),
+      { headerName: '반', field: 'name', minWidth: 160, cellClass: 'cell-link' },
+      { headerName: '레벨', field: 'levelCode', minWidth: 70, valueFormatter: (p) => dash(p.value) },
+      { headerName: '강사', field: 'teacherName', minWidth: 110, valueFormatter: (p) => p.value || p.data.teacherUserid || '-' },
+      { headerName: '요일', field: 'weekdays', minWidth: 90, valueFormatter: (p) => days(p.value) },
+      { headerName: '시간', field: 'startTime', minWidth: 120, valueFormatter: (p) => (p.value ? `${hm(p.value)}~${hm(p.data.endTime)}` : '-') },
+      { headerName: '인원', field: 'members', minWidth: 90, valueFormatter: (p) => `${p.value}${p.data.capacity ? ` / ${p.data.capacity}` : ''}` },
+      { headerName: '진행 회차', field: 'heldSessions', minWidth: 90 },
+      { headerName: '다음 수업', field: 'nextSession', minWidth: 110, valueFormatter: (p) => dash(p.value) },
+      { headerName: '상태', field: 'status', minWidth: 90, cellRenderer: (p) => (p.value === 'ACTIVE' ? '<span class="pill pill-done">운영</span>' : '<span class="pill pill-cancelled">종료</span>') },
+    ],
+    onRowClicked: (row) => openClassModal(row.sn, load),
+    onPage: () => {},
+  });
+  myRole().then((r) => { if (r === 'OWNER') form.querySelector('[data-act="new"]').hidden = false; });
+  form.active.addEventListener('change', load);
+  form.querySelector('[data-act="new"]').addEventListener('click', async () => {
+    const v = await classForm();
+    if (!v) return;
+    try { const d = await api.post('/api/classes', v); load(); openClassModal(d.sn, load); } catch (err) { await confirmModal('등록 실패', err.message, { submitLabel: '확인' }); }
+  });
+  async function load() {
+    grid.loading();
+    try {
+      const [rows, today] = await Promise.all([api.get('/api/classes', { active: form.active.checked }), api.get('/api/sessions')]);
+      grid.setData(rows, { page: 1, totalPages: 1, totalItems: rows.length });
+      const pending = today.filter((s) => s.status !== 'CANCELLED' && Number(s.recorded) < Number(s.members)).length;
+      kpis.innerHTML = `<span class="intake-kpi"><small>반</small><b>${fmt.number(rows.length)}</b></span><span class="intake-kpi"><small>오늘 수업</small><b>${fmt.number(today.length)}</b></span><span class="intake-kpi ${pending ? 'is-warn' : ''}"><small>오늘 출결 미입력</small><b>${fmt.number(pending)}</b></span>`;
+    } catch (err) { grid.showMessage(err.message); }
+  }
+  load();
+  if (query.sn) openClassModal(Number(query.sn), load);
+  return () => grid.destroy();
+}
+
+async function classForm(c = {}) {
+  const v = await openFormModal({
+    title: c.sn ? '반 정보 수정' : '반 추가',
+    fields: [
+      { name: 'name', label: '반 이름', required: true, value: c.name || '', placeholder: '예: 중2 B반 (월수금)' },
+      { name: 'levelCode', label: '레벨', value: c.levelCode || '' },
+      { name: 'teacherUserid', label: '담당 강사 ID', value: c.teacherUserid || '', placeholder: 'wiz_admin 아이디' },
+      { name: 'weekdays', label: '요일', value: c.weekdays || '', placeholder: 'MON,WED,FRI' },
+      { name: 'startTime', label: '시작', type: 'time', value: hm(c.startTime) },
+      { name: 'endTime', label: '종료', type: 'time', value: hm(c.endTime) },
+      { name: 'capacity', label: '정원', type: 'number', value: c.capacity ?? '' },
+    ],
+  });
+  if (!v) return null;
+  return { ...v, capacity: v.capacity ? Number(v.capacity) : null };
+}
+
+export async function openClassModal(sn, onChange = () => {}) {
+  const wrap = document.createElement('div');
+  wrap.className = 'record-modal intake-modal';
+  wrap.innerHTML = `
+    <div class="record-modal__backdrop" data-close></div>
+    <section class="record-modal__panel" role="dialog" aria-modal="true" aria-label="반 상세">
+      <header class="record-modal__head"><div><h2>반 #${esc(sn)}</h2><p>불러오는 중…</p></div><button type="button" class="record-modal__close" data-close aria-label="닫기">×</button></header>
+      <div class="record-modal__body intake-modal__body"></div>
+      <footer class="record-modal__actions"><p class="form-error" role="alert"></p><button type="button" class="btn btn-neutral" data-close>닫기</button></footer>
+    </section>`;
+  document.body.append(wrap);
+  const close = () => { document.removeEventListener('keydown', onKey); wrap.remove(); };
+  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey);
+  wrap.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) close(); });
+  const body = wrap.querySelector('.intake-modal__body');
+  const head = wrap.querySelector('.record-modal__head p');
+  const error = wrap.querySelector('.form-error');
+  const role = await myRole();
+  const canEdit = role === 'OWNER' || role === 'COUNSELOR';
+  let month = ym();
+
+  async function run(fn) { error.textContent = ''; try { await fn(); await render(); onChange(); } catch (err) { error.textContent = err.message; } }
+  async function render() {
+    const [d, sessions] = await Promise.all([api.get(`/api/classes/${sn}`), api.get(`/api/classes/${sn}/sessions`, monthRange(month))]);
+    head.textContent = `${d.name} · 레벨 ${dash(d.levelCode)} · ${d.teacherName || d.teacherUserid || '강사 미정'} · ${days(d.weekdays)} ${hm(d.startTime)}${d.startTime ? `~${hm(d.endTime)}` : ''} · ${d.members}${d.capacity ? `/${d.capacity}` : ''}명`;
+    body.innerHTML = `
+      <section class="intake-modal__col">
+        <h3>학생 <small>${d.students.length}명</small></h3>
+        <div class="intake-timeline" style="max-height:300px"><table class="score-table"><thead><tr><th>이름</th><th>학년</th><th>상태</th><th>레벨</th><th>배정일</th><th>결석</th><th>보호자</th></tr></thead><tbody>
+          ${d.students.map((s) => `<tr><td><a href="#/lms-students?sn=${s.sn}">${esc(s.name)}</a></td><td>${esc(dash(s.grade))}</td><td>${pillOf(STUDENT_STATUS, s.status)}</td><td>${esc(dash(s.levelCode))}</td><td>${esc(s.joinedAt)}</td><td>${s.absences}</td><td>${esc(dash(s.guardianPhone))}</td></tr>`).join('') || '<tr><td colspan="7" class="hint">배정된 학생이 없습니다. 학생 관리 또는 진단서 확정에서 배정합니다.</td></tr>'}
+        </tbody></table></div>
+        <h3>반 정보</h3>
+        <dl class="record-modal__fields intake-modal__fields"><dt>요일 · 시간</dt><dd>${esc(days(d.weekdays))} ${esc(hm(d.startTime))}${d.startTime ? `~${esc(hm(d.endTime))}` : ''}</dd><dt>정원</dt><dd>${d.capacity ?? '제한 없음'}</dd><dt>회차</dt><dd>예정 ${d.sessionCounts.PLANNED} · 진행 ${d.sessionCounts.HELD} · 휴강 ${d.sessionCounts.CANCELLED}</dd><dt>상태</dt><dd>${d.status === 'ACTIVE' ? '운영' : '종료'}</dd></dl>
+        ${canEdit ? '<div class="intake-modal__row"><button type="button" class="btn btn-neutral" data-act="edit">반 정보 수정</button></div>' : ''}
+      </section>
+      <section class="intake-modal__col">
+        <h3>회차 · 출석부 <small>${esc(month)}</small></h3>
+        <div class="intake-modal__row" style="margin:0 0 8px">
+          <button type="button" class="btn btn-neutral" data-month="-1">◀</button><input class="input" type="month" name="month" value="${esc(month)}" style="width:150px"><button type="button" class="btn btn-neutral" data-month="1">▶</button>
+          <span class="grow"></span>
+          <button type="button" class="btn btn-primary" data-act="generate" title="반 요일 규칙으로 이 달 수업일을 만듭니다">이 달 회차 생성</button>
+          <button type="button" class="btn btn-neutral" data-act="add">회차 추가</button>
+        </div>
+        <div class="intake-timeline" style="max-height:420px"><table class="score-table"><thead><tr><th>#</th><th>날짜</th><th>상태</th><th>출결</th><th>테스트</th><th>주제</th><th></th></tr></thead><tbody>
+          ${sessions.map((x) => `<tr><td>${x.sessionNo}</td><td>${esc(x.sessionDate)}</td><td>${pillOf(SESSION, x.status)}</td><td>${x.recorded ? `출 ${x.present} · 지 ${x.late} · 결 ${x.absent} · 공 ${x.excused}` : '<span class="hint">미입력</span>'}</td><td>${x.dailyTests || '-'}</td><td title="${esc(x.topic || '')}">${esc(dash(x.topic))}</td><td><button type="button" class="btn btn-primary" data-session="${x.sn}">출석부</button></td></tr>`).join('') || '<tr><td colspan="7" class="hint">이 달 회차가 없습니다. "이 달 회차 생성" 을 누르세요.</td></tr>'}
+        </tbody></table></div>
+      </section>`;
+    body.querySelectorAll('a').forEach((a) => a.addEventListener('click', close));
+    body.querySelectorAll('[data-month]').forEach((b) => b.addEventListener('click', () => { const [y, m] = month.split('-').map(Number); const dt = new Date(y, m - 1 + Number(b.dataset.month), 1); month = ym(dt); render(); }));
+    body.querySelector('input[name=month]').addEventListener('change', (e) => { if (e.target.value) { month = e.target.value; render(); } });
+    body.querySelector('[data-act="generate"]').addEventListener('click', async () => {
+      const r = monthRange(month);
+      if (!await confirmModal('회차 생성', `${d.name} 반의 ${month} 수업일(${days(d.weekdays)})에 회차를 만듭니다. 이미 있는 날짜는 건너뜁니다.`, { danger: false, submitLabel: '생성' })) return;
+      run(async () => { const res = await api.post(`/api/classes/${sn}/sessions/generate`, r); if (!res.created) error.textContent = '새로 만들 회차가 없습니다 (요일 규칙·기존 회차 확인).'; });
+    });
+    body.querySelector('[data-act="add"]').addEventListener('click', async () => {
+      const v = await openFormModal({ title: '회차 추가 (보강 등)', fields: [{ name: 'sessionDate', label: '날짜', type: 'date', required: true, value: `${month}-01` }, { name: 'topic', label: '주제' }, { name: 'material', label: '교재·범위' }, { name: 'homeworkPlan', label: '숙제 계획' }] });
+      if (!v) return;
+      run(() => api.post(`/api/classes/${sn}/sessions`, v));
+    });
+    body.querySelector('[data-act="edit"]')?.addEventListener('click', async () => { const v = await classForm(d); if (!v) return; run(() => api.put(`/api/classes/${sn}`, v)); });
+    body.querySelectorAll('[data-session]').forEach((b) => b.addEventListener('click', () => openAttendanceModal(Number(b.dataset.session), () => { render(); onChange(); })));
+  }
+  try { await render(); } catch (err) { body.innerHTML = `<p class="error-box">${esc(err.message)}</p>`; }
+}
+
+export async function openAttendanceModal(sessionSn, onChange = () => {}) {
+  const wrap = document.createElement('div');
+  wrap.className = 'record-modal intake-modal';
+  wrap.innerHTML = `
+    <div class="record-modal__backdrop" data-close></div>
+    <section class="record-modal__panel" role="dialog" aria-modal="true" aria-label="출석부">
+      <header class="record-modal__head"><div><h2>출석부</h2><p>불러오는 중…</p></div><button type="button" class="record-modal__close" data-close aria-label="닫기">×</button></header>
+      <div class="record-modal__body intake-modal__body"></div>
+      <footer class="record-modal__actions"><p class="form-error" role="alert"></p><button type="button" class="btn btn-neutral" data-close>닫기</button></footer>
+    </section>`;
+  document.body.append(wrap);
+  const close = () => { document.removeEventListener('keydown', onKey); wrap.remove(); };
+  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey);
+  wrap.addEventListener('click', (e) => { if (e.target.closest('[data-close]')) close(); });
+  const body = wrap.querySelector('.intake-modal__body');
+  const head = wrap.querySelector('.record-modal__head');
+  const error = wrap.querySelector('.form-error');
+  async function run(fn) { error.textContent = ''; try { render(await fn()); onChange(); } catch (err) { error.textContent = err.message; } }
+  function render(d) {
+    head.querySelector('h2').textContent = `출석부 · ${d.className} ${d.sessionNo}회차`;
+    head.querySelector('p').textContent = `${d.sessionDate} ${hm(d.startTime)}${d.startTime ? `~${hm(d.endTime)}` : ''} · ${SESSION[d.status]?.label || d.status}${d.topic ? ` · ${d.topic}` : ''}`;
+    const tests = {};
+    (d.dailyTests || []).forEach((t) => { (tests[t.testName] ||= { areaCode: t.areaCode, maxScore: t.maxScore, rows: {} }).rows[t.studentSn] = t.score; });
+    const testNames = Object.keys(tests);
+    const cancelled = d.status === 'CANCELLED';
+    body.innerHTML = `
+      <section class="intake-modal__col">
+        <h3>출결 <small>${d.students.filter((s) => s.status).length} / ${d.students.length} 입력</small></h3>
+        <form data-form="att">
+          <div class="intake-timeline" style="max-height:440px"><table class="score-table att-table"><thead><tr><th>이름</th><th>학년</th>${Object.entries(ATT).map(([k, l]) => `<th>${l}</th>`).join('')}<th>비고</th></tr></thead><tbody>
+            ${d.students.map((s) => `<tr><td>${esc(s.name)}</td><td>${esc(dash(s.grade))}</td>${Object.keys(ATT).map((k) => `<td><input type="radio" name="st-${s.studentSn}" value="${k}" ${s.status === k ? 'checked' : ''} ${cancelled ? 'disabled' : ''} aria-label="${esc(s.name)} ${ATT[k]}"></td>`).join('')}<td><input class="input" name="note-${s.studentSn}" value="${esc(s.note || '')}" maxlength="200" placeholder="비고" style="height:28px;min-width:90px" ${cancelled ? 'disabled' : ''}></td></tr>`).join('') || '<tr><td colspan="7" class="hint">이 날짜에 반에 속한 학생이 없습니다.</td></tr>'}
+          </tbody></table></div>
+          ${cancelled ? '<p class="hint">휴강 처리된 회차입니다.</p>' : `<div class="intake-modal__row"><button type="button" class="btn btn-neutral" data-act="all-present">전원 출석</button><span class="grow"></span><button type="submit" class="btn btn-primary">출결 저장</button></div>`}
+        </form>
+        <div class="intake-modal__row"><button type="button" class="btn btn-neutral" data-status="${cancelled ? 'PLANNED' : 'CANCELLED'}">${cancelled ? '휴강 취소' : '휴강 처리'}</button><button type="button" class="btn btn-neutral" data-act="topic">주제·숙제 계획</button></div>
+      </section>
+      <section class="intake-modal__col">
+        <h3>데일리 테스트 <small>${testNames.length}건</small></h3>
+        ${testNames.length ? `<div class="intake-timeline" style="max-height:220px"><table class="score-table"><thead><tr><th>이름</th>${testNames.map((n) => `<th title="${esc(n)}">${esc(n)}<br><small>${esc(AREA_LABEL[tests[n].areaCode] || tests[n].areaCode || '')} / ${tests[n].maxScore}</small></th>`).join('')}</tr></thead><tbody>
+          ${d.students.map((s) => `<tr><td>${esc(s.name)}</td>${testNames.map((n) => `<td>${tests[n].rows[s.studentSn] ?? '<span class="hint">-</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '<p class="hint">기록된 테스트가 없습니다.</p>'}
+        <h3>테스트 점수 입력</h3>
+        <form class="intake-modal__action" data-form="test" ${cancelled ? 'hidden' : ''}>
+          <div class="intake-modal__row" style="margin:0"><input class="input" name="testName" placeholder="테스트 이름 (예: 어휘 3과)" required maxlength="100" style="flex:1;min-width:0"><select class="select" name="areaCode" style="min-width:100px"><option value="">영역</option>${Object.entries(AREA_LABEL).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select><input class="input" name="maxScore" type="number" min="1" value="100" style="width:80px" aria-label="만점"></div>
+          <div class="intake-timeline" style="max-height:260px"><table class="score-table"><thead><tr><th>이름</th><th>점수</th></tr></thead><tbody>
+            ${d.students.map((s) => `<tr><td>${esc(s.name)}</td><td><input class="input" type="number" step="0.5" min="0" name="score-${s.studentSn}" style="height:28px;width:90px" placeholder="미응시"></td></tr>`).join('')}
+          </tbody></table></div>
+          <div class="intake-modal__row"><span class="hint">같은 이름의 테스트를 다시 저장하면 덮어씁니다.</span><span class="grow"></span><button type="submit" class="btn btn-primary">점수 저장</button></div>
+        </form>
+      </section>`;
+    const attForm = body.querySelector('[data-form="att"]');
+    attForm.querySelector('[data-act="all-present"]')?.addEventListener('click', () => { d.students.forEach((s) => { const r = attForm.querySelector(`input[name="st-${s.studentSn}"][value="PRESENT"]`); if (r && !attForm.querySelector(`input[name="st-${s.studentSn}"]:checked`)) r.checked = true; }); });
+    attForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const items = d.students.map((s) => { const r = attForm.querySelector(`input[name="st-${s.studentSn}"]:checked`); return r ? { studentSn: s.studentSn, status: r.value, note: attForm.elements[`note-${s.studentSn}`].value.trim() || null } : null; }).filter(Boolean);
+      if (!items.length) { error.textContent = '출결을 하나 이상 선택하세요.'; return; }
+      run(() => api.put(`/api/sessions/${sessionSn}/attendance`, { items }));
+    });
+    body.querySelector('[data-form="test"]').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const f = e.currentTarget;
+      const items = d.students.map((s) => ({ studentSn: s.studentSn, score: f.elements[`score-${s.studentSn}`].value === '' ? null : Number(f.elements[`score-${s.studentSn}`].value) }));
+      run(() => api.put(`/api/sessions/${sessionSn}/daily-tests`, { testName: f.testName.value.trim(), areaCode: f.areaCode.value || null, maxScore: Number(f.maxScore.value), items }));
+    });
+    body.querySelector('[data-status]').addEventListener('click', async (e) => {
+      const next = e.currentTarget.dataset.status;
+      if (next === 'CANCELLED' && !await confirmModal('휴강 처리', '이 회차를 휴강으로 표시합니다. 출결 입력이 막힙니다.', { submitLabel: '휴강' })) return;
+      run(() => api.patch(`/api/sessions/${sessionSn}`, { status: next }).then(() => api.get(`/api/sessions/${sessionSn}/attendance`)));
+    });
+    body.querySelector('[data-act="topic"]').addEventListener('click', async () => {
+      const v = await openFormModal({ title: '회차 정보', fields: [{ name: 'topic', label: '주제', value: d.topic || '' }, { name: 'material', label: '교재·범위', value: d.material || '' }, { name: 'homeworkPlan', label: '숙제 계획', type: 'textarea', value: d.homeworkPlan || '' }] });
+      if (!v) return;
+      run(() => api.patch(`/api/sessions/${sessionSn}`, v).then(() => api.get(`/api/sessions/${sessionSn}/attendance`)));
+    });
+  }
+  try { render(await api.get(`/api/sessions/${sessionSn}/attendance`)); } catch (err) { body.innerHTML = `<p class="error-box">${esc(err.message)}</p>`; }
+}
+
+/** 강사 첫 화면: 오늘 수업 목록 → 출석부. Route: #/attendance[?date=] */
+export function renderAttendance(view, query = {}) {
+  let date = query.date || new Date(new Date().getTime() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+  view.innerHTML = `
+    <div class="page-head">
+      <div><h1>출석부</h1><p>오늘 수업의 출결과 데일리 테스트 점수를 입력합니다. 회차가 없으면 반 운영에서 회차를 먼저 만드세요.</p></div>
+      <div class="intake-kpis" aria-live="polite"></div>
+    </div>
+    <div class="card">
+      <form class="toolbar intake-toolbar"><button type="button" class="btn btn-neutral" data-day="-1">◀</button><input class="input" type="date" name="date" value="${esc(date)}"><button type="button" class="btn btn-neutral" data-day="1">▶</button><button type="button" class="btn btn-neutral" data-day="0">오늘</button><span class="grow"></span><a class="btn btn-neutral" href="#/classes">반 운영</a></form>
+      <div id="grid"></div>
+    </div>`;
+  const form = view.querySelector('form');
+  const kpis = view.querySelector('.intake-kpis');
+  const grid = createDataGrid(view.querySelector('#grid'), {
+    columnDefs: [
+      rowNumberCol(() => 0),
+      { headerName: '시간', field: 'startTime', minWidth: 120, valueFormatter: (p) => (p.value ? `${hm(p.value)}~${hm(p.data.endTime)}` : '-') },
+      { headerName: '반', field: 'className', minWidth: 180, cellClass: 'cell-link' },
+      { headerName: '회차', field: 'sessionNo', minWidth: 70 },
+      { headerName: '강사', field: 'teacherName', minWidth: 110, valueFormatter: (p) => p.value || p.data.teacherUserid || '-' },
+      { headerName: '인원', field: 'members', minWidth: 70 },
+      { headerName: '출결 입력', field: 'recorded', minWidth: 110, cellRenderer: (p) => (p.data.status === 'CANCELLED' ? '<span class="pill pill-cancelled">휴강</span>' : Number(p.value) >= Number(p.data.members) && Number(p.data.members) > 0 ? '<span class="pill pill-done">완료</span>' : `<span class="pill pill-reserved">${p.value} / ${p.data.members}</span>`) },
+      { headerName: '주제', field: 'topic', minWidth: 200, valueFormatter: (p) => dash(p.value) },
+    ],
+    onRowClicked: (row) => openAttendanceModal(row.sn, load),
+    onPage: () => {},
+  });
+  async function load() {
+    grid.loading();
+    try {
+      const rows = await api.get('/api/sessions', { date });
+      grid.setData(rows, { page: 1, totalPages: 1, totalItems: rows.length });
+      const pending = rows.filter((s) => s.status !== 'CANCELLED' && Number(s.recorded) < Number(s.members)).length;
+      kpis.innerHTML = `<span class="intake-kpi"><small>${esc(date)} 수업</small><b>${rows.length}</b></span><span class="intake-kpi ${pending ? 'is-warn' : ''}"><small>출결 미입력</small><b>${pending}</b></span>`;
+    } catch (err) { grid.showMessage(err.message); }
+  }
+  form.date.addEventListener('change', () => { if (form.date.value) { date = form.date.value; load(); } });
+  form.querySelectorAll('[data-day]').forEach((b) => b.addEventListener('click', () => {
+    const n = Number(b.dataset.day);
+    const d = n === 0 ? new Date(new Date().getTime() + 9 * 3600 * 1000) : new Date(new Date(`${date}T00:00:00Z`).getTime() + n * 86400000);
+    date = d.toISOString().slice(0, 10); form.date.value = date; load();
+  }));
+  load();
+  return () => grid.destroy();
+}

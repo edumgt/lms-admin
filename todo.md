@@ -1,4 +1,4 @@
-# TODO — lms-admin (2026-11-11 10:30 갱신)
+# TODO — lms-admin (2026-11-11 11:05 갱신 — 4단계 진행 중, 미커밋 작업 있음)
 
 ## 현재 상태
 - 1단계 기반, 2단계 접수 관리(f884acb), 3단계 **레벨테스트 발급·자동채점·진단서·반 배정 완료** (커밋 "feat(HX-005): 레벨테스트 발급…").
@@ -9,7 +9,12 @@
 - 실행: lms-student 먼저 기동 후 `FE_PORT=18080 docker compose up -d --build`. env `STUDENT_BASE_URL`(기본 http://localhost:8081) 이 응시 링크 도메인. 테스트 계정 superadmin·lect002(OWNER), admin1111·lect001(COUNSELOR), 비밀번호 123456.
 - Hermes 데몬: 이 레포 **pause 상태** (`hermes-fleet resume lms-admin`). 푸시는 안 함.
 
-## 4단계 (이 레포 몫) — 다음 작업: 학생·반·출석부 (요구사항 2-3/2-4)
+## 4단계 진행 중 (2026-11-11 11:05, 작성 완료·컴파일 통과·도커 빌드/검증 전, 아직 미커밋)
+- 작성됨: `com.kh.lms.student.{StudentService, StudentApiController}` (`/api/lms-students`), `com.kh.lms.classroom.{ClassService, SessionApiController}` + `ClassApiController` 확장(`/api/classes/{sn}`, sessions, `/api/sessions/**`), FE `pages/lmsStudents.js`(#/lms-students), `pages/classes.js`(#/classes, #/attendance), 메뉴 3건.
+- 남은 것: `docker compose up -d --build` 후 `/tmp/.../scratchpad/e2e_stage4.sh` 류의 curl 검증(학생 등록·반 이동·회차 생성·출결·데일리 테스트·강사 권한), Playwright 화면 확인, 커밋, 대시보드 LMS 타일.
+- 중단됐다면: `git status` 로 미커밋 파일 확인 → `mvn -q -o -DskipTests compile` → 빌드 → 검증 → 커밋 순.
+
+## 4단계 (이 레포 몫) — 계획: 학생·반·출석부 (요구사항 2-3/2-4)
 1. **학생 관리 화면** `#/lms-students`: `lms_student` 목록(상태·레벨·반 필터, 보호자 연락처) + 상세(접수·응시·진단·반 이력), 수동 등록(전화·방문 접수 `source=PHONE|VISIT` 도 여기서), 레거시 `usert` 계정 연결(userid).
 2. **반 관리 확장** `classroom/`: 반 상세(학생 목록·강사·시간표), 반 이동(`lms_class_student` left_at/joined_at), 정원 경고. 기존 `/s/bunbanList`(레거시 분반)와의 관계는 `legacy_cu_no` 로만 연결.
 3. **출석부 (강사 화면, TEACHER 허용)**: `lms_class_session` 회차 생성(요일 규칙으로 월 단위 자동 생성) + `lms_attendance` 출결 입력(출석/지각/결석/보강) + 데일리 테스트 `lms_daily_test_result`. 강사는 자기 반만(`lms_class.teacher_userid`).

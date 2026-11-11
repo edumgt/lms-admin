@@ -20,6 +20,8 @@ import { renderHwpTool } from './pages/hwpTool.js';
 import { renderIntakes } from './pages/intakes.js';
 import { renderLevelTests } from './pages/levelTests.js';
 import { renderDiagnoses } from './pages/diagnoses.js';
+import { renderLmsStudents } from './pages/lmsStudents.js';
+import { renderClasses, renderAttendance } from './pages/classes.js';
 
 // Detail/form screens migrated from JSP: pattern -> { title, menu route to highlight, render(view, id) }
 const FORM_ROUTES = [
@@ -47,6 +49,9 @@ const FORM_ROUTES = [
   { pattern: /^\/tools\/hwp$/, title: 'PDF, HWP 관리', menu: '/tools/hwp', render: renderHwpTool },
   { pattern: /^\/level-tests$/, title: '레벨테스트 응시', menu: '/level-tests', render: (v, _i, q) => renderLevelTests(v, q) },
   { pattern: /^\/diagnoses$/, title: '진단서 · 반 배정', menu: '/diagnoses', render: (v, _i, q) => renderDiagnoses(v, q) },
+  { pattern: /^\/lms-students$/, title: '학생 관리 (LMS)', menu: '/lms-students', render: (v, _i, q) => renderLmsStudents(v, q) },
+  { pattern: /^\/classes$/, title: '반 운영', menu: '/classes', render: (v, _i, q) => renderClasses(v, q) },
+  { pattern: /^\/attendance$/, title: '출석부', menu: '/attendance', render: (v, _i, q) => renderAttendance(v, q) },
 ];
 
 const ROUTES = {
