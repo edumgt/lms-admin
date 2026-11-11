@@ -1,11 +1,14 @@
-// ApexCharts presets for the shared AI LMS navy and mint interface.
+// ApexCharts presets for the theme-aware AI LMS interface.
 import { fmt } from './dom.js';
 
-export const SERIES = ['#7ee3d0', '#28a9e8'];
-const INK_2 = '#bdd1de';
-const INK_3 = '#94afbf';
-const GRID = '#25445a';
-const CHART_BG = '#050b12';
+// CSS custom properties keep an already-rendered SVG in sync when the shell
+// switches theme. ApexCharts writes these values into SVG presentation
+// attributes, where custom properties are resolved normally by the browser.
+export const SERIES = ['var(--chart-series-primary)', 'var(--chart-series-secondary)'];
+const INK_2 = 'var(--chart-ink)';
+const INK_3 = 'var(--chart-ink-muted)';
+const GRID = 'var(--chart-grid)';
+const CHART_BG = 'var(--chart-bg)';
 
 function base(height) {
   return {
@@ -52,12 +55,12 @@ export function monthlyLine(container, allSeries, { height = 320, valueFormatter
     series: aligned,
     colors: SERIES,
     stroke: { width: 2, curve: 'straight' },
-    markers: { size: 4, strokeWidth: 2, strokeColors: '#0e2032', hover: { size: 6 } },
+    markers: { size: 4, strokeWidth: 2, strokeColors: 'var(--chart-marker-stroke)', hover: { size: 6 } },
     xaxis: {
       categories: months,
       axisBorder: { color: GRID }, axisTicks: { show: false },
       tooltip: { enabled: false },
-      crosshairs: { show: true, stroke: { color: '#4e7185', width: 1, dashArray: 3 } },
+      crosshairs: { show: true, stroke: { color: 'var(--chart-crosshair)', width: 1, dashArray: 3 } },
     },
     yaxis: { labels: { formatter: axisFormatter, style: { colors: INK_3 } }, min: 0, forceNiceScale: true },
     tooltip: { theme: 'dark', shared: true, intersect: false, y: { formatter: (v) => (v == null ? '-' : valueFormatter(v)) } },

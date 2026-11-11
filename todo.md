@@ -1,4 +1,4 @@
-# TODO — lms-admin (2026-11-11 13:50 갱신)
+# TODO — lms-admin (2026-11-11 15:09 갱신)
 
 ## 현재 상태
 - 1단계 기반 → 2단계 접수 관리 → 3단계 레벨테스트·채점·진단서·반 배정 → 4단계 학생 관리·반 운영·출석부(4c4d5bd) → 대시보드 LMS 타일(4482044) → 5단계 숙제·오답 피드백(afb173e) → 6단계 학부모 리포트·알림톡(Mock)(598574c) → **7단계 운영 도구 완료·커밋**: `#/rules` 룰·프롬프트, `#/ai-jobs` AI 큐 모니터, `#/roles` LMS 역할(회원관리 메뉴), `LmsExceptionAdvice`, 대시보드 타일 9개, 테스트 데이터 정리 SQL. 학생 쪽 제출·리포트 열람 화면은 lms-student 에 구현됨(계정 연결 기준 `wiz_member.id`).
@@ -10,6 +10,16 @@
 - 실행: lms-student 먼저 기동 후 `FE_PORT=18080 docker compose up -d --build`. env `STUDENT_BASE_URL`(응시 링크 도메인). 테스트 계정 superadmin·lect002(OWNER), admin1111·lect001(COUNSELOR), 비밀번호 123456. 강사 테스트는 `PUT /api/roles/{id} {role:TEACHER}` 오버라이드 후 반 `teacherUserid` 지정.
 - 주의: 새 컨트롤러 클래스 이름이 `com.kh.api` 의 레거시 클래스와 겹치면 Spring bean 이름 충돌로 기동 실패 → `Lms*` 접두사 사용(`LmsStudentApiController`).
 - Hermes 데몬: 이 레포 **pause 상태** (`hermes-fleet resume lms-admin`). 푸시는 안 함.
+
+## 최근 작업 기록
+- **2026-11-11 15:09 KST — 시험지별 문항관리 그리드 페이징 추가 완료**
+  - `surveypoolList`는 공통 서버 페이저를 사용하고 있었지만 문항 조회 SQL에 페이지 제한이 없어 선택한 시험지의 전체 문항을 반환했고, 페이저가 긴 목록 아래로 밀렸다. `selectByExampleSp`에 `rowStart`·`displayRowCount` 기반 `LIMIT`를 적용해 화면 높이에 맞는 문항만 조회하고 하단 페이저가 보이도록 수정했다. 변경: `src/main/resources/mapper/surveypoolMapper.xml`.
+  - 검증: `mvn -q test` 및 `git diff --check` 통과. 컨트롤러의 `pageCalculate(total)` → API의 `page/totalPages/totalItems` → 공통 그리드 페이저 → MyBatis 페이지 범위 조회 연결을 확인했다.
+- **2026-11-11 15:07 KST — 화이트 모드 차트 및 주문 상세 이동 수정 완료**
+  - 대시보드·통계 차트의 배경, 격자, 라벨, 시리즈, 마커, 툴팁 색상을 CSS 테마 변수로 전환했다. 화이트 모드는 흰 배경과 청록/블루 계열을 사용하고 다크 모드는 기존 민트/네이비 팔레트를 유지하며, 렌더링 후 테마 전환에도 색상이 함께 변경된다. 변경: `fe/public/static/js/charts.js`, `fe/public/static/css/app.css`.
+  - 주문 목록의 `idx`가 숫자 PK가 아니라 `DEMOBOOK20261001` 형식의 주문번호인데 상세 라우터가 숫자만 허용해 대시보드로 잘못 이동하던 문제를 수정했다. 실제 주문번호 형식을 허용하고 경로 생성 시 URL 인코딩하도록 변경했다. 변경: `fe/public/static/js/app.js`, `fe/public/static/js/screens.js`.
+  - 검증: 변경 파일 `node --check`, `git diff --check`, ApexCharts CSS 변수의 실제 SVG 계산색 Playwright 확인, 대표 주문번호 라우트 매칭 및 MyBatis `selBookSellOne`의 `orderid = #{sn}` 조회 기준 일치 확인 완료.
+  - 재발 방지: 전역 Codex 스킬 `/root/.codex/skills/lms-admin-work-log`을 추가해 모든 `lms-admin` 변경을 이 문서에 기록하고, 식별자 형식·상세 라우팅과 라이트/다크 테마 차트 회귀를 관련 작업마다 확인하도록 했다.
 
 ## 5단계 완료 내역 (참고)
 - `HomeworkService`: 문항 세트(강사 APPROVED / AI DRAFT→approve), `assign`(반 현재 소속 + 학생 지정, INSERT IGNORE), `submit`(정답 비교 자동 채점: 번호·알파벳·텍스트), `review`(정오 수정·점수, COMPLETED 재검토 불가), `requestFeedback`(오답 → FEEDBACK 큐), `finalizeFeedback`(APPROVED/PUBLISHED → COMPLETED). 결과 핸들러 `HomeworkResultHandlers.{HomeworkItems, FeedbackDraft}`.

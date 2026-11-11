@@ -210,7 +210,7 @@ export const SCREENS = {
       combo('교재명(교재코드)', (r) => `${r.prdname ?? ''} (${r.prdcode ?? ''})`, { flex: 2, minWidth: 220 }),
       won('prdprice', '구매가격'), date('wdate', '주문일자'), date('deliver_date', '배송(다운)일자'),
     ],
-    open: (r) => ({ route: `/orders/${r.idx}` }),
+    open: (r) => ({ route: `/orders/${encodeURIComponent(r.idx)}` }),
   },
   bbsList: {
     title: '게시물 관리', group: 'ops',

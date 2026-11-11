@@ -441,13 +441,52 @@ body.side-collapsed .nav-group ul { display: none; }
 .dash-charts .card + .card, .dash-charts .card + .grid-2 { margin-top: 0; }
 .dash-charts .apexcharts-canvas { margin: 0 auto; }
 .chart-surface {
+  --chart-bg: #ffffff;
+  --chart-border: #d6e3ea;
+  --chart-grid: #dce7ed;
+  --chart-ink: #36566b;
+  --chart-ink-muted: #627f92;
+  --chart-series-primary: #078c89;
+  --chart-series-secondary: #1976a3;
+  --chart-marker-stroke: #ffffff;
+  --chart-crosshair: #8aa8b9;
   overflow: hidden;
-  background: #050b12;
-  border: 1px solid #25445a;
+  background: var(--chart-bg);
+  border: 1px solid var(--chart-border);
   border-radius: 4px;
 }
 .chart-surface .apexcharts-canvas,
-.chart-surface .apexcharts-svg { background: #050b12 !important; }
+.chart-surface .apexcharts-svg { background: var(--chart-bg) !important; }
+:root[data-theme="dark"] .chart-surface {
+  --chart-bg: #050b12;
+  --chart-border: #25445a;
+  --chart-grid: #25445a;
+  --chart-ink: #bdd1de;
+  --chart-ink-muted: #94afbf;
+  --chart-series-primary: #7ee3d0;
+  --chart-series-secondary: #28a9e8;
+  --chart-marker-stroke: #0e2032;
+  --chart-crosshair: #4e7185;
+}
+/* Tooltip markup keeps the theme class assigned at chart creation, so make
+   its surface follow the current shell theme through CSS as well. */
+:root[data-theme="light"] .chart-surface .apexcharts-tooltip.apexcharts-theme-dark,
+:root[data-theme="light"] .chart-surface .apexcharts-xaxistooltip.apexcharts-theme-dark {
+  color: #183043;
+  background: #ffffff;
+  border-color: #c6d8e2;
+  box-shadow: 0 4px 14px rgb(24 48 67 / .14);
+}
+:root[data-theme="light"] .chart-surface .apexcharts-tooltip.apexcharts-theme-dark .apexcharts-tooltip-title {
+  background: #f1f6f8;
+  border-color: #d6e3ea;
+}
+:root[data-theme="light"] .chart-surface .apexcharts-xaxistooltip.apexcharts-theme-dark::before {
+  border-bottom-color: #c6d8e2;
+}
+:root[data-theme="light"] .chart-surface .apexcharts-xaxistooltip.apexcharts-theme-dark::after {
+  border-bottom-color: #ffffff;
+}
 .dash-charts.compact { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .dash-charts.compact .grid-2 { display: contents; }
 

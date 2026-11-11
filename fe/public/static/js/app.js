@@ -39,7 +39,9 @@ const FORM_ROUTES = [
   { pattern: /^\/courses\/(new|\d+)$/, title: '강좌', menu: '/courses', render: renderLegacyForm(FORMS.courses) },
   { pattern: /^\/surveys\/(new|\d+)$/, title: '시험지', menu: '/s/surveyList', render: renderLegacyForm(FORMS.surveys) },
   { pattern: /^\/classes\/(new)$/, title: '클래스(분반)', menu: '/s/bunbanList', render: renderLegacyForm(FORMS.classes) },
-  { pattern: /^\/orders\/(\d+)$/, title: '교재 주문', menu: '/s/basketList', render: renderLegacyForm(FORMS.orders) },
+  // Order identifiers are external order numbers (for example
+  // DEMOBOOK20261001), not numeric database IDs.
+  { pattern: /^\/orders\/([^/]+)$/, title: '교재 주문', menu: '/s/basketList', render: renderLegacyForm(FORMS.orders) },
   { pattern: /^\/students\/([^/]+)$/, title: '수강생', menu: '/students', render: renderLegacyForm(FORMS.students) },
   { pattern: /^\/classes\/(\d+)$/, title: '클래스(분반)', menu: '/s/bunbanList', render: renderClassDetail },
   { pattern: /^\/posts\/(new|\d+)$/, title: '게시물', menu: '/s/bbsList', render: renderLegacyForm(FORMS.posts) },
