@@ -266,8 +266,10 @@ public class UsertCtr {
 		if (!"".equals(sn)) {
 			usertSvc.updateByPrimaryKey(usert);
 		} else {
-
-			usertSvc.insert(usert);
+			// 수강생은 wiz_member 한 테이블로 관리한다. 예전에는 여기서 usert 에 넣어 목록·로그인 어디에도 나오지 않는 계정이 생겼다.
+			// 신규 가입은 학생 사이트 회원가입 또는 재원생 엑셀 업로드(둘 다 wiz_member)로만 받는다.
+			throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST,
+					"수강생 신규 등록은 학생 사이트 회원가입 또는 재원생 엑셀 업로드로 진행하세요.");
 		}
 
 		return "redirect:studentList";

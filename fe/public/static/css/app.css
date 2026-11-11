@@ -93,6 +93,14 @@ button, input, select { font-family: inherit; }
 .form-grid .hint { margin: 6px 0 0; color: var(--ink-3); font-size: 12.5px; }
 .form-grid .input[readonly] { background: #10273a; color: var(--ink-2); }
 .form-grid .form-error, .form-grid .form-actions { grid-column: 1 / -1; }
+/* Detail forms use the whole work area: fields flow into as many columns as fit (3 on FHD, 2 on laptops, 1 on phones)
+   so a typical form shows without scrolling. Wide controls (editor, long textarea, option lists) take a full row. */
+.form-grid.form-grid--cols { grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr)); gap: 14px 32px; }
+.form-grid--cols > .form-field { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 12px; align-items: start; min-width: 0; }
+.form-grid--cols > .form-field > label { padding-top: 9px; font-weight: 600; color: var(--ink-2); }
+.form-grid--cols > .form-field--wide { grid-column: 1 / -1; }
+.form-grid--cols .textarea { min-height: 38px; }
+@media (max-width: 700px) { .form-grid--cols > .form-field { grid-template-columns: 1fr; gap: 6px; } .form-grid--cols > .form-field > label { padding-top: 0; } }
 .form-actions { display: flex; gap: 8px; padding: 12px 0 0; border-top: 1px solid var(--line); position: sticky; bottom: 0; background: var(--surface); }
 /* position: relative keeps AG Grid's absolutely positioned helpers inside the box (they extended the page otherwise) */
 .fit-scroll { position: relative; overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; }
@@ -224,16 +232,16 @@ button, input, select { font-family: inherit; }
 }
 .content {
   margin-left: var(--side-w); padding: calc(var(--topbar-h) + 22px) 24px calc(var(--footer-h) + 32px) 22px;   /* top/left gutters -10% */
-  min-height: 100vh; background: #f4f8fb; color: #183043; transition: margin-left .2s ease;
+  min-height: 100vh; background: #f4f8fb; color: #0e2130; transition: margin-left .2s ease;
   /* The admin work area stays crisp and paper-white while the global shell remains AI LMS navy. */
   --brand: #078c89;
   --brand-hover: #057674;
   --brand-soft: #dff6f3;
-  --ink: #183043;
-  --ink-2: #526f82;
-  --ink-3: #728b9c;
+  --ink: #0e2130;
+  --ink-2: #2f4a5c;
+  --ink-3: #506a7a;
   --line: #d6e3ea;
-  --line-strong: #abc2d0;
+  --line-strong: #9db6c5;
   --surface: #ffffff;
 }
 /* Admin work screens are intentionally light: keep every interactive control
@@ -241,20 +249,20 @@ button, input, select { font-family: inherit; }
 .content .input,
 .content .select {
   background: #fff;
-  color: #172a3a;
+  color: #0e2130;
 }
-.content .input::placeholder { color: #8ca0ae; }
+.content .input::placeholder { color: #71899a; }
 .content .input:disabled,
 .content .select:disabled,
 .content .form-grid .input[readonly] {
   background: #f4f7f9;
-  color: #667f90;
+  color: #4a6475;
 }
 .content .btn-primary { background: #078c89; color: #fff; }
 .content .btn-primary:hover { background: #057674; }
 .content .btn-neutral {
   background: #fff;
-  color: #284356;
+  color: #17303f;
   box-shadow: inset 0 0 0 1px #b9cdd8, 0 1px 2px rgb(15 43 60 / .08);
 }
 .content .btn-neutral:hover { background: #f2f7f8; border-color: #8baebd; }
@@ -266,17 +274,17 @@ button, input, select { font-family: inherit; }
 
 /* ── Theme-aware admin shell (GNB + LNB) ───────────────────────────── */
 :root[data-theme="light"] .topbar { background: #ffffff; border-color: #d6e3ea; box-shadow: 0 2px 12px rgb(27 67 91 / .06); }
-:root[data-theme="light"] .topbar .user { color: #36556a; }
-:root[data-theme="light"] .admin-brand-lockup { color: #17364d; }
-:root[data-theme="light"] .admin-brand-wordmark small { color: #668397; }
-:root[data-theme="light"] .theme-toggle { color: #426277; }
+:root[data-theme="light"] .topbar .user { color: #1d3a4d; }
+:root[data-theme="light"] .admin-brand-lockup { color: #0e2637; }
+:root[data-theme="light"] .admin-brand-wordmark small { color: #47667a; }
+:root[data-theme="light"] .theme-toggle { color: #2a485b; }
 :root[data-theme="light"] .topbar .btn-ghost:hover { background: #eaf5f4; color: #057674; }
-:root[data-theme="light"] .topbar .btn-neutral { color: #27465a; background: #f8fbfc; box-shadow: inset 0 0 0 1px #abc2d0; }
-:root[data-theme="light"] .sidebar { background: #f7fbfd; color: #466377; border-right: 1px solid #d6e3ea; }
+:root[data-theme="light"] .topbar .btn-neutral { color: #17303f; background: #f8fbfc; box-shadow: inset 0 0 0 1px #abc2d0; }
+:root[data-theme="light"] .sidebar { background: #f7fbfd; color: #27445a; border-right: 1px solid #d6e3ea; }
 :root[data-theme="light"] .nav-group > button:hover { color: #087f7c; background: #e8f5f4; }
-:root[data-theme="light"] .nav-group.open > button { color: #173e55; background: #edf6f8; }
+:root[data-theme="light"] .nav-group.open > button { color: #0e2a3d; background: #edf6f8; }
 :root[data-theme="light"] .nav-group ul { background: #eef6f8; }
-:root[data-theme="light"] .nav-group li a { color: #57758a; }
+:root[data-theme="light"] .nav-group li a { color: #36546a; }
 :root[data-theme="light"] .nav-group li a:hover { color: #087f7c; background: #e4f3f1; }
 :root[data-theme="light"] .nav-group li a.active { color: #057674; background: #dff3f0; box-shadow: inset 3px 0 0 #078c89; }
 
@@ -673,3 +681,16 @@ body.side-collapsed .nav-group ul { display: none; }
 #lms-kpis .intake-kpi b { font-size: 15px; line-height: 1.2; }
 #lms-kpis .intake-kpi small { font-size: 10.5px; }
 .rule-pre { max-height: 360px; overflow: auto; font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-word; }
+
+/* Status pills on the light work area: the base pill text colours are tuned for the navy shell and wash out on white,
+   so the light surface gets the dark step of each hue (≥ 4.5:1) and dark mode restores the light step. */
+.content .pill-received { color: #0b6b63; background: rgb(36 196 179 / .14); box-shadow: inset 0 0 0 1px rgb(13 148 136 / .45); }
+.content .pill-contacted { color: #1e45b8; background: rgb(59 130 246 / .12); box-shadow: inset 0 0 0 1px rgb(37 99 235 / .4); }
+.content .pill-reserved { color: #92400e; background: rgb(245 158 11 / .16); box-shadow: inset 0 0 0 1px rgb(217 119 6 / .45); }
+.content .pill-done { color: #166534; background: rgb(34 197 94 / .14); box-shadow: inset 0 0 0 1px rgb(22 163 74 / .45); }
+.content .pill-cancelled { color: #475569; background: rgb(148 163 184 / .18); box-shadow: inset 0 0 0 1px rgb(100 116 139 / .45); }
+:root[data-theme="dark"] .content .pill-received { color: #5fe0d0; }
+:root[data-theme="dark"] .content .pill-contacted { color: #7fb0ff; }
+:root[data-theme="dark"] .content .pill-reserved { color: #f8bd4f; }
+:root[data-theme="dark"] .content .pill-done { color: #6fdc92; }
+:root[data-theme="dark"] .content .pill-cancelled { color: #a9b8c8; }

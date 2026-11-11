@@ -17,6 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.kh.api.ApiSupport;
 import com.kh.lms.role.LmsRole;
+import com.kh.lms.role.TeacherScope;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -37,8 +38,10 @@ public class AiJobApiController {
     private final AiJobService service;
     private final ApiSupport api;
     private final AiPipelineProperties props;
+    private final TeacherScope scope;
 
-    public AiJobApiController(AiJobService service, ApiSupport api, AiPipelineProperties props) {
+    public AiJobApiController(AiJobService service, ApiSupport api, AiPipelineProperties props, TeacherScope scope) {
+        this.scope = scope;
         this.service = service;
         this.api = api;
         this.props = props;
@@ -50,21 +53,23 @@ public class AiJobApiController {
             @RequestParam(required = false) String type,
             @RequestParam(required = false) Long studentSn,
             @RequestParam(defaultValue = "50") int limit) {
-        api.requireRole(request, LmsRole.COUNSELOR, LmsRole.TEACHER);
-        return com.kh.lms.LmsRows.normalize(service.list(status, type, studentSn, limit));
+        LmsRole role = api.requireRole(request, LmsRole.COUNSELOR, LmsRole.TEACHER);
+        return com.kh.lms.LmsRows.normalize(service.list(status, type, studentSn, limit, TeacherScope.of(role, api.claims(request).getSubject())));
     }
 
     @GetMapping("/jobs/stats")
     public Map<String, Object> stats(HttpServletRequest request) {
-        api.requireRole(request, LmsRole.COUNSELOR, LmsRole.TEACHER);
-        return service.stats();
+        LmsRole role = api.requireRole(request, LmsRole.COUNSELOR, LmsRole.TEACHER);
+        return service.stats(TeacherScope.of(role, api.claims(request).getSubject()));
     }
 
     @GetMapping("/jobs/{sn}")
     public Map<String, Object> detail(HttpServletRequest request, @PathVariable long sn) {
-        api.requireRole(request, LmsRole.COUNSELOR, LmsRole.TEACHER);
+        LmsRole role = api.requireRole(request, LmsRole.COUNSELOR, LmsRole.TEACHER);
         Map<String, Object> job = service.find(sn)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "작업이 없습니다."));
+        // 강사는 담당 반 학생의 작업만 (학생이 없는 작업은 운영자 전용)
+        scope.requireStudent(job.get("student_sn") == null ? null : ((Number) job.get("student_sn")).longValue(), TeacherScope.of(role, api.claims(request).getSubject()));
         Map<String, Object> out = com.kh.lms.LmsRows.normalize(new LinkedHashMap<>(job));
         out.put("request_payload", service.fromJson((String) job.get("request_payload")));
         out.put("response_payload", job.get("response_payload") == null ? null : service.fromJson((String) job.get("response_payload")));

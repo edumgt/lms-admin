@@ -45,7 +45,7 @@ export function renderAiJobs(view) {
       { headerName: '오류', field: 'last_error', minWidth: 260, valueFormatter: (p) => dash(p.value), tooltipField: 'last_error' },
     ],
     onRowClicked: (row) => openJobModal(row.sn, load),
-    onPage: () => {},
+    clientPaging: true,
   });
   const renderChips = (by = {}) => { chips.innerHTML = [['', '전체', Object.values(by).reduce((a, b) => a + Number(b || 0), 0)], ...Object.entries(ST).map(([k, v]) => [k, v.label, by[k] ?? 0])].map(([v, l, c]) => `<button type="button" class="chip ${state.status === v ? 'active' : ''}" data-status="${v}">${l} <b>${fmt.number(c)}</b></button>`).join(''); };
   renderChips();

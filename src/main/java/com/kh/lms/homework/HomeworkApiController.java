@@ -17,6 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.kh.api.ApiSupport;
 import com.kh.lms.role.LmsRole;
+import com.kh.lms.role.TeacherScope;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -35,29 +36,44 @@ public class HomeworkApiController {
 
     private final HomeworkService homework;
     private final ApiSupport api;
+    private final TeacherScope scope;
 
-    public HomeworkApiController(HomeworkService homework, ApiSupport api) {
+    public HomeworkApiController(HomeworkService homework, ApiSupport api, TeacherScope scope) {
         this.homework = homework;
         this.api = api;
+        this.scope = scope;
+    }
+
+    /** 강사면 userid(담당 반으로 범위 제한), 아니면 null. */
+    private String teacher(HttpServletRequest request, LmsRole role) {
+        return TeacherScope.of(role, actor(request));
     }
 
     @GetMapping
     public Map<String, Object> list(HttpServletRequest request, @RequestParam(required = false) String status, @RequestParam(required = false) String source,
             @RequestParam(required = false) String q, @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "20") int size) {
-        api.requireRole(request, LmsRole.COUNSELOR, LmsRole.TEACHER);
-        return homework.list(status, source, q, page, size);
+        LmsRole role = api.requireRole(request, LmsRole.COUNSELOR, LmsRole.TEACHER);
+        return homework.list(status, source, q, page, size, teacher(request, role));
     }
 
     @GetMapping("/stats")
     public Map<String, Object> stats(HttpServletRequest request) {
-        api.requireRole(request, LmsRole.COUNSELOR, LmsRole.TEACHER);
-        return homework.stats();
+        LmsRole role = api.requireRole(request, LmsRole.COUNSELOR, LmsRole.TEACHER);
+        return homework.stats(teacher(request, role));
     }
 
     @GetMapping("/{sn}")
     public Map<String, Object> detail(HttpServletRequest request, @PathVariable long sn) {
-        api.requireRole(request, LmsRole.COUNSELOR, LmsRole.TEACHER);
-        return homework.detail(sn);
+        LmsRole role = api.requireRole(request, LmsRole.COUNSELOR, LmsRole.TEACHER);
+        homework.requireHomeworkAccess(sn, teacher(request, role), false);
+        return homework.detail(sn, teacher(request, role));
+    }
+
+    /** 마감 지난 미제출 숙제를 보호자에게 알림 (배포 건당 1회). 강사는 담당 반만. */
+    @PostMapping("/overdue/notify")
+    public Map<String, Object> notifyOverdue(HttpServletRequest request) {
+        LmsRole role = api.requireRole(request, LmsRole.COUNSELOR, LmsRole.TEACHER);
+        return homework.notifyOverdue(teacher(request, role), actor(request));
     }
 
     public record CreateRequest(String title, String areaCode, List<Map<String, Object>> items) {
@@ -71,14 +87,18 @@ public class HomeworkApiController {
 
     @PutMapping("/{sn}")
     public Map<String, Object> update(HttpServletRequest request, @PathVariable long sn, @RequestBody Map<String, Object> body) {
-        api.requireRole(request, LmsRole.COUNSELOR, LmsRole.TEACHER);
-        return homework.update(sn, body == null ? Map.of() : body, actor(request));
+        LmsRole role = api.requireRole(request, LmsRole.COUNSELOR, LmsRole.TEACHER);
+        homework.requireHomeworkAccess(sn, teacher(request, role), true);
+        homework.update(sn, body == null ? Map.of() : body, actor(request));
+        return homework.detail(sn, teacher(request, role));
     }
 
     @PostMapping("/{sn}/approve")
     public Map<String, Object> approve(HttpServletRequest request, @PathVariable long sn) {
-        api.requireRole(request, LmsRole.COUNSELOR, LmsRole.TEACHER);
-        return homework.approve(sn, actor(request));
+        LmsRole role = api.requireRole(request, LmsRole.COUNSELOR, LmsRole.TEACHER);
+        homework.requireHomeworkAccess(sn, teacher(request, role), true);
+        homework.approve(sn, actor(request));
+        return homework.detail(sn, teacher(request, role));
     }
 
     public record AiRequest(Long diagnosisSn, Long studentSn, String areaCode, Integer count) {
@@ -87,7 +107,13 @@ public class HomeworkApiController {
     @PostMapping("/ai")
     public Map<String, Object> ai(HttpServletRequest request, @RequestBody AiRequest body) {
         LmsRole role = api.requireRole(request, LmsRole.COUNSELOR, LmsRole.TEACHER);
-        if (body != null && body.studentSn() != null) {
+        if (body != null && body.diagnosisSn() != null) {
+            // 진단서로 요청하면 그 진단서의 학생이 담당 반 학생이어야 한다 (없는 진단서는 서비스가 404)
+            Long diagStudent = homework.diagnosisStudent(body.diagnosisSn());
+            if (diagStudent != null) {
+                scope.requireStudent(diagStudent, teacher(request, role));
+            }
+        } else if (body != null && body.studentSn() != null) {
             homework.requireStudentAccess(body.studentSn(), role, actor(request));
         }
         return homework.generateAi(body == null ? null : body.diagnosisSn(), body == null ? null : body.studentSn(), body == null ? null : body.areaCode(),
@@ -100,6 +126,10 @@ public class HomeworkApiController {
     @PostMapping("/{sn}/assign")
     public Map<String, Object> assign(HttpServletRequest request, @PathVariable long sn, @RequestBody AssignRequest body) {
         LmsRole role = api.requireRole(request, LmsRole.COUNSELOR, LmsRole.TEACHER);
+        homework.requireHomeworkAccess(sn, teacher(request, role), false);
+        if (body != null && body.classSn() != null) {
+            scope.requireClass(body.classSn(), teacher(request, role));
+        }
         if (body != null && body.studentSns() != null) {
             for (Long s : body.studentSns()) {
                 homework.requireStudentAccess(s, role, actor(request));
@@ -113,13 +143,13 @@ public class HomeworkApiController {
     public Map<String, Object> assignments(HttpServletRequest request, @RequestParam(required = false) Long studentSn, @RequestParam(required = false) Long classSn,
             @RequestParam(required = false) String status, @RequestParam(required = false) Long homeworkSn,
             @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "20") int size) {
-        api.requireRole(request, LmsRole.COUNSELOR, LmsRole.TEACHER);
-        return homework.listAssignments(studentSn, classSn, status, homeworkSn, page, size);
+        LmsRole role = api.requireRole(request, LmsRole.COUNSELOR, LmsRole.TEACHER);
+        return homework.listAssignments(studentSn, classSn, status, homeworkSn, page, size, teacher(request, role));
     }
 
     @GetMapping("/assignments/{sn}")
     public Map<String, Object> assignment(HttpServletRequest request, @PathVariable long sn) {
-        api.requireRole(request, LmsRole.COUNSELOR, LmsRole.TEACHER);
+        guard(request, sn);
         return homework.assignment(sn);
     }
 

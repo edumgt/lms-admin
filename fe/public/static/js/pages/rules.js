@@ -54,7 +54,7 @@ export function renderRules(view) {
       { headerName: '등록', field: 'created_at', minWidth: 170, valueFormatter: (p) => `${kst(p.value)} · ${p.data.created_by || ''}` },
     ],
     onRowClicked: (row) => openRuleModal(row.sn, load),
-    onPage: () => {},
+    clientPaging: true,
   });
   const renderChips = () => { chips.innerHTML = [['', '전체'], ...Object.entries(KINDS).map(([k, v]) => [k, v])].map(([v, l]) => `<button type="button" class="chip ${state.kind === v ? 'active' : ''}" data-kind="${v}">${l}</button>`).join(''); };
   renderChips();

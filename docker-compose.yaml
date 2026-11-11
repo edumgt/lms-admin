@@ -24,6 +24,9 @@ services:
       AI_CALLBACK_TOKEN: ${AI_CALLBACK_TOKEN:-}
       # lms-student public site: level-test links handed to students point here
       STUDENT_BASE_URL: ${STUDENT_BASE_URL:-http://localhost:8081}
+      # public origin of this admin FE: report PDF links in alimtalk messages point here
+      REPORT_PDF_BASE_URL: ${REPORT_PDF_BASE_URL:-http://localhost}
+      HOMEWORK_OVERDUE_NOTIFY_ENABLED: ${HOMEWORK_OVERDUE_NOTIFY_ENABLED:-true}
       TZ: Asia/Seoul
     # Not published: clients reach the BE only through the FE's nginx proxy.
     expose:

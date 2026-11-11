@@ -56,16 +56,26 @@ export const MENU = [
     ],
   },
   {
-    id: 'ops', label: '운영관리',
+    id: 'admission', label: '상담·진단',
     items: [
       { label: '접수 관리', route: '/intakes' },
       { label: '레벨테스트 응시', route: '/level-tests' },
       { label: '진단서 · 반 배정', route: '/diagnoses' },
+    ],
+  },
+  {
+    id: 'learning', label: '학습운영',
+    items: [
       { label: '학생 관리 (LMS)', route: '/lms-students' },
       { label: '반 운영', route: '/classes' },
       { label: '출석부', route: '/attendance' },
       { label: '숙제 · 오답 피드백', route: '/homework' },
       { label: '학부모 리포트', route: '/reports' },
+    ],
+  },
+  {
+    id: 'ops', label: '운영도구',
+    items: [
       { label: '룰 · 프롬프트', route: '/rules' },
       { label: 'AI 작업 큐', route: '/ai-jobs' },
       { label: '일정 관리', route: '/calendar' },

@@ -13,6 +13,14 @@ const pillOf = (map, s) => `<span class="pill ${map[s]?.pill || 'pill-cancelled'
 const today = () => new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
 const daysAgo = (n) => new Date(Date.now() + 9 * 3600 * 1000 - n * 86400000).toISOString().slice(0, 10);
 
+/** 이번 달부터 거슬러 n 개의 "YYYY-MM". */
+function recentMonths(n) {
+  const out = [];
+  const d = new Date();
+  for (let i = 0; i < n; i++) { out.push(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`); d.setDate(1); d.setMonth(d.getMonth() - 1); }
+  return out;
+}
+
 export function renderReports(view, query = {}) {
   const state = { page: 1, status: '', q: '' };
   view.innerHTML = `
@@ -65,16 +73,17 @@ export function renderReports(view, query = {}) {
     let students = []; let classes = [];
     try { [students, classes] = await Promise.all([api.get('/api/lms-students', { page: 1, size: 100, status: 'ENROLLED' }).then((d) => d.items), api.get('/api/classes', { active: true })]); } catch { /* ignore */ }
     const v = await openFormModal({
-      title: '리포트 생성', message: '학생 한 명 또는 반 전체의 기간 리포트를 만듭니다. 수치는 즉시 집계되고 AI 문구 초안은 잠시 후 채워집니다.',
+      title: '리포트 생성', message: '학생 한 명 또는 반 전체의 기간 리포트를 만듭니다. 수치는 즉시 집계되고 AI 문구 초안은 잠시 후 채워집니다. "월간 요약"을 고르면 그 달 1일~말일 기준으로 만들어지고 PDF 에 주차별 흐름이 들어갑니다.',
       fields: [
         { name: 'studentSn', label: '학생', type: 'select', options: [['', '선택 안 함'], ...students.map((s) => [String(s.sn), `${s.name} (${s.className || '반 없음'})`])] },
         { name: 'classSn', label: '또는 반 전체', type: 'select', options: [['', '선택 안 함'], ...classes.map((c) => [String(c.sn), `${c.name} · ${c.members}명`])] },
+        { name: 'month', label: '월간 요약', type: 'select', options: [['', '사용 안 함 (아래 기간으로)'], ...recentMonths(4).map((m) => [m, `${m} 한 달`])] },
         { name: 'from', label: '시작일', type: 'date', value: daysAgo(6), required: true }, { name: 'to', label: '종료일', type: 'date', value: today(), required: true },
       ], submitLabel: '생성',
     });
     if (!v) return;
     try {
-      const r = await api.post('/api/reports/generate', { studentSn: v.studentSn ? Number(v.studentSn) : null, classSn: !v.studentSn && v.classSn ? Number(v.classSn) : null, from: v.from, to: v.to });
+      const r = await api.post('/api/reports/generate', { studentSn: v.studentSn ? Number(v.studentSn) : null, classSn: !v.studentSn && v.classSn ? Number(v.classSn) : null, from: v.from, to: v.to, month: v.month || null });
       refresh();
       if (r.sn) openReportModal(r.sn, refresh); else await confirmModal('생성 완료', `${(r.generated || []).length}명의 리포트를 만들었습니다.`, { danger: false, submitLabel: '확인' });
     } catch (err) { await confirmModal('실패', err.message, { submitLabel: '확인' }); }
@@ -139,7 +148,7 @@ export async function openReportModal(sn, onChange = () => {}) {
         <h3>집계 수치 <small>코드 산출</small></h3>
         ${metricsHtml(r.metrics)}
         <h3>열람 링크 <small>만료 ${kst(r.viewExpires)}</small></h3>
-        <div class="intake-modal__row" style="margin:0"><input class="input" value="${esc(r.viewUrl)}" readonly style="flex:1;min-width:0"><button type="button" class="btn btn-neutral" data-act="copy">복사</button></div>
+        <div class="intake-modal__row" style="margin:0"><input class="input" value="${esc(r.viewUrl)}" readonly style="flex:1;min-width:0"><button type="button" class="btn btn-neutral" data-act="copy">복사</button><button type="button" class="btn btn-neutral" data-act="pdf" title="방사형 차트 중심 A4 요약 (알림톡 첨부와 같은 문서)">${r.monthly ? '월간 PDF' : 'PDF'}</button></div>
       </section>
       <section class="intake-modal__col">
         <h3>본문 <small>AI 초안 ${r.draftText ? '있음' : JOB[r.aiJobStatus] || '-'}</small></h3>
@@ -157,6 +166,7 @@ export async function openReportModal(sn, onChange = () => {}) {
         ${(r.notifications || []).length ? `<ol class="intake-timeline" style="max-height:160px">${r.notifications.map((n) => `<li><time>${esc(kst(n.createdAt))}</time><div><strong>${esc(n.status)} · ${esc(n.provider || '')}${n.providerMsgId ? ` · ${esc(n.providerMsgId)}` : ''}</strong>${n.error ? `<p>${esc(n.error)}</p>` : ''}<small>${esc(n.recipientPhone)} · ${esc(n.templateCode || '')}</small></div></li>`).join('')}</ol>` : '<p class="hint">아직 발송하지 않았습니다.</p>'}
       </section>`;
     body.querySelector('[data-act="copy"]').addEventListener('click', () => shareLink(r.viewUrl, '리포트 열람 링크'));
+    body.querySelector('[data-act="pdf"]').addEventListener('click', async () => { error.textContent = ''; try { await api.openBlob(`/api/reports/${sn}/pdf`); } catch (err) { error.textContent = err.message; } });
     const f = body.querySelector('[data-form="text"]');
     f.addEventListener('submit', async (e) => { e.preventDefault(); if (!await confirmModal('리포트 승인', '본문을 확정합니다. 승인 후 알림톡을 발송할 수 있습니다.', { danger: false, submitLabel: '승인' })) return; run(() => api.post(`/api/reports/${sn}/approve`, { finalText: f.finalText.value.trim() })); });
     body.querySelector('[data-act="save"]')?.addEventListener('click', () => run(() => api.put(`/api/reports/${sn}/text`, { finalText: f.finalText.value.trim() })));

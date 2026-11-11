@@ -200,6 +200,39 @@ public class IntakeService {
     }
 
     /**
+     * 전화·방문 접수를 운영자가 직접 등록한다 (공개 폼을 거치지 않는 접수). 이미 통화·대면한 건이므로 CONTACTED 로 시작하고 등록자가 담당자가 된다.
+     * 학생 전환은 기존 흐름(convert) 그대로.
+     */
+    @Transactional
+    public Map<String, Object> createByStaff(Map<String, Object> body, String actor) {
+        String kind = body.get("kind") == null ? "CONSULT" : String.valueOf(body.get("kind")).toUpperCase();
+        if (!KINDS.contains(kind)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "kind 는 " + KINDS + " 중 하나여야 합니다.");
+        }
+        String source = body.get("source") == null ? "PHONE" : String.valueOf(body.get("source")).toUpperCase();
+        if (!List.of("PHONE", "VISIT").contains(source)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "source 는 PHONE 또는 VISIT 입니다.");
+        }
+        String name = text(body.get("studentName"), "학생 이름", 50);
+        if (name == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "학생 이름은 필수입니다.");
+        }
+        String phone = str(body.get("guardianPhone")) == null ? "" : str(body.get("guardianPhone")).replaceAll("[^0-9]", "");
+        if (!phone.matches("\\d{9,11}")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "보호자 연락처는 숫자 9~11자리여야 합니다.");
+        }
+        LocalDateTime preferred = parseDateTime(str(body.get("preferredAt")), "preferredAt");
+        jdbc.update("INSERT INTO lms_intake (kind, student_name, student_school, student_grade, guardian_name, guardian_phone, preferred_at, message, source, status, assigned_to, privacy_consent) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'CONTACTED', ?, ?)",
+                kind, name, text(body.get("studentSchool"), "학교", 50), text(body.get("studentGrade"), "학년", 10), text(body.get("guardianName"), "보호자 이름", 50), phone,
+                preferred == null ? null : Timestamp.valueOf(preferred), text(body.get("message"), "메모", 1000), source, actor,
+                Boolean.FALSE.equals(body.get("privacyConsent")) ? "N" : "Y");
+        long sn = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
+        log(sn, null, "CONTACTED", "운영자 직접 등록 (" + source + ")", actor);
+        return detail(sn);
+    }
+
+    /**
      * 접수 → 학생 전환. 보호자는 전화번호로 재사용하고, 학생은 접수 종류에 따라 PROSPECT(상담) / TESTED(레벨테스트 예정) 로 만든다.
      * 이미 전환된 건이면 409. 3단계 레벨테스트 링크 발급은 이 student_sn 을 전제로 한다.
      */

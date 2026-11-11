@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.kh.lms.role.TeacherScope;
 import com.kh.lms.LmsRows;
 import com.kh.lms.ai.AiJobService;
 import com.kh.lms.ai.AiJobType;
@@ -56,8 +57,14 @@ public class ReportService {
     private final String studentBaseUrl;
     private final int viewDays;
 
-    public ReportService(JdbcTemplate jdbc, AiJobService aiJobs, RuleAssetService rules, NotificationService notifications, ObjectMapper json,
-            @Value("${app.student.base-url:http://localhost:8081}") String studentBaseUrl, @Value("${app.report.view-days:30}") int viewDays) {
+    private final ReportPdfService pdfs;
+    private final String pdfBaseUrl;
+
+    public ReportService(JdbcTemplate jdbc, AiJobService aiJobs, RuleAssetService rules, NotificationService notifications, ObjectMapper json, ReportPdfService pdfs,
+            @Value("${app.student.base-url:http://localhost:8081}") String studentBaseUrl, @Value("${app.report.view-days:30}") int viewDays,
+            @Value("${app.report.pdf-base-url:http://localhost}") String pdfBaseUrl) {
+        this.pdfs = pdfs;
+        this.pdfBaseUrl = pdfBaseUrl.replaceAll("/+$", "");
         this.jdbc = jdbc;
         this.aiJobs = aiJobs;
         this.rules = rules;
@@ -69,6 +76,60 @@ public class ReportService {
 
     public String viewUrl(String token) {
         return studentBaseUrl + "/report/" + token;
+    }
+
+    /** 알림톡에 붙이는 PDF 주소 (로그인 없이 열람 토큰으로 내려받는다). */
+    public String pdfUrl(String token) {
+        return pdfBaseUrl + "/api/public/reports/" + token + "/pdf";
+    }
+
+    // ------------------------------------------------------------------ PDF
+
+    /** 한 달 전체(1일~말일)를 덮는 리포트는 월간 요약 양식으로 그린다. */
+    static boolean isMonthly(LocalDate from, LocalDate to) {
+        return from.getDayOfMonth() == 1 && to.equals(from.withDayOfMonth(from.lengthOfMonth()));
+    }
+
+    /** 리포트 PDF. 저장된 집계(생성 시점 스냅샷)를 그리고, 비교용 직전 기간과 월간 주차별 흐름만 추가로 집계한다. */
+    public byte[] pdf(long sn) {
+        Map<String, Object> r = find(sn).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "리포트가 없습니다."));
+        long studentSn = ((Number) r.get("studentSn")).longValue();
+        LocalDate from = LocalDate.parse(String.valueOf(r.get("periodFrom")).substring(0, 10));
+        LocalDate to = LocalDate.parse(String.valueOf(r.get("periodTo")).substring(0, 10));
+        boolean monthly = isMonthly(from, to);
+        LocalDate prevTo = from.minusDays(1);
+        LocalDate prevFrom = monthly ? prevTo.withDayOfMonth(1) : from.minusDays(java.time.temporal.ChronoUnit.DAYS.between(from, to) + 1);
+        Map<String, Object> previous = buildMetrics(studentSn, prevFrom, prevTo);
+        List<ReportPdfService.Week> weeks = new ArrayList<>();
+        if (monthly) {
+            LocalDate start = from;
+            int no = 1;
+            while (!start.isAfter(to)) {
+                LocalDate end = start.plusDays(7 - start.getDayOfWeek().getValue());   // 그 주 일요일
+                if (end.isAfter(to)) {
+                    end = to;
+                }
+                Map<String, Object> w = buildMetrics(studentSn, start, end);
+                weeks.add(new ReportPdfService.Week(no++ + "주차 (" + start.getMonthValue() + "/" + start.getDayOfMonth() + "~" + end.getMonthValue() + "/" + end.getDayOfMonth() + ")",
+                        dbl(((Map<?, ?>) w.get("attendance")).get("rate")), dbl(((Map<?, ?>) w.get("homework")).get("submitRate")), dbl(((Map<?, ?>) w.get("achievement")).get("overallPct"))));
+                start = end.plusDays(1);
+            }
+        }
+        return pdfs.render(r, previous, weeks);
+    }
+
+    /** 공개 PDF: 발송된 리포트만, 열람 기한 안에서. 토큰이 틀리거나 기한이 지나면 404 (존재 여부를 알려 주지 않는다). */
+    public byte[] publicPdf(String token) {
+        List<Long> rows = token == null || !token.matches("[0-9a-f]{32}") ? List.of()
+                : jdbc.queryForList("SELECT sn FROM lms_report WHERE view_token = ? AND status = 'SENT' AND (view_expires IS NULL OR view_expires > NOW())", Long.class, token);
+        if (rows.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "리포트를 찾을 수 없거나 열람 기한이 지났습니다.");
+        }
+        return pdf(rows.get(0));
+    }
+
+    private static Double dbl(Object o) {
+        return o instanceof Number n ? n.doubleValue() : null;
     }
 
     // ------------------------------------------------------------------ 집계 (코드)
@@ -213,9 +274,14 @@ public class ReportService {
 
     // ------------------------------------------------------------------ 조회
 
-    public Map<String, Object> list(String status, String q, Long studentSn, int page, int size) {
+    /** @param teacher 강사 userid 면 담당 반 학생의 리포트만, null 이면 전체 */
+    public Map<String, Object> list(String status, String q, Long studentSn, int page, int size, String teacher) {
         StringBuilder where = new StringBuilder(" WHERE 1=1");
         List<Object> args = new ArrayList<>();
+        if (teacher != null) {
+            where.append(" AND ").append(TeacherScope.STUDENT);
+            args.add(teacher);
+        }
         if (status != null && !status.isBlank()) {
             where.append(" AND r.status = ?");
             args.add(status.toUpperCase());
@@ -245,19 +311,22 @@ public class ReportService {
         return body;
     }
 
-    public Map<String, Object> stats() {
+    /** @param teacher 강사 userid 면 담당 반 학생의 리포트만 집계, null 이면 전체 */
+    public Map<String, Object> stats(String teacher) {
+        String scope = teacher == null ? "1=1" : String.format(TeacherScope.STUDENT_SN_IN, "r.student_sn");
+        Object[] args = teacher == null ? new Object[0] : new Object[] { teacher };
         Map<String, Object> by = new LinkedHashMap<>();
         for (String s : List.of("DRAFT", "APPROVED", "SENT", "FAILED")) {
             by.put(s, 0);
         }
-        for (Map<String, Object> r : jdbc.queryForList("SELECT status, COUNT(*) AS cnt FROM lms_report GROUP BY status")) {
+        for (Map<String, Object> r : jdbc.queryForList("SELECT r.status, COUNT(*) AS cnt FROM lms_report r WHERE " + scope + " GROUP BY r.status", args)) {
             by.put(String.valueOf(r.get("status")), ((Number) r.get("cnt")).intValue());
         }
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("byStatus", by);
-        out.put("awaitingDraft", jdbc.queryForObject("SELECT COUNT(*) FROM lms_report WHERE status = 'DRAFT' AND (draft_text IS NULL OR draft_text = '')", Integer.class));
-        out.put("viewed", jdbc.queryForObject("SELECT COUNT(*) FROM lms_report WHERE status = 'SENT' AND viewed_at IS NOT NULL", Integer.class));
-        out.put("schedules", jdbc.queryForObject("SELECT COUNT(*) FROM lms_report_schedule WHERE active = 'Y'", Integer.class));
+        out.put("awaitingDraft", jdbc.queryForObject("SELECT COUNT(*) FROM lms_report r WHERE r.status = 'DRAFT' AND (r.draft_text IS NULL OR r.draft_text = '') AND " + scope, Integer.class, args));
+        out.put("viewed", jdbc.queryForObject("SELECT COUNT(*) FROM lms_report r WHERE r.status = 'SENT' AND r.viewed_at IS NOT NULL AND " + scope, Integer.class, args));
+        out.put("schedules", jdbc.queryForObject("SELECT COUNT(*) FROM lms_report_schedule r WHERE r.active = 'Y' AND " + scope, Integer.class, args));
         out.put("provider", notifications.provider());
         return out;
     }
@@ -282,6 +351,12 @@ public class ReportService {
             row.put("metrics", null);
         }
         row.put("viewUrl", viewUrl(String.valueOf(row.get("viewToken"))));
+        row.put("pdfUrl", pdfUrl(String.valueOf(row.get("viewToken"))));
+        try {
+            row.put("monthly", isMonthly(LocalDate.parse(String.valueOf(row.get("periodFrom")).substring(0, 10)), LocalDate.parse(String.valueOf(row.get("periodTo")).substring(0, 10))));
+        } catch (RuntimeException e) {
+            row.put("monthly", false);
+        }
         return row;
     }
 
@@ -332,6 +407,7 @@ public class ReportService {
         payload.put("studentName", r.get("studentName"));
         payload.put("period", r.get("periodFrom") + " ~ " + r.get("periodTo"));
         payload.put("url", r.get("viewUrl"));
+        payload.put("pdfUrl", pdfUrl(String.valueOf(r.get("viewToken"))));
         try {
             notifications.send(((Number) r.get("studentSn")).longValue(), sn, phone, "PARENT_REPORT_LINK", payload);
             jdbc.update("UPDATE lms_report SET status = 'SENT', view_expires = GREATEST(COALESCE(view_expires, NOW()), NOW() + INTERVAL ? DAY) WHERE sn = ?", viewDays, sn);

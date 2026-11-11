@@ -28,15 +28,19 @@ const LOCALE_TEXT = {
  * @param {Function} [opts.onRowClicked] (row) => void
  * @param {Function} [opts.onPage]  (page) => void   enables the pager (server-side paging)
  * @param {Function} [opts.onPageSize] (size) => void called when a resize changes how many rows fit
+ * @param {boolean} [opts.clientPaging] the API returns every row at once; page them in the browser
  *
- * Paged grids (onPage) size the PAGE to the screen: read `pageSize` and request that many rows.
+ * Paged grids (onPage or clientPaging) size the PAGE to the screen so the document never scrolls:
+ *  - onPage: server-side paging — read `pageSize` and request that many rows.
+ *  - clientPaging: pass all rows to setData(); the grid shows as many as fit and the pager flips through them
+ *    (sorting still applies to the whole list).
  * Other grids get a fixed height that fills the remaining space and scroll inside the grid.
  */
-export function createDataGrid(container, { columnDefs, onRowClicked, onPage, onPageSize, gridOptions = {} }) {
+export function createDataGrid(container, { columnDefs, onRowClicked, onPage, onPageSize, clientPaging = false, gridOptions = {} }) {
   const gridEl = el('<div class="ag-theme-quartz"></div>');
   const pagerEl = el('<div class="pager"></div>');
   container.append(gridEl, pagerEl);
-  const paged = typeof onPage === 'function';
+  const paged = clientPaging || typeof onPage === 'function';
   const rowH = gridOptions.rowHeight || ROW_H;
 
   /** Viewport space left for the grid + pager, below the grid's top edge. */
@@ -58,6 +62,7 @@ export function createDataGrid(container, { columnDefs, onRowClicked, onPage, on
   let pageSize = paged ? fitRows() : 0;
   if (!paged) gridEl.style.height = `${fitHeight()}px`;
 
+  let gridReady = false; // AG Grid fires pagination events while it is still being created
   const api = window.agGrid.createGrid(gridEl, {
     columnDefs,
     rowData: [],
@@ -70,11 +75,23 @@ export function createDataGrid(container, { columnDefs, onRowClicked, onPage, on
     headerHeight: 44,
     onRowClicked: onRowClicked ? (e) => onRowClicked(e.data) : undefined,
     getRowStyle: onRowClicked ? () => ({ cursor: 'pointer' }) : undefined,
+    ...(clientPaging ? {
+      pagination: true, paginationPageSize: pageSize, paginationPageSizeSelector: false, suppressPaginationPanel: true,
+      onPaginationChanged: () => renderClientPager(),
+    } : {}),
     ...gridOptions,
   });
 
+  gridReady = true;
+
+  /** clientPaging: our pager mirrors AG Grid's own pagination state. */
+  function renderClientPager() {
+    if (!clientPaging || !gridReady) return;
+    renderPager({ page: api.paginationGetCurrentPage() + 1, totalPages: api.paginationGetTotalPages(), totalItems: api.paginationGetRowCount() });
+  }
+
   function renderPager({ page, totalPages, totalItems }) {
-    if (!onPage) {
+    if (!paged) {
       pagerEl.innerHTML = `<span class="info">총 ${fmt.number(totalItems ?? 0)}건</span>`;
       return;
     }
@@ -95,7 +112,9 @@ export function createDataGrid(container, { columnDefs, onRowClicked, onPage, on
 
   pagerEl.addEventListener('click', (e) => {
     const b = e.target.closest('button[data-page]');
-    if (b && !b.disabled) onPage(Number(b.dataset.page));
+    if (!b || b.disabled) return;
+    if (clientPaging) api.paginationGoToPage(Number(b.dataset.page) - 1);
+    else onPage(Number(b.dataset.page));
   });
 
   let resizeTimer = null;
@@ -109,7 +128,8 @@ export function createDataGrid(container, { columnDefs, onRowClicked, onPage, on
       const next = fitRows();
       if (next !== pageSize) {
         pageSize = next;
-        onPageSize?.(next);
+        if (clientPaging) api.setGridOption('paginationPageSize', next);
+        else onPageSize?.(next);
       }
     }, 150);
   }
@@ -140,7 +160,15 @@ export function createDataGrid(container, { columnDefs, onRowClicked, onPage, on
       api.setGridOption('overlayNoRowsTemplate', `<span class="grid-message">${LOCALE_TEXT.noRowsToShow}</span>`);
       api.setGridOption('loading', false);
       api.setGridOption('rowData', rows);
-      renderPager(paging);
+      if (clientPaging) {
+        renderClientPager();
+        // Pages often fill KPI tiles above the grid right after the data arrives, which moves the grid down:
+        // re-measure once the layout settled so the page still fits the screen.
+        requestAnimationFrame(() => {
+          const next = fitRows();
+          if (next !== pageSize) { pageSize = next; api.setGridOption('paginationPageSize', next); }
+        });
+      } else renderPager(paging);
     },
     destroy() {
       window.removeEventListener('resize', onResize);

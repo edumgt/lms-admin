@@ -39,6 +39,7 @@ export function renderHomework(view, query = {}) {
         <button class="btn btn-neutral" type="button" data-act="new">숙제 만들기</button>
         <button class="btn btn-neutral" type="button" data-act="ai">AI 보충 숙제</button>
         <a class="btn btn-neutral" href="#/homework-review">제출 검토</a>
+        <button class="btn btn-neutral" type="button" data-act="overdue" title="마감이 지난 미제출 숙제를 보호자에게 알립니다 (배포 건당 1회)">마감 지남 알림</button>
       </form>
       <div id="grid"></div>
     </div>`;
@@ -88,6 +89,14 @@ export function renderHomework(view, query = {}) {
     try { const d = await api.post('/api/homework', { title: v.title, areaCode: v.areaCode || null, items: parseItems(v.items) }); refresh(); openHomeworkModal(d.sn, refresh); }
     catch (err) { await confirmModal('실패', err.message, { submitLabel: '확인' }); }
   });
+  form.querySelector('[data-act="overdue"]').addEventListener('click', async () => {
+    if (!await confirmModal('마감 지남 알림', '마감이 지났는데 제출하지 않은 숙제를 보호자에게 알림톡으로 알립니다. 최근 7일 안에 마감된 건만, 같은 숙제는 한 번만 보내며 수신 거부 보호자는 제외합니다. 이 알림은 09~21시에 자동으로도 발송됩니다.', { danger: false, submitLabel: '지금 발송' })) return;
+    try {
+      const r = await api.post('/api/homework/overdue/notify', {});
+      await confirmModal('발송 결과', `발송 ${r.sent}건 · 제외 ${r.skipped}건(수신 거부·연락처 없음) · 실패 ${r.failed}건${r.sent + r.skipped + r.failed === 0 ? ' — 새로 알릴 건이 없습니다.' : ''}`, { danger: false, submitLabel: '확인' });
+    } catch (err) { await confirmModal('발송 실패', err.message, { submitLabel: '확인' }); }
+  });
+
   form.querySelector('[data-act="ai"]').addEventListener('click', async () => {
     let students = [];
     try { students = (await api.get('/api/lms-students', { page: 1, size: 100 })).items.filter((s) => ['TESTED', 'ENROLLED'].includes(s.status)); } catch { /* ignore */ }

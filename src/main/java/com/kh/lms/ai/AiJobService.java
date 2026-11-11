@@ -20,6 +20,7 @@ import org.springframework.stereotype.Service;
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
+import com.kh.lms.role.TeacherScope;
 import com.kh.lms.rule.RuleAssetService;
 
 /**
@@ -213,7 +214,8 @@ public class AiJobService {
         return jdbc.queryForList("SELECT event, detail, created_at FROM lms_ai_job_log WHERE job_sn = ? ORDER BY sn", sn);
     }
 
-    public List<Map<String, Object>> list(String status, String jobType, Long studentSn, int limit) {
+    /** @param teacher 강사 userid 면 담당 반 학생의 작업만, null 이면 전체 */
+    public List<Map<String, Object>> list(String status, String jobType, Long studentSn, int limit, String teacher) {
         StringBuilder sql = new StringBuilder("SELECT sn, job_type, student_sn, ref_table, ref_sn, status, attempts, max_attempts, next_attempt_at, external_id, last_error, requested_by, created_at, started_at, finished_at FROM lms_ai_job WHERE 1=1");
         List<Object> args = new ArrayList<>();
         if (status != null && !status.isBlank()) {
@@ -228,13 +230,19 @@ public class AiJobService {
             sql.append(" AND student_sn = ?");
             args.add(studentSn);
         }
+        if (teacher != null) {
+            sql.append(" AND ").append(String.format(TeacherScope.STUDENT_SN_IN, "student_sn"));
+            args.add(teacher);
+        }
         sql.append(" ORDER BY sn DESC LIMIT ").append(Math.min(Math.max(limit, 1), 200));
         return jdbc.queryForList(sql.toString(), args.toArray());
     }
 
-    public Map<String, Object> stats() {
+    /** @param teacher 강사 userid 면 담당 반 학생의 작업만 집계, null 이면 전체 */
+    public Map<String, Object> stats(String teacher) {
         Map<String, Object> m = new LinkedHashMap<>();
-        for (Map<String, Object> r : jdbc.queryForList("SELECT status, COUNT(*) AS n FROM lms_ai_job GROUP BY status")) {
+        String sql = "SELECT status, COUNT(*) AS n FROM lms_ai_job" + (teacher == null ? "" : " WHERE " + String.format(TeacherScope.STUDENT_SN_IN, "student_sn")) + " GROUP BY status";
+        for (Map<String, Object> r : teacher == null ? jdbc.queryForList(sql) : jdbc.queryForList(sql, teacher)) {
             m.put((String) r.get("status"), ((Number) r.get("n")).longValue());
         }
         m.put("adapter", client.name());

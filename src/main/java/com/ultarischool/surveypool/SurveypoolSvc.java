@@ -152,9 +152,9 @@ public class SurveypoolSvc implements com.ultarischool.surveypool.surveypoolMapp
 		return sqlSession.selectList("selectByExampleSp", example);
 	}
 
-	/* 시험지 별 문항 정보 가져오기 */
+	/* 시험지 별 문항 정보 가져오기 — 문항관리 그리드 전용(페이징). 응시 화면은 selectByExample(전체 문항)을 쓴다. */
 	public List<surveypool> selectQstn(surveypoolExample example) {
-		return sqlSession.selectList("selectByExampleSp", example);
+		return sqlSession.selectList("selectByExampleSpPaged", example);
 	}
 
 	@Override

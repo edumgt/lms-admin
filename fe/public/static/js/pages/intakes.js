@@ -43,6 +43,7 @@ export function renderIntakes(view) {
         <input class="input grow" name="q" placeholder="학생 이름 · 보호자 이름 · 연락처" aria-label="검색어">
         <button class="btn btn-primary" type="submit">검색</button>
         <button class="btn btn-neutral" type="reset">초기화</button>
+        <button class="btn btn-neutral" type="button" data-act="new">전화·방문 접수 등록</button>
       </form>
       <div id="grid"></div>
     </div>`;
@@ -122,6 +123,33 @@ export function renderIntakes(view) {
     }
   }
   function refresh() { load(); loadStats(); }
+
+  // 전화·방문으로 받은 접수를 바로 등록 (공개 폼을 거치지 않는 건). 등록 후 상세를 열어 예약·학생 전환으로 이어 간다.
+  form.querySelector('[data-act="new"]').addEventListener('click', async () => {
+    const v = await openFormModal({
+      title: '전화·방문 접수 등록', message: '이미 통화하거나 방문 상담한 건이므로 "연락완료" 상태로 등록되고 담당자는 본인으로 지정됩니다.',
+      fields: [
+        { name: 'source', label: '접수 경로', type: 'select', options: [['PHONE', '전화'], ['VISIT', '방문']] },
+        { name: 'kind', label: '종류', type: 'select', options: Object.entries(KIND) },
+        { name: 'studentName', label: '학생 이름', required: true },
+        { name: 'studentGrade', label: '학년', type: 'select', options: [['', '선택 안 함'], ...GRADES.map((g) => [g, g])] },
+        { name: 'studentSchool', label: '학교' },
+        { name: 'guardianName', label: '보호자 이름' },
+        { name: 'guardianPhone', label: '보호자 연락처', required: true, placeholder: '숫자만 (예: 01012345678)' },
+        { name: 'preferredDate', label: '희망 상담일', type: 'date' },
+        { name: 'preferredTime', label: '희망 시각', type: 'time' },
+        { name: 'message', label: '상담 메모', type: 'textarea', rows: 3 },
+      ], submitLabel: '등록',
+    });
+    if (!v) return;
+    try {
+      const { preferredDate, preferredTime, ...rest } = v;
+      const created = await api.post('/api/intakes', { ...rest, preferredAt: preferredDate ? `${preferredDate}T${preferredTime || '00:00'}` : null });
+      state.page = 1;
+      refresh();
+      openIntakeModal(created.sn, refresh);
+    } catch (err) { await confirmModal('등록 실패', err.message, { submitLabel: '확인' }); }
+  });
 
   refresh();
   return () => grid.destroy();

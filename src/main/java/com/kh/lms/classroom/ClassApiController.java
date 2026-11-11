@@ -52,7 +52,8 @@ public class ClassApiController {
 
     @GetMapping("/{sn}")
     public Map<String, Object> detail(HttpServletRequest request, @PathVariable long sn) {
-        api.requireRole(request, LmsRole.COUNSELOR, LmsRole.TEACHER);
+        LmsRole role = api.requireRole(request, LmsRole.COUNSELOR, LmsRole.TEACHER);
+        classes.requireOwnClass(sn, role, api.claims(request).getSubject());
         return classes.detail(sn);
     }
 

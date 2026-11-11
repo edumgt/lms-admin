@@ -2,6 +2,7 @@ package com.kh.lms.homework;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
@@ -22,6 +23,7 @@ import com.kh.lms.LmsRows;
 import com.kh.lms.ai.AiJobService;
 import com.kh.lms.ai.AiJobType;
 import com.kh.lms.role.LmsRole;
+import com.kh.lms.role.TeacherScope;
 
 import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
@@ -52,11 +54,26 @@ public class HomeworkService {
     private static final String ASSIGN_FROM = " FROM lms_homework_assignment a JOIN lms_homework h ON h.sn = a.homework_sn JOIN lms_student s ON s.sn = a.student_sn "
             + "LEFT JOIN lms_class c ON c.sn = COALESCE(a.class_sn, s.class_sn) LEFT JOIN lms_homework_feedback f ON f.assignment_sn = a.sn LEFT JOIN lms_ai_job fj ON fj.sn = f.ai_job_sn";
 
+    /**
+     * 강사가 볼 수 있는 문항 세트 (별칭 h, 바인드 변수 3개 = 강사 userid × 3):
+     * 본인이 만든 것, 강사가 만들어 승인된 공용 세트(학생 정보 없음), 담당 반 학생에게 배포된 것, 담당 반 학생의 진단으로 만든 AI 세트.
+     */
+    private static final String HW_VISIBLE = "(h.created_by = ? OR (h.source = 'TEACHER' AND h.status = 'APPROVED') "
+            + "OR EXISTS (SELECT 1 FROM lms_homework_assignment va JOIN lms_student s ON s.sn = va.student_sn WHERE va.homework_sn = h.sn AND " + TeacherScope.STUDENT + ") "
+            + "OR EXISTS (SELECT 1 FROM lms_diagnosis vd JOIN lms_student s ON s.sn = vd.student_sn WHERE vd.sn = h.diagnosis_sn AND " + TeacherScope.STUDENT + "))";
+    /** 강사가 고치거나 승인할 수 있는 세트: 본인이 만든 것과 담당 반 학생의 AI 세트 (바인드 변수 2개). */
+    private static final String HW_EDITABLE = "(h.created_by = ? OR EXISTS (SELECT 1 FROM lms_diagnosis vd JOIN lms_student s ON s.sn = vd.student_sn WHERE vd.sn = h.diagnosis_sn AND " + TeacherScope.STUDENT + "))";
+
     private final JdbcTemplate jdbc;
     private final AiJobService aiJobs;
     private final ObjectMapper json;
+    private final com.kh.lms.report.NotificationService notifications;
+    private final int overdueNotifyDays;
 
-    public HomeworkService(JdbcTemplate jdbc, AiJobService aiJobs, ObjectMapper json) {
+    public HomeworkService(JdbcTemplate jdbc, AiJobService aiJobs, ObjectMapper json, com.kh.lms.report.NotificationService notifications,
+            @org.springframework.beans.factory.annotation.Value("${app.homework.overdue-notify-days:7}") int overdueNotifyDays) {
+        this.notifications = notifications;
+        this.overdueNotifyDays = overdueNotifyDays;
         this.jdbc = jdbc;
         this.aiJobs = aiJobs;
         this.json = json;
@@ -64,9 +81,14 @@ public class HomeworkService {
 
     // ------------------------------------------------------------------ 문항 세트
 
-    public Map<String, Object> list(String status, String source, String q, int page, int size) {
+    /** @param teacher 강사 userid 면 {@link #HW_VISIBLE} 범위만, null 이면 전체 */
+    public Map<String, Object> list(String status, String source, String q, int page, int size, String teacher) {
         StringBuilder where = new StringBuilder(" WHERE 1=1");
         List<Object> args = new ArrayList<>();
+        if (teacher != null) {
+            where.append(" AND ").append(HW_VISIBLE);
+            args.addAll(List.of(teacher, teacher, teacher));
+        }
         if (notBlank(status)) {
             where.append(" AND h.status = ?");
             args.add(status.toUpperCase());
@@ -97,19 +119,46 @@ public class HomeworkService {
         return body;
     }
 
-    public Map<String, Object> stats() {
+    /** @param teacher 강사 userid 면 볼 수 있는 세트·담당 반 학생의 배포 건만 집계, null 이면 전체 */
+    public Map<String, Object> stats(String teacher) {
         Map<String, Object> out = new LinkedHashMap<>();
         Map<String, Object> by = new LinkedHashMap<>();
         by.put("DRAFT", 0);
         by.put("APPROVED", 0);
-        for (Map<String, Object> r : jdbc.queryForList("SELECT status, COUNT(*) AS cnt FROM lms_homework GROUP BY status")) {
+        String hwScope = teacher == null ? "1=1" : HW_VISIBLE;
+        Object[] hwArgs = teacher == null ? new Object[0] : new Object[] { teacher, teacher, teacher };
+        for (Map<String, Object> r : jdbc.queryForList("SELECT h.status, COUNT(*) AS cnt FROM lms_homework h WHERE " + hwScope + " GROUP BY h.status", hwArgs)) {
             by.put(String.valueOf(r.get("status")), ((Number) r.get("cnt")).intValue());
         }
         out.put("byStatus", by);
-        out.put("toReview", jdbc.queryForObject("SELECT COUNT(*) FROM lms_homework_assignment WHERE status = 'SUBMITTED'", Integer.class));
-        out.put("overdue", jdbc.queryForObject("SELECT COUNT(*) FROM lms_homework_assignment WHERE status = 'ASSIGNED' AND due_at < NOW()", Integer.class));
-        out.put("feedbackDraft", jdbc.queryForObject("SELECT COUNT(*) FROM lms_homework_feedback WHERE status = 'DRAFT' AND draft_text IS NOT NULL", Integer.class));
+        String scope = teacher == null ? "1=1" : String.format(TeacherScope.STUDENT_SN_IN, "a.student_sn");
+        Object[] args = teacher == null ? new Object[0] : new Object[] { teacher };
+        out.put("toReview", jdbc.queryForObject("SELECT COUNT(*) FROM lms_homework_assignment a WHERE a.status = 'SUBMITTED' AND " + scope, Integer.class, args));
+        out.put("overdue", jdbc.queryForObject("SELECT COUNT(*) FROM lms_homework_assignment a WHERE a.status = 'ASSIGNED' AND a.due_at < NOW() AND " + scope, Integer.class, args));
+        out.put("feedbackDraft", jdbc.queryForObject("SELECT COUNT(*) FROM lms_homework_feedback f JOIN lms_homework_assignment a ON a.sn = f.assignment_sn "
+                + "WHERE f.status = 'DRAFT' AND f.draft_text IS NOT NULL AND " + scope, Integer.class, args));
         return out;
+    }
+
+    /** 강사가 이 문항 세트를 볼 수(edit=false) / 고칠 수(edit=true) 있는지. teacher 가 null 이면 통과, 범위 밖은 403. */
+    public void requireHomeworkAccess(long sn, String teacher, boolean edit) {
+        if (teacher == null) {
+            return;
+        }
+        Object[] args = edit ? new Object[] { sn, teacher, teacher } : new Object[] { sn, teacher, teacher, teacher };
+        Integer n = jdbc.queryForObject("SELECT COUNT(*) FROM lms_homework h WHERE h.sn = ? AND " + (edit ? HW_EDITABLE : HW_VISIBLE), Integer.class, args);
+        if (n == null || n == 0) {
+            if (jdbc.queryForObject("SELECT COUNT(*) FROM lms_homework WHERE sn = ?", Integer.class, sn) == 0) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "숙제가 없습니다.");
+            }
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, edit ? "본인이 만든 숙제나 담당 반 학생의 AI 숙제만 수정·승인할 수 있습니다." : "담당 반과 관련 없는 숙제입니다.");
+        }
+    }
+
+    /** 진단서의 학생 (AI 숙제 요청 권한 확인용). 없으면 null. */
+    public Long diagnosisStudent(long diagnosisSn) {
+        List<Long> rows = jdbc.queryForList("SELECT student_sn FROM lms_diagnosis WHERE sn = ?", Long.class, diagnosisSn);
+        return rows.isEmpty() ? null : rows.get(0);
     }
 
     public Optional<Map<String, Object>> find(long sn) {
@@ -123,9 +172,16 @@ public class HomeworkService {
     }
 
     public Map<String, Object> detail(long sn) {
+        return detail(sn, null);
+    }
+
+    /** @param teacher 강사 userid 면 배포 현황을 담당 반 학생으로 좁힌다 (세트 접근 권한은 requireHomeworkAccess 로 따로 확인) */
+    public Map<String, Object> detail(long sn, String teacher) {
         Map<String, Object> h = find(sn).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "숙제가 없습니다."));
         Map<String, Object> out = new LinkedHashMap<>(h);
-        List<Map<String, Object>> assigns = jdbc.queryForList("SELECT " + ASSIGN_COLUMNS + ASSIGN_FROM + " WHERE a.homework_sn = ? ORDER BY c.name, s.name", sn);
+        List<Map<String, Object>> assigns = teacher == null
+                ? jdbc.queryForList("SELECT " + ASSIGN_COLUMNS + ASSIGN_FROM + " WHERE a.homework_sn = ? ORDER BY c.name, s.name", sn)
+                : jdbc.queryForList("SELECT " + ASSIGN_COLUMNS + ASSIGN_FROM + " WHERE a.homework_sn = ? AND " + TeacherScope.STUDENT + " ORDER BY c.name, s.name", sn, teacher);
         assigns.forEach(this::decorateAssignment);
         out.put("assignments", assigns);
         return out;
@@ -310,9 +366,14 @@ public class HomeworkService {
         return created;
     }
 
-    public Map<String, Object> listAssignments(Long studentSn, Long classSn, String status, Long homeworkSn, int page, int size) {
+    /** @param teacher 강사 userid 면 담당 반 학생의 배포 건만, null 이면 전체 */
+    public Map<String, Object> listAssignments(Long studentSn, Long classSn, String status, Long homeworkSn, int page, int size, String teacher) {
         StringBuilder where = new StringBuilder(" WHERE 1=1");
         List<Object> args = new ArrayList<>();
+        if (teacher != null) {
+            where.append(" AND ").append(TeacherScope.STUDENT);
+            args.add(teacher);
+        }
         if (studentSn != null) {
             where.append(" AND a.student_sn = ?");
             args.add(studentSn);
@@ -553,6 +614,146 @@ public class HomeworkService {
         }
         log.info("feedback for assignment {} {} by {}", assignmentSn, publish ? "published" : "approved", actor);
         return assignment(assignmentSn);
+    }
+
+    // ------------------------------------------------------------------ 회차 숙제 (출석부 "이 회차 숙제" 탭)
+
+    /** 회차 정보 + 이 회차가 맡는 기간: 수업일 0시 ~ 같은 반 다음 수업일 0시(없으면 7일 뒤). 이 기간에 반으로 배포된 숙제가 "이 회차 숙제"다. */
+    private Map<String, Object> sessionWindow(long sessionSn) {
+        List<Map<String, Object>> rows = jdbc.queryForList("SELECT x.sn, x.class_sn AS classSn, x.session_date AS sessionDate, x.homework_plan AS homeworkPlan, x.status, "
+                + "(SELECT MIN(n.session_date) FROM lms_class_session n WHERE n.class_sn = x.class_sn AND n.session_date > x.session_date AND n.status <> 'CANCELLED') AS nextDate "
+                + "FROM lms_class_session x WHERE x.sn = ?", sessionSn);
+        if (rows.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "회차가 없습니다.");
+        }
+        Map<String, Object> x = rows.get(0);
+        LocalDate date = ((java.sql.Date) x.get("sessionDate")).toLocalDate();
+        LocalDate next = x.get("nextDate") == null ? null : ((java.sql.Date) x.get("nextDate")).toLocalDate();
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("sessionSn", sessionSn);
+        out.put("classSn", ((Number) x.get("classSn")).longValue());
+        out.put("sessionDate", date);
+        out.put("nextSessionDate", next);
+        out.put("windowEnd", next == null ? date.plusDays(7) : next);
+        out.put("homeworkPlan", x.get("homeworkPlan"));
+        out.put("status", x.get("status"));
+        return out;
+    }
+
+    /** 이 회차에 배포된 숙제(세트별 제출 현황 + 학생별 상태)와 숙제 계획. canAssign 은 오늘이 이 회차 기간 안일 때만 true. */
+    public Map<String, Object> sessionHomework(long sessionSn) {
+        Map<String, Object> w = sessionWindow(sessionSn);
+        LocalDate date = (LocalDate) w.get("sessionDate");
+        LocalDate end = (LocalDate) w.get("windowEnd");
+        List<Map<String, Object>> rows = jdbc.queryForList("SELECT " + ASSIGN_COLUMNS + ASSIGN_FROM + " WHERE a.class_sn = ? AND a.assigned_at >= ? AND a.assigned_at < ? ORDER BY a.assigned_at, a.homework_sn, s.name",
+                w.get("classSn"), date.atStartOfDay(), end.atStartOfDay());
+        Map<Long, Map<String, Object>> sets = new LinkedHashMap<>();
+        for (Map<String, Object> r : rows) {
+            decorateAssignment(r);
+            long hw = ((Number) r.get("homeworkSn")).longValue();
+            Map<String, Object> set = sets.computeIfAbsent(hw, k -> {
+                Map<String, Object> m = new LinkedHashMap<>();
+                m.put("homeworkSn", k);
+                m.put("title", r.get("homeworkTitle"));
+                m.put("areaCode", r.get("areaCode"));
+                m.put("assignedAt", r.get("assignedAt"));
+                m.put("dueAt", r.get("dueAt"));
+                m.put("assigned", 0);
+                m.put("submitted", 0);
+                m.put("reviewed", 0);
+                m.put("students", new ArrayList<Map<String, Object>>());
+                return m;
+            });
+            String st = String.valueOf(r.get("status"));
+            set.merge("assigned", 1, (a, b) -> (Integer) a + 1);
+            if (!"ASSIGNED".equals(st)) {
+                set.merge("submitted", 1, (a, b) -> (Integer) a + 1);
+            }
+            if ("REVIEWED".equals(st) || "COMPLETED".equals(st)) {
+                set.merge("reviewed", 1, (a, b) -> (Integer) a + 1);
+            }
+            Map<String, Object> s = new LinkedHashMap<>();
+            s.put("assignmentSn", r.get("sn"));
+            s.put("studentSn", r.get("studentSn"));
+            s.put("studentName", r.get("studentName"));
+            s.put("status", st);
+            s.put("score", r.get("score"));
+            s.put("maxScore", r.get("maxScore"));
+            s.put("submittedAt", r.get("submittedAt"));
+            ((List<Map<String, Object>>) set.get("students")).add(s);
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("sessionSn", sessionSn);
+        out.put("classSn", w.get("classSn"));
+        out.put("sessionDate", date.toString());
+        out.put("nextSessionDate", w.get("nextSessionDate") == null ? null : w.get("nextSessionDate").toString());
+        out.put("homeworkPlan", w.get("homeworkPlan"));
+        LocalDate today = LocalDate.now();
+        out.put("canAssign", !"CANCELLED".equals(w.get("status")) && !today.isBefore(date) && today.isBefore(end));
+        out.put("defaultDueAt", end.atTime(9, 0).format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss")));
+        out.put("homeworks", new ArrayList<>(sets.values()));
+        return out;
+    }
+
+    /** 이 회차의 숙제로 반 전체에 배포. 마감 기본값은 다음 수업일 09:00. 지난 회차·휴강 회차에는 배포할 수 없다(배포 시각으로 회차를 가리기 때문). */
+    @Transactional
+    public Map<String, Object> assignForSession(long sessionSn, long homeworkSn, String dueAt, String actor) {
+        Map<String, Object> s = sessionHomework(sessionSn);
+        if (!Boolean.TRUE.equals(s.get("canAssign"))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "수업일부터 다음 수업 전까지만 이 회차 숙제로 배포할 수 있습니다. 지난 회차는 숙제 화면에서 배포하세요.");
+        }
+        int n = assign(homeworkSn, ((Number) s.get("classSn")).longValue(), null, dueAt == null || dueAt.isBlank() ? String.valueOf(s.get("defaultDueAt")) : dueAt, actor);
+        Map<String, Object> out = sessionHomework(sessionSn);
+        out.put("assigned", n);
+        return out;
+    }
+
+    // ------------------------------------------------------------------ 마감 지남 알림
+
+    /**
+     * 마감이 지났는데 제출하지 않은 숙제를 보호자에게 알린다 (알림톡 어댑터, 템플릿 HOMEWORK_OVERDUE).
+     * 배포 건당 한 번만 보내고(lms_notification 에 SENT 이력이 있으면 건너뜀), 재원생·수신 동의 보호자만, 최근 N일 안에 마감된 건만 대상이다.
+     * @param teacher 강사 userid 면 담당 반 학생만, null 이면 전체
+     * @return {sent, skipped(수신 거부·연락처 없음), failed}
+     */
+    public Map<String, Object> notifyOverdue(String teacher, String actor) {
+        String sql = "SELECT a.sn, a.student_sn AS studentSn, a.due_at AS dueAt, h.title, s.name, g.phone, g.alimtalk_optin AS optin "
+                + "FROM lms_homework_assignment a JOIN lms_homework h ON h.sn = a.homework_sn JOIN lms_student s ON s.sn = a.student_sn LEFT JOIN lms_guardian g ON g.sn = s.guardian_sn "
+                + "WHERE a.status = 'ASSIGNED' AND a.due_at IS NOT NULL AND a.due_at < NOW() AND a.due_at >= NOW() - INTERVAL ? DAY AND s.status = 'ENROLLED' "
+                + "AND NOT EXISTS (SELECT 1 FROM lms_notification n WHERE n.template_code = 'HOMEWORK_OVERDUE' AND n.student_sn = a.student_sn AND n.status = 'SENT' "
+                + "AND JSON_VALUE(n.payload, '$.assignmentSn') = a.sn)"
+                + (teacher == null ? "" : " AND " + TeacherScope.STUDENT) + " ORDER BY a.due_at LIMIT 200";
+        List<Map<String, Object>> rows = teacher == null ? jdbc.queryForList(sql, overdueNotifyDays) : jdbc.queryForList(sql, overdueNotifyDays, teacher);
+        int sent = 0;
+        int skipped = 0;
+        int failed = 0;
+        for (Map<String, Object> r : LmsRows.normalize(rows)) {
+            String phone = (String) r.get("phone");
+            if (phone == null || "N".equals(r.get("optin"))) {
+                skipped++;
+                continue;
+            }
+            Map<String, Object> payload = new LinkedHashMap<>();
+            payload.put("assignmentSn", r.get("sn"));
+            payload.put("studentName", r.get("name"));
+            payload.put("homeworkTitle", r.get("title"));
+            payload.put("dueAt", r.get("dueAt"));
+            try {
+                notifications.send(((Number) r.get("studentSn")).longValue(), null, phone, "HOMEWORK_OVERDUE", payload);
+                sent++;
+            } catch (RuntimeException e) {
+                failed++;
+                log.warn("overdue notice for assignment {} failed: {}", r.get("sn"), e.getMessage());
+            }
+        }
+        if (sent + failed > 0) {
+            log.info("homework overdue notices by {}: sent {}, skipped {}, failed {}", actor, sent, skipped, failed);
+        }
+        Map<String, Object> out = new LinkedHashMap<>();
+        out.put("sent", sent);
+        out.put("skipped", skipped);
+        out.put("failed", failed);
+        return out;
     }
 
     /** 강사는 담당 반 학생의 숙제만. */

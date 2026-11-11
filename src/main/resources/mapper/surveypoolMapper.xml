@@ -162,10 +162,8 @@
 		) q
 	</select>
 
-	<select id="selectByExampleSp"
-		parameterType="com.ultarischool.surveypool.surveypoolExample"
-		resultType="com.ultarischool.surveypool.surveypool">
-
+	<!-- 시험지 문항 전체 (wiz_question 우선, 없으면 문제은행 khtestqstn). 정렬·페이징은 호출하는 select 가 붙인다. -->
+	<sql id="examQuestionRows">
 		select * from (
 			select
 				wq.idx, wq.testcode, wq.subidx, wq.qnum, wq.title,
@@ -194,6 +192,21 @@
 				where wq.testcode = #{svyno} and wq.subidx = #{idx}
 			  )
 		) questions
+	</sql>
+
+	<!-- 응시·미리보기 화면(/examhj, /mexamhj, /mexamhj1)이 쓰므로 반드시 전체 문항을 돌려준다. LIMIT 을 붙이지 말 것. -->
+	<select id="selectByExampleSp"
+		parameterType="com.ultarischool.surveypool.surveypoolExample"
+		resultType="com.ultarischool.surveypool.surveypool">
+		<include refid="examQuestionRows" />
+		order by qnum
+	</select>
+
+	<!-- 시험지별 문항관리(/surveypoolList) 그리드 전용: 서버 페이징 -->
+	<select id="selectByExampleSpPaged"
+		parameterType="com.ultarischool.surveypool.surveypoolExample"
+		resultType="com.ultarischool.surveypool.surveypool">
+		<include refid="examQuestionRows" />
 		order by qnum
 		LIMIT ${rowStart-1}, #{displayRowCount}
 	</select>

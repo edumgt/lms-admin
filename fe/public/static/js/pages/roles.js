@@ -30,7 +30,7 @@ export function renderRoles(view) {
       { headerName: '담당 반', field: 'classCount', minWidth: 90, valueFormatter: (p) => (p.value ? `${p.value}개` : '-') },
     ],
     onRowClicked: (row) => edit(row),
-    onPage: () => {},
+    clientPaging: true,
   });
   let classes = [];
   async function load() {

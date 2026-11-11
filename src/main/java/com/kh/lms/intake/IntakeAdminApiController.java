@@ -81,6 +81,13 @@ public class IntakeAdminApiController {
                 .collect(Collectors.toList());
     }
 
+    /** 전화·방문 접수 직접 등록. {kind?, source: PHONE|VISIT, studentName, guardianPhone, guardianName?, studentSchool?, studentGrade?, preferredAt?, message?} */
+    @PostMapping
+    public Map<String, Object> create(HttpServletRequest request, @RequestBody Map<String, Object> body) {
+        api.requireRole(request, LmsRole.COUNSELOR);
+        return intakes.createByStaff(body == null ? Map.of() : body, actor(request));
+    }
+
     @GetMapping("/{sn}")
     public Map<String, Object> detail(HttpServletRequest request, @PathVariable long sn) {
         api.requireRole(request, LmsRole.COUNSELOR);

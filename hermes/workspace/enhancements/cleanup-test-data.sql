@@ -25,5 +25,7 @@ DELETE FROM lms_ai_job_log;
 DELETE FROM lms_ai_job;
 DELETE FROM lms_staff_role;              -- 역할 오버라이드(테스트로 준 TEACHER 등)
 DELETE FROM wiz_member WHERE id = 'lmskim01';
+DELETE FROM wiz_member WHERE id LIKE 'lmsdemo__';   -- 시드 학습 계정 (tools/seed/seed_demo.py)
+DELETE FROM wiz_admin WHERE id LIKE 'tch0__';        -- 시드 강사 계정
 SET FOREIGN_KEY_CHECKS = 1;
 -- AUTO_INCREMENT 를 1 로 되돌리려면 각 테이블에 ALTER TABLE ... AUTO_INCREMENT = 1; (선택)

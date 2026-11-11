@@ -47,7 +47,7 @@ export function renderClasses(view, query = {}) {
       { headerName: '상태', field: 'status', minWidth: 90, cellRenderer: (p) => (p.value === 'ACTIVE' ? '<span class="pill pill-done">운영</span>' : '<span class="pill pill-cancelled">종료</span>') },
     ],
     onRowClicked: (row) => openClassModal(row.sn, load),
-    onPage: () => {},
+    clientPaging: true,
   });
   myRole().then((r) => { if (r === 'OWNER') form.querySelector('[data-act="new"]').hidden = false; });
   form.active.addEventListener('change', load);
@@ -173,6 +173,45 @@ export async function openAttendanceModal(sessionSn, onChange = () => {}) {
   const head = wrap.querySelector('.record-modal__head');
   const error = wrap.querySelector('.form-error');
   async function run(fn) { error.textContent = ''; try { render(await fn()); onChange(); } catch (err) { error.textContent = err.message; } }
+  let pane = 'test';
+  const HW_ST = { ASSIGNED: ['미제출', 'pill-received'], SUBMITTED: ['제출', 'pill-contacted'], REVIEWED: ['검토완료', 'pill-reserved'], COMPLETED: ['완료', 'pill-done'] };
+  /** "이 회차 숙제" 탭: 숙제 계획 + 수업일~다음 수업 전까지 이 반에 배포된 숙제와 학생별 제출 현황, 그리고 배포. */
+  async function loadHomework() {
+    const box = body.querySelector('[data-pane="hw"]');
+    if (!box) return;
+    try {
+      const [h, approved] = await Promise.all([api.get(`/api/sessions/${sessionSn}/homework`), api.get('/api/homework', { status: 'APPROVED', page: 1, size: 100 }).then((r) => r.items)]);
+      const given = new Set(h.homeworks.map((x) => x.homeworkSn));
+      // AI 보충 세트는 학생 한 명용이라 반 전체 배포 목록에서 뺀다 (숙제 화면에서 개별 배포)
+      const options = approved.filter((x) => !given.has(x.sn) && x.source !== 'AI');
+      box.innerHTML = `
+        <h3>숙제 계획</h3>
+        <p class="intake-modal__message" style="margin:0 0 10px">${h.homeworkPlan ? esc(h.homeworkPlan) : '<span class="hint">계획이 없습니다. 왼쪽 "회차 정보"에서 입력할 수 있습니다.</span>'}</p>
+        <h3>배포된 숙제 <small>${h.homeworks.length}건 · ${esc(h.sessionDate)} ~ ${esc(h.nextSessionDate || '다음 수업')} 전</small></h3>
+        ${h.homeworks.length ? `<div class="intake-timeline" style="max-height:250px">${h.homeworks.map((x) => `
+          <div style="padding:8px 0;border-bottom:1px solid var(--line)">
+            <div class="intake-modal__row" style="margin:0"><a class="cell-link" href="#/homework?sn=${x.homeworkSn}" data-leave><b>${esc(x.title)}</b></a><span class="grow"></span><small class="hint">제출 ${x.submitted}/${x.assigned} · 마감 ${esc(x.dueAt ? String(x.dueAt).slice(5, 16) : '없음')}</small></div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${x.students.map((st) => `<span class="pill ${HW_ST[st.status]?.[1] || ''}" title="${esc(st.score === null || st.score === undefined ? '' : `${Number(st.score)} / ${Number(st.maxScore)}`)}">${esc(st.studentName)} · ${esc(HW_ST[st.status]?.[0] || st.status)}</span>`).join('')}</div>
+          </div>`).join('')}</div>` : '<p class="hint">이 회차에 배포된 숙제가 없습니다.</p>'}
+        <h3>숙제 배포</h3>
+        ${h.canAssign ? `<form class="intake-modal__action" data-form="hw">
+          <label>승인된 숙제<select class="select" name="homeworkSn" required style="min-width:100%"><option value="">선택</option>${options.map((x) => `<option value="${x.sn}">${esc(x.title)} · ${x.itemCount ?? '?'}문항</option>`).join('')}</select></label>
+          <label>마감<input class="input" type="datetime-local" name="dueAt" value="${esc(String(h.defaultDueAt).replace(' ', 'T').slice(0, 16))}"></label>
+          <div class="intake-modal__row"><span class="hint">반 전체(현재 소속)에게 배포합니다. 마감 기본값은 다음 수업일 09:00.</span><span class="grow"></span><button type="submit" class="btn btn-primary">배포</button></div>
+        </form>` : '<p class="hint">수업일부터 다음 수업 전까지만 이 회차 숙제로 배포할 수 있습니다. 지난 회차는 숙제 화면에서 배포하세요.</p>'}`;
+      box.querySelectorAll('[data-leave]').forEach((a) => a.addEventListener('click', close));
+      box.querySelector('[data-form="hw"]')?.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const f = e.currentTarget;
+        error.textContent = '';
+        try {
+          const r = await api.post(`/api/sessions/${sessionSn}/homework`, { homeworkSn: Number(f.homeworkSn.value), dueAt: f.dueAt.value ? `${f.dueAt.value.replace('T', ' ')}:00` : null });
+          if (!r.assigned) error.textContent = '새로 배포된 학생이 없습니다 (이미 배포된 숙제).';
+          loadHomework();
+        } catch (err) { error.textContent = err.message; }
+      });
+    } catch (err) { box.innerHTML = `<p class="error-box">${esc(err.message)}</p>`; }
+  }
   function render(d) {
     head.querySelector('h2').textContent = `출석부 · ${d.className} ${d.sessionNo}회차`;
     head.querySelector('p').textContent = `${d.sessionDate} ${hm(d.startTime)}${d.startTime ? `~${hm(d.endTime)}` : ''} · ${SESSION[d.status]?.label || d.status}${d.topic ? ` · ${d.topic}` : ''}`;
@@ -192,6 +231,11 @@ export async function openAttendanceModal(sessionSn, onChange = () => {}) {
         <div class="intake-modal__row"><button type="button" class="btn btn-neutral" data-status="${cancelled ? 'PLANNED' : 'CANCELLED'}">${cancelled ? '휴강 취소' : '휴강 처리'}</button><button type="button" class="btn btn-neutral" data-act="topic">주제·숙제 계획</button></div>
       </section>
       <section class="intake-modal__col">
+        <div class="chips" role="tablist" aria-label="회차 기록" style="margin-bottom:10px">
+          <button type="button" class="chip ${pane === 'test' ? 'active' : ''}" role="tab" aria-selected="${pane === 'test'}" data-pane-tab="test">데일리 테스트</button>
+          <button type="button" class="chip ${pane === 'hw' ? 'active' : ''}" role="tab" aria-selected="${pane === 'hw'}" data-pane-tab="hw">이 회차 숙제</button>
+        </div>
+        <div data-pane="test" ${pane === 'test' ? '' : 'hidden'}>
         <h3>데일리 테스트 <small>${testNames.length}건</small></h3>
         ${testNames.length ? `<div class="intake-timeline" style="max-height:220px"><table class="score-table"><thead><tr><th>이름</th>${testNames.map((n) => `<th title="${esc(n)}">${esc(n)}<br><small>${esc(AREA_LABEL[tests[n].areaCode] || tests[n].areaCode || '')} / ${tests[n].maxScore}</small></th>`).join('')}</tr></thead><tbody>
           ${d.students.map((s) => `<tr><td>${esc(s.name)}</td>${testNames.map((n) => `<td>${tests[n].rows[s.studentSn] ?? '<span class="hint">-</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '<p class="hint">기록된 테스트가 없습니다.</p>'}
@@ -203,7 +247,16 @@ export async function openAttendanceModal(sessionSn, onChange = () => {}) {
           </tbody></table></div>
           <div class="intake-modal__row"><span class="hint">같은 이름의 테스트를 다시 저장하면 덮어씁니다.</span><span class="grow"></span><button type="submit" class="btn btn-primary">점수 저장</button></div>
         </form>
+        </div>
+        <div data-pane="hw" ${pane === 'hw' ? '' : 'hidden'}><p class="hint">불러오는 중…</p></div>
       </section>`;
+    body.querySelectorAll('[data-pane-tab]').forEach((b) => b.addEventListener('click', () => {
+      pane = b.dataset.paneTab;
+      body.querySelectorAll('[data-pane-tab]').forEach((x) => { x.classList.toggle('active', x === b); x.setAttribute('aria-selected', String(x === b)); });
+      body.querySelectorAll('[data-pane]').forEach((x) => { x.hidden = x.dataset.pane !== pane; });
+      if (pane === 'hw') loadHomework();
+    }));
+    if (pane === 'hw') loadHomework();
     const attForm = body.querySelector('[data-form="att"]');
     attForm.querySelector('[data-act="all-present"]')?.addEventListener('click', () => { d.students.forEach((s) => { const r = attForm.querySelector(`input[name="st-${s.studentSn}"][value="PRESENT"]`); if (r && !attForm.querySelector(`input[name="st-${s.studentSn}"]:checked`)) r.checked = true; }); });
     attForm.addEventListener('submit', (e) => {
@@ -258,7 +311,7 @@ export function renderAttendance(view, query = {}) {
       { headerName: '주제', field: 'topic', minWidth: 200, valueFormatter: (p) => dash(p.value) },
     ],
     onRowClicked: (row) => openAttendanceModal(row.sn, load),
-    onPage: () => {},
+    clientPaging: true,
   });
   async function load() {
     grid.loading();

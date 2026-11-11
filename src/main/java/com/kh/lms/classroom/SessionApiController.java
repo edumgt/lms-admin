@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.kh.api.ApiSupport;
+import com.kh.lms.homework.HomeworkService;
 import com.kh.lms.role.LmsRole;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -28,6 +29,7 @@ import jakarta.servlet.http.HttpServletRequest;
  * PUT   /api/sessions/{sn}/attendance {items:[{studentSn,status,note?}]}
  * PUT   /api/sessions/{sn}/daily-tests {testName, areaCode?, maxScore, items:[{studentSn, score}]}
  * PATCH /api/sessions/{sn} {status?, topic?, material?, homeworkPlan?}
+ * GET   /api/sessions/{sn}/homework                 이 회차 숙제 (계획 + 배포·제출 현황)   POST {homeworkSn, dueAt?} 반 전체 배포
  */
 @RestController
 @RequestMapping("/api/sessions")
@@ -35,10 +37,38 @@ public class SessionApiController {
 
     private final ClassService classes;
     private final ApiSupport api;
+    private final HomeworkService homework;
 
-    public SessionApiController(ClassService classes, ApiSupport api) {
+    public SessionApiController(ClassService classes, ApiSupport api, HomeworkService homework) {
         this.classes = classes;
         this.api = api;
+        this.homework = homework;
+    }
+
+    /** 이 회차 숙제: 숙제 계획 + 수업일~다음 수업 전까지 이 반에 배포된 숙제와 제출 현황. */
+    @GetMapping("/{sn}/homework")
+    public Map<String, Object> homework(HttpServletRequest request, @PathVariable long sn) {
+        LmsRole role = api.requireRole(request, LmsRole.COUNSELOR, LmsRole.TEACHER);
+        Map<String, Object> x = classes.session(sn);
+        classes.requireOwnClass(((Number) x.get("classSn")).longValue(), role, api.claims(request).getSubject());
+        return homework.sessionHomework(sn);
+    }
+
+    public record SessionHomeworkRequest(Long homeworkSn, String dueAt) {
+    }
+
+    /** 승인된 숙제 세트를 이 회차 숙제로 반 전체에 배포 (마감 기본값: 다음 수업일 09:00). */
+    @org.springframework.web.bind.annotation.PostMapping("/{sn}/homework")
+    public Map<String, Object> assignHomework(HttpServletRequest request, @PathVariable long sn, @RequestBody SessionHomeworkRequest body) {
+        LmsRole role = api.requireRole(request, LmsRole.COUNSELOR, LmsRole.TEACHER);
+        Map<String, Object> x = classes.session(sn);
+        String me = api.claims(request).getSubject();
+        classes.requireOwnClass(((Number) x.get("classSn")).longValue(), role, me);
+        if (body == null || body.homeworkSn() == null) {
+            throw new ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "homeworkSn 이 필요합니다.");
+        }
+        homework.requireHomeworkAccess(body.homeworkSn(), com.kh.lms.role.TeacherScope.of(role, me), false);
+        return homework.assignForSession(sn, body.homeworkSn(), body.dueAt(), me);
     }
 
     @GetMapping

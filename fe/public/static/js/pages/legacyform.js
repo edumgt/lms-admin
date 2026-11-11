@@ -77,6 +77,12 @@ function control(field, record, lists, isNew) {
   }
 }
 
+/** Fields that need the full work-area width; everything else flows into as many columns as fit. */
+function isWideField(field) {
+  if (field.wide !== undefined) return field.wide;
+  return field.type === 'richtext' || field.type === 'multitext' || (field.type === 'textarea' && (field.rows || 4) > 6);
+}
+
 function fieldMarkup(field, record, lists, isNew) {
   return `<label class="student-detail__field" for="f-${field.name}">
     <span>${esc(field.label)}${field.required ? ' <b class="req">*</b>' : ''}</span>
@@ -173,10 +179,12 @@ export function renderLegacyForm(cfg) {
         ${extras ? `<div class="toolbar" style="margin:0">${extras}</div>` : ''}
       </div>
       ${isStudentDetail ? studentDetailMarkup({ cfg, fields, record, lists, isNew, listHash, extras, canDelete }) : `<div class="fit-scroll">
-      <form class="card form-grid" novalidate>
+      <form class="card form-grid form-grid--cols" novalidate>
         ${fields.map((f) => `
-          <label for="f-${f.name}">${esc(f.label)}${f.required ? ' <span class="req">*</span>' : ''}</label>
-          <div>${control(f, record, lists, isNew)}${f.help ? `<p class="hint">${esc(f.help)}</p>` : ''}</div>`).join('')}
+          <div class="form-field${isWideField(f) ? ' form-field--wide' : ''}">
+            <label for="f-${f.name}">${esc(f.label)}${f.required ? ' <span class="req">*</span>' : ''}</label>
+            <div>${control(f, record, lists, isNew)}${f.help ? `<p class="hint">${esc(f.help)}</p>` : ''}</div>
+          </div>`).join('')}
         <p class="form-error" role="alert"></p>
         <div class="form-actions">
           <a class="btn btn-neutral" href="${listHash}">목록</a>

@@ -5,6 +5,7 @@ import { esc, fmt } from '../dom.js';
 import { createDataGrid, rowNumberCol } from '../grid.js';
 import { confirmModal, openFormModal } from '../modal.js';
 import { areaTable, isOwner, kst, pill } from './levelTests.js';
+import { printHtml } from '../print.js';
 
 const DIAG_STATUS = { DRAFT: { label: '초안', pill: 'pill-reserved' }, CONFIRMED: { label: '확정', pill: 'pill-done' } };
 const JOB = { QUEUED: '대기', RUNNING: '생성중', SUCCEEDED: '완료', FAILED: '실패', DEAD: '중단' };
@@ -100,7 +101,7 @@ export async function openDiagnosisModal(sn, onChange = () => {}) {
     <section class="record-modal__panel" role="dialog" aria-modal="true" aria-label="진단서">
       <header class="record-modal__head"><div><h2>진단서 #${esc(sn)}</h2><p>불러오는 중…</p></div><button type="button" class="record-modal__close" data-close aria-label="닫기">×</button></header>
       <div class="record-modal__body intake-modal__body"></div>
-      <footer class="record-modal__actions"><p class="form-error" role="alert"></p><button type="button" class="btn btn-neutral" data-close>닫기</button></footer>
+      <footer class="record-modal__actions"><p class="form-error" role="alert"></p><button type="button" class="btn btn-neutral" data-act="print" disabled>인쇄 · PDF 저장</button><button type="button" class="btn btn-neutral" data-close>닫기</button></footer>
     </section>`;
   document.body.append(wrap);
   const close = () => { document.removeEventListener('keydown', onKey); wrap.remove(); };
@@ -110,6 +111,10 @@ export async function openDiagnosisModal(sn, onChange = () => {}) {
   wrap.querySelector('.record-modal__close').focus();
   const body = wrap.querySelector('.intake-modal__body');
   const head = wrap.querySelector('.record-modal__head p');
+  let current = null;
+  const printBtn = wrap.querySelector('[data-act="print"]');
+  // 화면에 보이는 문구(저장 전 수정분 포함)를 그대로 출력한다.
+  printBtn.addEventListener('click', () => { if (current) printDiagnosis({ ...current, summaryText: body.querySelector('[name=summaryText]')?.value ?? current.summaryText }); });
   const error = wrap.querySelector('.form-error');
   const owner = await isOwner();
   let rule = null;
@@ -121,6 +126,8 @@ export async function openDiagnosisModal(sn, onChange = () => {}) {
     try { render(await fn(), await classesList()); onChange(); } catch (err) { error.textContent = err.message; }
   }
   function render(d, classes) {
+    current = d;
+    printBtn.disabled = false;
     const draft = d.status === 'DRAFT';
     head.textContent = `${d.studentName} · ${d.studentGrade || ''} · ${kst(d.createdAt)} 생성 · ${DIAG_STATUS[d.status]?.label || d.status}`;
     const weak = (d.weakAreas || []).filter((w) => w.level && w.level !== 'A').map((w) => `${w.label || w.area} ${num(w.pct)}%`);
@@ -168,6 +175,37 @@ export async function openDiagnosisModal(sn, onChange = () => {}) {
     body.querySelector('a')?.addEventListener('click', close);
   }
   try { render(await api.get(`/api/diagnoses/${sn}`), await classesList()); } catch (err) { body.innerHTML = `<p class="error-box">${esc(err.message)}</p>`; }
+}
+
+/** 진단서 출력 (A4 한 장): 학부모 상담 때 건네는 용도라 운영 정보(작업 번호·AI 상태)는 빼고 결과와 설명만 담는다. */
+function printDiagnosis(d) {
+  const AREA = { GRAMMAR: '문법', VOCAB: '어휘', READING: '독해', LISTENING: '듣기', WRITING: '쓰기', OTHER: '기타' };
+  const areas = Object.entries(d.areaScores || {}).filter(([, a]) => Number(a.max) > 0);
+  const pctAll = d.maxScore ? Math.round(d.totalScore * 1000 / d.maxScore) / 10 : null;
+  const weak = (d.weakAreas || []).filter((w) => w.level && w.level !== 'A').map((w) => w.label || AREA[w.area] || w.area);
+  const level = d.status === 'CONFIRMED' ? d.recommendLevel : `${dash(d.recommendLevel)} (권장)`;
+  const cls = d.confirmedClassName || (d.recommendClassName ? `${d.recommendClassName} (권장)` : '상담 후 안내');
+  const html = `
+    <div class="head"><div><h1>레벨테스트 진단서</h1><small>${esc(d.testTitle || '입학 레벨테스트')}</small></div><small>발행 ${new Date().toISOString().slice(0, 10)}</small></div>
+    <dl><dt>학생</dt><dd>${esc(d.studentName)}</dd><dt>학교 · 학년</dt><dd>${esc([d.studentSchool, d.studentGrade].filter(Boolean).join(' · ') || '-')}</dd>
+        <dt>채점일</dt><dd>${esc(d.scoredAt ? String(d.scoredAt).slice(0, 10) : '-')}</dd><dt>진단 상태</dt><dd>${d.status === 'CONFIRMED' ? '확정' : '초안 (확정 전)'}</dd></dl>
+    <div class="tiles">
+      <div class="tile"><small>총점</small><div class="big">${d.totalScore === null || d.totalScore === undefined ? '-' : `${num(d.totalScore)}<span style="font-size:11pt;font-weight:500"> / ${num(d.maxScore)}</span>`}</div></div>
+      <div class="tile"><small>정답률</small><div class="big">${pctAll === null ? '-' : `${num(pctAll)}%`}</div></div>
+      <div class="tile"><small>레벨</small><div class="big">${esc(level)}</div></div>
+      <div class="tile"><small>배정 반</small><div style="font-size:11pt;font-weight:700;line-height:1.3;margin-top:3pt">${esc(cls)}</div></div>
+    </div>
+    <h2>영역별 결과</h2>
+    <table><thead><tr><th style="width:60pt">영역</th><th class="num" style="width:70pt">점수</th><th class="num" style="width:54pt">정답률</th><th></th><th style="width:44pt">수준</th></tr></thead><tbody>
+      ${areas.map(([k, a]) => `<tr><td>${esc(AREA[k] || k)}</td><td class="num">${num(a.score)} / ${num(a.max)}</td><td class="num">${num(a.pct)}%</td><td><div class="bar"><i style="width:${Math.max(0, Math.min(100, Number(a.pct) || 0))}%"></i></div></td><td>${esc(dash(a.level))}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">영역별 점수가 없습니다.</td></tr>'}
+    </tbody></table>
+    <h2>보완이 필요한 영역</h2>
+    <p>${weak.length ? esc(weak.join(', ')) : '<span class="muted">전 영역이 고르게 우수합니다.</span>'}</p>
+    <h2>진단 설명</h2>
+    <p>${d.summaryText ? esc(d.summaryText) : '<span class="muted">작성된 설명이 없습니다.</span>'}</p>
+    <div class="sign"><div>상담일 <span>&nbsp;</span></div><div>담당 <span>&nbsp;</span></div></div>
+    <footer>점수와 수준은 학원 채점 기준으로 계산한 값이며, 설명 문구는 담당자가 확인한 내용입니다.</footer>`;
+  printHtml(`진단서_${d.studentName}`, html);
 }
 
 async function newClassForm(level = '') {

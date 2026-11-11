@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.kh.lms.LmsRows;
+import com.kh.lms.role.TeacherScope;
 
 /**
  * LMS 학생(lms_student)·보호자(lms_guardian) 관리 (요구사항 2-3, 4단계).
@@ -28,10 +29,10 @@ public class LmsStudentService {
     public static final List<String> STATUSES = List.of("PROSPECT", "TESTED", "ENROLLED", "LEAVE", "WITHDRAWN");
     private static final String COLUMNS = "s.sn, s.userid, s.name, s.school, s.grade, s.phone, s.guardian_sn AS guardianSn, s.status, s.level_code AS levelCode, s.class_sn AS classSn, "
             + "s.enrolled_at AS enrolledAt, s.memo, s.created_at AS createdAt, s.updated_at AS updatedAt, g.name AS guardianName, g.phone AS guardianPhone, g.relation AS guardianRelation, "
-            + "g.alimtalk_optin AS alimtalkOptin, c.name AS className, c.level_code AS classLevel, COALESCE(m.name, u.username) AS accountName, "
+            + "g.alimtalk_optin AS alimtalkOptin, c.name AS className, c.level_code AS classLevel, m.name AS accountName, "
             + "(SELECT a.status FROM lms_test_attempt a WHERE a.student_sn = s.sn ORDER BY a.sn DESC LIMIT 1) AS lastAttemptStatus, "
             + "(SELECT d.status FROM lms_diagnosis d WHERE d.student_sn = s.sn ORDER BY d.sn DESC LIMIT 1) AS lastDiagnosisStatus";
-    private static final String FROM = " FROM lms_student s LEFT JOIN lms_guardian g ON g.sn = s.guardian_sn LEFT JOIN lms_class c ON c.sn = s.class_sn LEFT JOIN wiz_member m ON m.id = s.userid LEFT JOIN usert u ON u.userid = s.userid";
+    private static final String FROM = " FROM lms_student s LEFT JOIN lms_guardian g ON g.sn = s.guardian_sn LEFT JOIN lms_class c ON c.sn = s.class_sn LEFT JOIN wiz_member m ON m.id = s.userid";
 
     private final JdbcTemplate jdbc;
 
@@ -39,9 +40,14 @@ public class LmsStudentService {
         this.jdbc = jdbc;
     }
 
-    public Map<String, Object> list(String status, String levelCode, Long classSn, String q, int page, int size) {
+    /** @param teacher 강사 userid 면 담당 반 학생만, null 이면 전체 */
+    public Map<String, Object> list(String status, String levelCode, Long classSn, String q, int page, int size, String teacher) {
         StringBuilder where = new StringBuilder(" WHERE 1=1");
         List<Object> args = new ArrayList<>();
+        if (teacher != null) {
+            where.append(" AND ").append(TeacherScope.STUDENT);
+            args.add(teacher);
+        }
         if (notBlank(status)) {
             where.append(" AND s.status = ?");
             args.add(status.toUpperCase());
@@ -78,19 +84,22 @@ public class LmsStudentService {
         return body;
     }
 
-    public Map<String, Object> stats() {
+    /** @param teacher 강사 userid 면 담당 반 학생만 집계, null 이면 전체 */
+    public Map<String, Object> stats(String teacher) {
+        String scope = teacher == null ? "1=1" : TeacherScope.STUDENT;
+        Object[] args = teacher == null ? new Object[0] : new Object[] { teacher };
         Map<String, Object> by = new LinkedHashMap<>();
         for (String s : STATUSES) {
             by.put(s, 0);
         }
-        for (Map<String, Object> r : jdbc.queryForList("SELECT status, COUNT(*) AS cnt FROM lms_student GROUP BY status")) {
+        for (Map<String, Object> r : jdbc.queryForList("SELECT s.status, COUNT(*) AS cnt FROM lms_student s WHERE " + scope + " GROUP BY s.status", args)) {
             by.put(String.valueOf(r.get("status")), ((Number) r.get("cnt")).intValue());
         }
         Map<String, Object> out = new LinkedHashMap<>();
         out.put("byStatus", by);
         out.put("total", by.values().stream().mapToInt(v -> (Integer) v).sum());
-        out.put("enrolledNoClass", jdbc.queryForObject("SELECT COUNT(*) FROM lms_student WHERE status = 'ENROLLED' AND class_sn IS NULL", Integer.class));
-        out.put("noAccount", jdbc.queryForObject("SELECT COUNT(*) FROM lms_student WHERE status = 'ENROLLED' AND (userid IS NULL OR userid = '')", Integer.class));
+        out.put("enrolledNoClass", jdbc.queryForObject("SELECT COUNT(*) FROM lms_student s WHERE s.status = 'ENROLLED' AND s.class_sn IS NULL AND " + scope, Integer.class, args));
+        out.put("noAccount", jdbc.queryForObject("SELECT COUNT(*) FROM lms_student s WHERE s.status = 'ENROLLED' AND (s.userid IS NULL OR s.userid = '') AND " + scope, Integer.class, args));
         return out;
     }
 
@@ -165,9 +174,9 @@ public class LmsStudentService {
         }
         String userid = b.containsKey("userid") ? opt(b.get("userid"), "계정", 30) : (String) s.get("userid");
         if (userid != null && !userid.equals(s.get("userid"))) {
-            // 학생 사이트(lms-student) 로그인은 wiz_member, 레거시 수강생 관리는 usert. 둘 중 하나에 있으면 연결 허용.
-            if (jdbc.queryForObject("SELECT (SELECT COUNT(*) FROM wiz_member WHERE id = ?) + (SELECT COUNT(*) FROM usert WHERE userid = ?)", Integer.class, userid, userid) == 0) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "학습 계정이 없습니다 (학생 사이트 회원 또는 수강생 계정): " + userid);
+            // 수강생 계정은 wiz_member 한 곳에만 있다 (학생 사이트 로그인·수강생 관리 공통). usert 는 수강생 테이블이 아니다.
+            if (jdbc.queryForObject("SELECT COUNT(*) FROM wiz_member WHERE id = ?", Integer.class, userid) == 0) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "학습 계정이 없습니다 (수강생 계정): " + userid);
             }
             List<Long> dup = jdbc.queryForList("SELECT sn FROM lms_student WHERE userid = ? AND sn <> ?", Long.class, userid, sn);
             if (!dup.isEmpty()) {
@@ -253,16 +262,15 @@ public class LmsStudentService {
         return detail(sn);
     }
 
-    /** 학습 계정 검색 (연결용): 학생 사이트 회원(wiz_member) + 레거시 수강생(usert). 같은 아이디는 한 번만. */
+    /** 학습 계정 검색 (연결용): 수강생 테이블(wiz_member)만 본다. */
     public List<Map<String, Object>> searchAccounts(String q) {
         if (q == null || q.strip().length() < 2) {
             return List.of();
         }
         String like = "%" + q.strip() + "%";
-        return LmsRows.normalize(jdbc.queryForList("SELECT x.userid, x.username, x.mobile, x.source, (SELECT s.sn FROM lms_student s WHERE s.userid = x.userid LIMIT 1) AS linkedStudentSn FROM ("
-                + "SELECT m.id AS userid, m.name AS username, m.hphone AS mobile, 'MEMBER' AS source FROM wiz_member m WHERE m.id LIKE ? OR m.name LIKE ? OR m.hphone LIKE ? "
-                + "UNION SELECT u.userid, u.username, u.mobile, 'USERT' FROM usert u WHERE (u.signout IS NULL OR u.signout <> 'Y') AND (u.userid LIKE ? OR u.username LIKE ? OR u.mobile LIKE ?) "
-                + "AND NOT EXISTS (SELECT 1 FROM wiz_member m2 WHERE m2.id = u.userid)) x ORDER BY x.username LIMIT 20", like, like, like, like, like, like));
+        return LmsRows.normalize(jdbc.queryForList("SELECT m.id AS userid, m.name AS username, m.hphone AS mobile, 'MEMBER' AS source, "
+                + "(SELECT s.sn FROM lms_student s WHERE s.userid = m.id LIMIT 1) AS linkedStudentSn "
+                + "FROM wiz_member m WHERE m.id LIKE ? OR m.name LIKE ? OR m.hphone LIKE ? ORDER BY m.name, m.id LIMIT 20", like, like, like));
     }
 
     // --- helpers -----------------------------------------------------------

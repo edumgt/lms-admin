@@ -94,6 +94,24 @@ export const api = {
   put: (path, body) => request('PUT', path, { body }),
   patch: (path, body) => request('PATCH', path, { body }),
   del: (path) => request('DELETE', path),
+  /** Authenticated binary GET (PDF …) opened in a new tab; the tab is opened first so popup blockers allow it. */
+  async openBlob(path) {
+    const tab = window.open('', '_blank');
+    try {
+      const res = await fetch(new URL(path, window.location.origin), { headers: auth.token ? { Authorization: `Bearer ${auth.token}` } : {}, credentials: 'same-origin' });
+      if (!res.ok) {
+        let message = `요청에 실패했습니다. (${res.status})`;
+        try { message = (await res.json()).message || message; } catch { /* not json */ }
+        throw new ApiError(res.status, message);
+      }
+      const url = URL.createObjectURL(await res.blob());
+      if (tab) tab.location = url; else window.location.assign(url);
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    } catch (err) {
+      tab?.close();
+      throw err;
+    }
+  },
   form: (method, path, formData) => formRequest(method, path, formData),
 
   async login(userid, userpw) {
