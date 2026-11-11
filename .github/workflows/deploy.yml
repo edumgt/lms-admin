@@ -1,0 +1,36 @@
+name: Deploy LMS admin
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-lms-admin-production
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install deployment key
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H 43.201.229.188 >> ~/.ssh/known_hosts
+      - name: Sync and deploy
+        run: |
+          rsync -az --delete \
+            --exclude '.git/' --exclude '.github/' --exclude '.env' \
+            -e 'ssh -i ~/.ssh/id_ed25519 -o IdentitiesOnly=yes' \
+            ./ ubuntu@43.201.229.188:/home/ubuntu/lms-admin/
+          ssh -i ~/.ssh/id_ed25519 -o IdentitiesOnly=yes ubuntu@43.201.229.188 \
+            'bash /home/ubuntu/lms-admin/deploy/server/deploy.sh'

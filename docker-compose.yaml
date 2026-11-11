@@ -47,6 +47,11 @@ services:
       - "${FE_PORT:-80}:80"
     depends_on:
       - be
+    networks:
+      default: {}
+      lms_web:
+        aliases:
+          - lms-admin-fe
 
 volumes:
   app_logs:
@@ -57,3 +62,8 @@ networks:
   shared_mariadb:
     external: true
     name: shared-mariadb-network
+  # Shared with the server's Caddy reverse proxy. It must already exist;
+  # deploy/server/deploy.sh creates it before starting the stack.
+  lms_web:
+    external: true
+    name: lms-web

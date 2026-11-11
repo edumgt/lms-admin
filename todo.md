@@ -1,4 +1,4 @@
-# TODO — lms-admin (2026-11-11 17:30 갱신)
+# TODO — lms-admin (2026-11-11 16:52 갱신)
 
 ## 현재 상태
 - 1단계 기반 → 2단계 접수 관리 → 3단계 레벨테스트·채점·진단서·반 배정 → 4단계 학생 관리·반 운영·출석부(4c4d5bd) → 대시보드 LMS 타일(4482044) → 5단계 숙제·오답 피드백(afb173e) → 6단계 학부모 리포트·알림톡(Mock)(598574c) → **7단계 운영 도구 완료·커밋**: `#/rules` 룰·프롬프트, `#/ai-jobs` AI 큐 모니터, `#/roles` LMS 역할(회원관리 메뉴), `LmsExceptionAdvice`, 대시보드 타일 9개, 테스트 데이터 정리 SQL. 학생 쪽 제출·리포트 열람 화면은 lms-student 에 구현됨(계정 연결 기준 `wiz_member.id`).
@@ -18,6 +18,11 @@
 - **그리드 페이징 규칙**: 서버 페이징이면 `onPage`, 전체 행을 한 번에 받는 목록이면 `clientPaging: true`. `onPage: () => {}` 같은 빈 핸들러는 쓰지 않는다(전체 행이 펼쳐져 페이지 스크롤 발생).
 
 ## 최근 작업 기록
+- **2026-11-11 16:52 KST — 운영 도메인·HTTPS·GitHub Actions 자동 배포 구성**
+  - `lms.edumgt.co.kr`을 관리자 FE로 Caddy 역방향 프록시하고 Let’s Encrypt 인증서를 발급했다. 공개 URL을 `REPORT_PDF_BASE_URL=https://lms.edumgt.co.kr`로, 학생 사이트 URL을 `STUDENT_BASE_URL=https://stu.edumgt.co.kr`로 운영 환경 변수에 설정했다.
+  - `lms-web` 외부 Docker 네트워크와 안정적인 `lms-admin-fe` 별칭을 추가했다. Caddy는 이 네트워크로만 FE에 연결하고, 컨테이너 포트는 서버 loopback에만 바인딩한다.
+  - `.github/workflows/deploy.yml`은 `main` 푸시 및 수동 실행에서 소스를 서버에 동기화한 뒤 Compose를 재기동한다. 서버 전용 `.env`와 GitHub Actions `DEPLOY_SSH_KEY` 시크릿으로 민감값을 저장소에서 분리했다.
+  - 검증: `docker compose config --quiet`, 외부 `https://lms.edumgt.co.kr` HTTP 200, 유효한 Let’s Encrypt 인증서 확인. 화면 기능·상세 라우팅·차트 코드에는 변경이 없어 해당 UI 회귀 점검 대상은 아니다.
 - **2026-11-11 17:30 KST — 수강생 테이블 통합, 운영 보강 4종, 리포트 PDF(방사형 차트)·월간 요약, 화이트 모드 글자색**
   - **수강생 테이블 통합(`leens1` 기준)**: `leens1` 은 `wiz_member`(88건)에만 있고 `usert` 에는 관리자 `superadmin` 1건뿐이라 옮길 수강생 데이터는 없었다(`lms_student.userid` 중 `wiz_member` 에 없는 계정 0건). 수강생 관리 목록·상세·수정·삭제·엑셀 업로드는 이미 `wiz_member` 였고, 남아 있던 `usert` 의존만 정리했다: ① 학습 계정 검색·연결 검증(`LmsStudentService`)을 `wiz_member` 전용으로, ② `/studentSave` 의 신규 등록이 `usert` 에 넣던 것(목록·로그인 어디에도 안 나오는 계정 생성)을 400 으로 차단 — 신규는 학생 사이트 회원가입·재원생 엑셀 업로드로만. `usert` 테이블 자체는 지우지 않았다(레거시 강사·관리자 화면과 lms-student 매퍼가 참조). 호출되지 않는 `usert` 쿼리(sms.xml, cosuser.xml 등)는 그대로 둠.
   - **전화·방문 접수 직접 등록**: `POST /api/intakes`(COUNSELOR 이상) + 접수 관리 "전화·방문 접수 등록" 버튼. `CONTACTED` 로 시작, 등록자가 담당자, 연락처는 숫자만 저장, 이후 학생 전환은 기존 흐름.
