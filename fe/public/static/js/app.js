@@ -17,6 +17,7 @@ import { renderExamResults } from './pages/examResults.js';
 import { renderCalendar } from './pages/calendar.js';
 import { renderClassDetail } from './pages/classDetail.js';
 import { renderHwpTool } from './pages/hwpTool.js';
+import { renderIntakes } from './pages/intakes.js';
 
 // Detail/form screens migrated from JSP: pattern -> { title, menu route to highlight, render(view, id) }
 const FORM_ROUTES = [
@@ -46,6 +47,7 @@ const FORM_ROUTES = [
 
 const ROUTES = {
   '/dashboard': { title: '대시보드', render: renderDashboard },
+  '/intakes': { title: '접수 관리', render: renderIntakes },
   '/students': { title: '수강생 관리', render: renderStudents },
   '/courses': { title: '강좌정보관리', render: renderCourses },
   '/stats/monthly': { title: '월별 추이', render: renderMonthlyStats },

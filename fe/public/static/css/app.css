@@ -553,3 +553,59 @@ body.side-collapsed .nav-group ul { display: none; }
 .record-modal__body { min-height: 0; overflow: auto; padding: 14px 18px; }.record-modal__fields { display: grid; grid-template-columns: minmax(120px, .42fr) minmax(0, 1fr); margin: 0; border-top: 1px solid rgb(11 11 11 / .10); }.record-modal__fields dt, .record-modal__fields dd { min-width: 0; margin: 0; padding: 10px 12px; border-bottom: 1px solid rgb(11 11 11 / .10); }.record-modal__fields dt { background: #f0efeb; color: #52514e; font-size: 12px; font-weight: 600; }.record-modal__fields dd { overflow: hidden; color: #0b0b0b; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
 .record-modal__actions { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid rgb(11 11 11 / .10); }.record-modal__actions .btn { min-height: 32px; padding: 6px 11px; font-size: 12px; }
 @media (max-width: 700px) { .record-modal { padding: 12px; }.record-modal__panel { max-height: calc(100dvh - 24px); }.record-modal__fields { grid-template-columns: 110px minmax(0, 1fr); } }
+
+/* ---- 접수 관리 (pages/intakes.js) ---- */
+.intake-kpis { display: flex; gap: 10px; flex-wrap: wrap; }
+.intake-kpi { display: inline-flex; flex-direction: column; min-width: 96px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.intake-kpi small { color: var(--ink-3); font-size: 11px; font-weight: 600; }
+.intake-kpi b { font-size: 18px; font-variant-numeric: tabular-nums; }
+.intake-kpi.is-warn { border-color: rgb(245 158 11 / .55); }
+.intake-kpi.is-warn b { color: #f59e0b; }
+.intake-toolbar .select, .intake-toolbar .input[type=date] { width: auto; }
+.intake-toolbar__tilde { color: var(--ink-3); }
+.chips { display: inline-flex; gap: 4px; padding: 3px; border-radius: 999px; background: var(--brand-soft); }
+.chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 12px; border: 0; border-radius: 999px; background: transparent; color: var(--ink-2); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.chip b { font-variant-numeric: tabular-nums; }
+.chip:hover { color: var(--ink); }
+.chip.active { background: var(--brand); color: #06111d; }
+.chip:focus-visible { outline: none; box-shadow: var(--focus); }
+.pill-received { background: rgb(36 196 179 / .16); color: #5fe0d0; box-shadow: inset 0 0 0 1px rgb(36 196 179 / .35); }
+.pill-contacted { background: rgb(59 130 246 / .16); color: #7fb0ff; box-shadow: inset 0 0 0 1px rgb(59 130 246 / .35); }
+.pill-reserved { background: rgb(245 158 11 / .16); color: #f8bd4f; box-shadow: inset 0 0 0 1px rgb(245 158 11 / .35); }
+.pill-done { background: rgb(34 197 94 / .16); color: #6fdc92; box-shadow: inset 0 0 0 1px rgb(34 197 94 / .35); }
+.pill-cancelled { background: rgb(148 163 184 / .16); color: #a9b8c8; box-shadow: inset 0 0 0 1px rgb(148 163 184 / .35); }
+.record-modal__panel .pill-received { color: #0f766e; }.record-modal__panel .pill-contacted { color: #1d4ed8; }.record-modal__panel .pill-reserved { color: #b45309; }.record-modal__panel .pill-done { color: #15803d; }.record-modal__panel .pill-cancelled { color: #475569; }
+.intake-modal .record-modal__panel { width: min(1080px, 100%); max-height: min(860px, calc(100dvh - 48px)); }
+.intake-modal__body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 24px; }
+.intake-modal__col { min-width: 0; }
+.intake-modal__col h3 { margin: 14px 0 8px; color: #52514e; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.intake-modal__col h3:first-child { margin-top: 0; }
+.intake-modal__col h3 small { margin-left: 6px; font-weight: 600; color: #7a7974; text-transform: none; }
+.intake-modal__fields dd { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.intake-modal__message { margin: 0; padding: 10px 12px; min-height: 64px; border: 1px solid rgb(11 11 11 / .10); border-radius: 8px; background: #f6f5f1; font-size: 13px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
+.intake-modal__message .hint, .intake-modal .hint { color: #7a7974; font-size: 12.5px; }
+.intake-modal__row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 10px; }
+.intake-modal__action { display: grid; gap: 8px; }
+.intake-modal__action label { display: grid; gap: 4px; font-size: 12px; font-weight: 600; color: #52514e; }
+.intake-modal__action .req { color: var(--danger); }
+.intake-modal .input, .intake-modal .select { height: 32px; background: #fff; color: #0b0b0b; border: 1px solid rgb(11 11 11 / .18); box-shadow: none; }
+.intake-modal .select { min-width: 220px; }
+.intake-modal .btn-neutral { background: #f0efeb; color: #0b0b0b; box-shadow: inset 0 0 0 1px rgb(11 11 11 / .12); }
+.intake-modal .btn-neutral:hover { background: #e6e4de; }
+.intake-modal .btn[disabled] { opacity: .5; cursor: not-allowed; }
+.intake-modal .record-modal__actions { justify-content: space-between; }
+.intake-modal .record-modal__actions .form-error { flex: 1; margin: 0; }
+.intake-steps { display: flex; gap: 6px; margin: 0 0 12px; padding: 0; list-style: none; }
+.intake-steps li { flex: 1; display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 6px; background: #f0efeb; color: #7a7974; font-size: 12px; font-weight: 600; }
+.intake-steps li span { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: #d9d7d0; color: #fff; font-size: 11px; }
+.intake-steps li.done { color: #15803d; }.intake-steps li.done span { background: #22c55e; }
+.intake-steps li.current { background: #e0f7f4; color: #0f766e; }.intake-steps li.current span { background: var(--brand); color: #06111d; }
+.intake-steps.is-cancelled { align-items: center; gap: 10px; color: #475569; font-size: 12.5px; }
+.intake-timeline { margin: 0; padding: 0; list-style: none; max-height: 260px; overflow: auto; border: 1px solid rgb(11 11 11 / .10); border-radius: 8px; }
+.intake-timeline li { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 10px; padding: 8px 12px; border-bottom: 1px solid rgb(11 11 11 / .08); font-size: 12.5px; }
+.intake-timeline li:last-child { border-bottom: 0; }
+.intake-timeline time { color: #7a7974; font-variant-numeric: tabular-nums; }
+.intake-timeline strong { font-weight: 600; }
+.intake-timeline p { margin: 2px 0 0; color: #3b3a37; white-space: pre-wrap; }
+.intake-timeline small { display: block; margin-top: 2px; color: #9a9893; }
+@media (max-width: 1100px) { .intake-modal__body { grid-template-columns: 1fr; } }

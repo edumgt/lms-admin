@@ -92,6 +92,7 @@ export const api = {
   get: (path, query) => request('GET', path, { query }),
   post: (path, body) => request('POST', path, { body }),
   put: (path, body) => request('PUT', path, { body }),
+  patch: (path, body) => request('PATCH', path, { body }),
   del: (path) => request('DELETE', path),
   form: (method, path, formData) => formRequest(method, path, formData),
 

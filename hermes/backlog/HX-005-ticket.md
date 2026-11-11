@@ -43,3 +43,8 @@ Tech Lead 에이전트 제안. 사람이 검토 후 `hermes-fleet approve <repo>
 - 진단서: 채점 후 `lms_diagnosis` DRAFT 생성 + `AiJobService.enqueue(AiJobType.DIAGNOSIS, studentSn, "lms_diagnosis", diagnosisSn, input)` 로 설명 문구 요청. 결과 반영은 `AiJobResultHandler` 구현체(type=DIAGNOSIS)를 `@Component` 로 추가해 `summary_text` 갱신.
 - 반 배정: `CLASS_PLACEMENT` 규칙으로 `recommend_class_sn` 표시, 대표(OWNER)만 `confirmed_class_sn` 확정 → `lms_student.class_sn`, `lms_class_student`.
 - 스키마 원본: lms-student `src/main/resources/db/migration/V001__lms_v1_core.sql`. 이 레포에서 DDL 을 실행하지 말 것.
+
+## 진행 메모 (2026-11-11, 사람 직접 구현)
+
+- 전반부 **접수 관리** 완료: `com.kh.lms.intake.{IntakeService, IntakeAdminApiController}` (`/api/intakes` 목록·stats·assignees·상세·status/assign PATCH·PUT·convert), FE `pages/intakes.js` + 메뉴 "운영관리 > 접수 관리". curl 로 전이 검증(RECEIVED→RESERVED 409, RESERVED 에 reservedAt 필수 400, DONE→CANCELLED 409), TEACHER 403, convert 중복 409 확인.
+- 후반부 **자동채점·진단서·반 배정**은 미착수 (3단계). 티켓 status 는 proposed 유지 — 크루에 맡기려면 `hermes-fleet approve lms-admin HX-005`, 단 접수 관리 부분은 이미 구현됐으니 범위를 자동채점 이후로 좁혀 줄 것.
