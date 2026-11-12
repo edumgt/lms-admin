@@ -29,7 +29,7 @@ public class LmsStudentService {
     public static final List<String> STATUSES = List.of("PROSPECT", "TESTED", "ENROLLED", "LEAVE", "WITHDRAWN");
     private static final String COLUMNS = "s.sn, s.userid, s.name, s.school, s.grade, s.phone, s.guardian_sn AS guardianSn, s.status, s.level_code AS levelCode, s.class_sn AS classSn, "
             + "s.enrolled_at AS enrolledAt, s.memo, s.created_at AS createdAt, s.updated_at AS updatedAt, g.name AS guardianName, g.phone AS guardianPhone, g.relation AS guardianRelation, "
-            + "g.alimtalk_optin AS alimtalkOptin, c.name AS className, c.level_code AS classLevel, m.name AS accountName, "
+            + "g.alimtalk_optin AS alimtalkOptin, c.name AS className, c.level_code AS classLevel, m.id AS onlineId, m.name AS accountName, "
             + "(SELECT a.status FROM lms_test_attempt a WHERE a.student_sn = s.sn ORDER BY a.sn DESC LIMIT 1) AS lastAttemptStatus, "
             + "(SELECT d.status FROM lms_diagnosis d WHERE d.student_sn = s.sn ORDER BY d.sn DESC LIMIT 1) AS lastDiagnosisStatus";
     private static final String FROM = " FROM lms_student s LEFT JOIN lms_guardian g ON g.sn = s.guardian_sn LEFT JOIN lms_class c ON c.sn = s.class_sn LEFT JOIN wiz_member m ON m.id = s.userid";

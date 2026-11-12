@@ -126,7 +126,7 @@ button, input, select { font-family: inherit; }
   --line-strong: rgb(11 11 11 / .18);
   --surface: #fcfcfb;
 }
-.student-detail { flex: 1; min-height: 0; display: grid; grid-template-rows: clamp(260px, 36vh, 346px) minmax(0, 1fr); gap: 14px; }
+.student-detail { flex: 1; min-height: 0; display: grid; grid-template-rows: clamp(260px, 36vh, 346px) minmax(0, 1fr); gap: 14px; --student-ink: #0b0b0b; --student-muted: #65645f; --student-card: #fff; --student-soft: #f5f5f3; --student-line: #e7e6e1; --student-badge-bg: #e9f4f2; --student-badge-ink: #086b65; --student-overdue-bg: #fbe8e6; --student-overdue-ink: #a52b25; --student-notice: #f5f8fb; }
 .student-detail .card { margin: 0; border-color: rgb(11 11 11 / .10); border-radius: 10px; box-shadow: none; background: #fcfcfb; }
 .student-detail__profile { min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; align-items: stretch; gap: 10px; overflow: hidden; padding: 14px 16px !important; }
 .student-detail__profile-head, .student-detail__history-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
@@ -148,12 +148,59 @@ button, input, select { font-family: inherit; }
 .student-detail__actions .btn { min-height: 32px; padding: 6px 11px; font-size: 12px; }
 .student-detail__history { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); padding: 14px 16px; overflow: hidden; }
 .student-detail__tabs { display: inline-flex; gap: 2px; padding: 2px; border-radius: 7px; background: #f0efeb; }
+.student-detail__tabs { max-width: 100%; min-width: 0; overflow-x: auto; white-space: nowrap; }
 .student-detail__tabs button { min-height: 30px; padding: 5px 11px; border: 0; border-radius: 5px; background: transparent; color: #52514e; font: inherit; font-size: 12px; cursor: pointer; }
 .student-detail__tabs button:hover { background: #e7e6e1; }
 .student-detail__tabs button.active { background: #fcfcfb; color: #0b0b0b; font-weight: 600; box-shadow: 0 1px 2px rgb(0 0 0 / .10); }
 .student-detail__panels, .student-detail__panel { min-height: 0; height: 100%; }
 .student-detail__panel { padding-top: 12px; }
 .student-detail__panel > div { height: 100%; }
+.student-detail__panel--rich { overflow: auto; }
+.student-detail__panel--rich > .student-mypage { height: auto; }
+.student-mypage { display: grid; gap: 12px; padding: 2px 4px 10px 0; color: var(--student-ink); }
+.student-mypage__tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.student-mypage__tile, .student-mypage__card, .student-mypage__month, .student-mypage__details, .student-mypage__notice { border: 1px solid var(--student-line); border-radius: 8px; background: var(--student-card); }
+.student-mypage__tile { display: grid; gap: 5px; min-width: 0; padding: 12px; }
+.student-mypage__tile span, .student-mypage__tile small, .student-mypage__meta, .student-mypage__details small, .student-mypage__field dt { color: var(--student-muted); font-size: 12px; }
+.student-mypage__tile strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 18px; }
+.student-mypage__two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.student-mypage__card { min-width: 0; padding: 14px; }
+.student-mypage h3 { display: flex; justify-content: space-between; margin: 0 0 10px; font-size: 14px; }
+.student-mypage h4 { margin: 14px 0 8px; font-size: 13px; }
+.student-mypage__lead { margin: 0 0 8px; line-height: 1.6; }
+.student-mypage__empty { margin: 8px 0; color: var(--student-muted); }
+.student-mypage__areas { display: grid; gap: 5px; margin-top: 10px; }
+.student-mypage__areas > div { display: grid; grid-template-columns: 1fr auto auto; gap: 12px; border-top: 1px solid var(--student-line); padding-top: 6px; }
+.student-mypage__list, .student-mypage__records, .student-mypage__questions { margin: 0; padding: 0; list-style: none; }
+.student-mypage__list li, .student-mypage__records li { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; border-top: 1px solid var(--student-line); padding: 8px 0; }
+.student-mypage__list li:first-child, .student-mypage__records li:first-child { border-top: 0; }
+.student-mypage__list li small, .student-mypage__records li small { display: block; color: var(--student-muted); font-size: 12px; }
+.student-mypage__records li p { margin: 3px 0; }
+.student-mypage__badge { display: inline-block; flex: none; border-radius: 999px; background: var(--student-badge-bg); color: var(--student-badge-ink); padding: 4px 8px; font-size: 11px; font-weight: 700; }
+.student-mypage__badge.is-overdue { background: var(--student-overdue-bg); color: var(--student-overdue-ink); }
+.student-mypage__details { overflow: hidden; }
+.student-mypage__details summary, .student-mypage__month summary { display: flex; align-items: center; gap: 12px; cursor: pointer; padding: 12px 14px; }
+.student-mypage__details summary > span:nth-child(2) { display: grid; gap: 3px; flex: 1; }
+.student-mypage__details summary > small { margin-left: auto; }
+.student-mypage__detail-body, .student-mypage__month-body { border-top: 1px solid var(--student-line); padding: 12px 14px; }
+.student-mypage__detail-body p { white-space: pre-wrap; }
+.student-mypage__month summary span { color: var(--student-muted); font-size: 12px; }
+.student-mypage__notice { margin: 0; padding: 12px 14px; background: var(--student-notice); }
+.student-mypage__facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; }
+.student-mypage__field { min-width: 0; border-radius: 6px; background: var(--student-soft); padding: 8px; }
+.student-mypage__field dd { margin: 3px 0 0; overflow-wrap: anywhere; }
+.student-mypage__feedback { margin-top: 12px; border-left: 3px solid #0a958b; padding: 4px 12px; }
+.student-mypage__feedback p { margin: 5px 0; }
+.student-mypage__questions { display: grid; gap: 8px; counter-reset: question; }
+.student-mypage__questions li { counter-increment: question; border-radius: 6px; background: var(--student-soft); padding: 10px; }
+.student-mypage__questions li::before { content: counter(question) '. '; font-weight: 700; }
+.student-mypage__questions li small { display: block; margin-top: 5px; }
+.student-mypage__table-wrap { overflow: auto; }
+.student-mypage__table { width: 100%; border-collapse: collapse; }
+.student-mypage__table th, .student-mypage__table td { border-bottom: 1px solid var(--student-line); padding: 10px; text-align: left; }
+.student-mypage__table th { position: sticky; top: 0; background: var(--student-soft); font-size: 12px; }
+@media (max-width: 1100px) { .student-mypage__tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } .student-mypage__two-col { grid-template-columns: 1fr; } }
+@media (max-width: 700px) { .student-mypage__facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .student-mypage__month summary { flex-wrap: wrap; } }
 .student-detail .ag-theme-quartz { --ag-header-background-color: #f0efeb; --ag-header-foreground-color: #52514e; --ag-border-color: rgb(11 11 11 / .10); --ag-row-hover-color: #eaf2fd; --ag-selected-row-background-color: #eaf2fd; --ag-active-color: #2a78d6; --ag-wrapper-border-radius: 8px; }
 .student-detail .pager { margin-top: 8px; }
 .student-detail .pager .info { font-size: 12px; }
@@ -332,6 +379,7 @@ button, input, select { font-family: inherit; }
 :root[data-theme="dark"] .student-detail__tabs { background: #101826; }
 :root[data-theme="dark"] .student-detail__tabs button { color: #bdc9d6; }
 :root[data-theme="dark"] .student-detail__tabs button.active { background: #29394e; color: #fff; }
+:root[data-theme="dark"] .student-detail { --student-ink: #e8edf3; --student-muted: #bdc9d6; --student-card: #172033; --student-soft: #101826; --student-line: #2c3b4f; --student-badge-bg: #123f4b; --student-badge-ink: #78e5d8; --student-overdue-bg: #542d33; --student-overdue-ink: #ffb7ad; --student-notice: #192c3d; }
 
 /* Dark operational canvas: AG Grid has its own background variables, so set
    them explicitly to prevent a white table body inside the navy workspace. */
@@ -524,6 +572,13 @@ body.side-collapsed .nav-group ul { display: none; }
   --ag-wrapper-border-radius: 8px;
 }
 .ag-theme-quartz .cell-link { color: var(--brand); font-weight: 600; cursor: pointer; }
+.student-identity { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; white-space: nowrap; }
+.student-identity__name { flex: 0 0 auto; }
+.student-online-id { display: inline-block; padding: 1px 5px; border-radius: 4px; font-size: 10.5px; font-weight: 600; line-height: 16px; white-space: nowrap; }
+.student-online-id.is-linked { color: #0b6b63; background: rgb(36 196 179 / .15); }
+.student-online-id.is-unlinked { color: #475569; background: rgb(148 163 184 / .18); }
+:root[data-theme="dark"] .student-online-id.is-linked { color: #78e5d8; background: rgb(36 196 179 / .18); }
+:root[data-theme="dark"] .student-online-id.is-unlinked { color: #cbd5e1; background: rgb(148 163 184 / .2); }
 .ag-theme-quartz .num { font-variant-numeric: tabular-nums; }
 .ag-theme-quartz .ag-cell { display: flex; align-items: center; }
 .ag-theme-quartz .ag-right-aligned-cell { justify-content: flex-end; }

@@ -28,6 +28,7 @@ public class IntakeService {
     private static final String COLUMNS = "sn, kind, student_name AS studentName, student_school AS studentSchool, student_grade AS studentGrade, "
             + "guardian_name AS guardianName, guardian_phone AS guardianPhone, preferred_at AS preferredAt, preferred_at2 AS preferredAt2, "
             + "message, source, status, reserved_at AS reservedAt, assigned_to AS assignedTo, student_sn AS studentSn, "
+            + "(SELECT m.id FROM lms_student s JOIN wiz_member m ON m.id = s.userid WHERE s.sn = lms_intake.student_sn) AS onlineId, "
             + "privacy_consent AS privacyConsent, created_at AS createdAt, updated_at AS updatedAt";
 
     private final JdbcTemplate jdbc;
@@ -114,8 +115,9 @@ public class IntakeService {
         out.put("logs", logs);
         Object studentSn = intake.get("studentSn");
         if (studentSn != null) {
-            List<Map<String, Object>> st = jdbc.queryForList("SELECT s.sn, s.name, s.school, s.grade, s.status, s.level_code AS levelCode, "
-                    + "g.name AS guardianName, g.phone AS guardianPhone FROM lms_student s LEFT JOIN lms_guardian g ON g.sn = s.guardian_sn WHERE s.sn = ?",
+            List<Map<String, Object>> st = jdbc.queryForList("SELECT s.sn, s.name, s.school, s.grade, s.status, s.level_code AS levelCode, m.id AS onlineId, "
+                    + "g.name AS guardianName, g.phone AS guardianPhone FROM lms_student s LEFT JOIN lms_guardian g ON g.sn = s.guardian_sn "
+                    + "LEFT JOIN wiz_member m ON m.id = s.userid WHERE s.sn = ?",
                     ((Number) studentSn).longValue());
             out.put("student", st.isEmpty() ? null : st.get(0));
         }

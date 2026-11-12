@@ -49,10 +49,10 @@ public class HomeworkService {
             + "(SELECT COUNT(*) FROM lms_homework_assignment a WHERE a.homework_sn = h.sn AND a.status IN ('REVIEWED','COMPLETED')) AS reviewedCount, "
             + "(SELECT s.name FROM lms_diagnosis d JOIN lms_student s ON s.sn = d.student_sn WHERE d.sn = h.diagnosis_sn) AS diagnosisStudentName";
     private static final String ASSIGN_COLUMNS = "a.sn, a.homework_sn AS homeworkSn, a.student_sn AS studentSn, a.class_sn AS classSn, a.assigned_by AS assignedBy, a.assigned_at AS assignedAt, a.due_at AS dueAt, a.status, "
-            + "a.submitted_at AS submittedAt, a.answers AS answersJson, a.score, a.max_score AS maxScore, h.title AS homeworkTitle, h.area_code AS areaCode, h.status AS homeworkStatus, s.name AS studentName, s.grade AS studentGrade, s.class_sn AS studentClassSn, "
+            + "a.submitted_at AS submittedAt, a.answers AS answersJson, a.score, a.max_score AS maxScore, h.title AS homeworkTitle, h.area_code AS areaCode, h.status AS homeworkStatus, s.name AS studentName, m.id AS onlineId, s.grade AS studentGrade, s.class_sn AS studentClassSn, "
             + "c.name AS className, f.sn AS feedbackSn, f.status AS feedbackStatus, f.draft_text AS feedbackDraft, f.final_text AS feedbackFinal, f.reviewed_by AS feedbackReviewedBy, fj.status AS feedbackJobStatus";
     private static final String ASSIGN_FROM = " FROM lms_homework_assignment a JOIN lms_homework h ON h.sn = a.homework_sn JOIN lms_student s ON s.sn = a.student_sn "
-            + "LEFT JOIN lms_class c ON c.sn = COALESCE(a.class_sn, s.class_sn) LEFT JOIN lms_homework_feedback f ON f.assignment_sn = a.sn LEFT JOIN lms_ai_job fj ON fj.sn = f.ai_job_sn";
+            + "LEFT JOIN wiz_member m ON m.id = s.userid LEFT JOIN lms_class c ON c.sn = COALESCE(a.class_sn, s.class_sn) LEFT JOIN lms_homework_feedback f ON f.assignment_sn = a.sn LEFT JOIN lms_ai_job fj ON fj.sn = f.ai_job_sn";
 
     /**
      * 강사가 볼 수 있는 문항 세트 (별칭 h, 바인드 변수 3개 = 강사 userid × 3):
@@ -676,6 +676,7 @@ public class HomeworkService {
             s.put("assignmentSn", r.get("sn"));
             s.put("studentSn", r.get("studentSn"));
             s.put("studentName", r.get("studentName"));
+            s.put("onlineId", r.get("onlineId"));
             s.put("status", st);
             s.put("score", r.get("score"));
             s.put("maxScore", r.get("maxScore"));

@@ -40,7 +40,7 @@ public class LevelTestService {
     private static final String ATTEMPT_COLUMNS = "a.sn, a.test_sn AS testSn, a.student_sn AS studentSn, a.intake_sn AS intakeSn, a.access_token AS accessToken, "
             + "a.token_expires AS tokenExpires, a.status, a.started_at AS startedAt, a.submitted_at AS submittedAt, a.total_score AS totalScore, a.max_score AS maxScore, "
             + "a.area_scores AS areaScoresJson, a.scored_at AS scoredAt, a.scored_by AS scoredBy, a.created_at AS createdAt, "
-            + "t.title AS testTitle, t.legacy_testcode AS legacyTestcode, t.duration_min AS durationMin, s.name AS studentName, s.grade AS studentGrade, s.school AS studentSchool, s.status AS studentStatus, "
+            + "t.title AS testTitle, t.legacy_testcode AS legacyTestcode, t.duration_min AS durationMin, s.name AS studentName, m.id AS onlineId, s.grade AS studentGrade, s.school AS studentSchool, s.status AS studentStatus, "
             + "(SELECT d.sn FROM lms_diagnosis d WHERE d.attempt_sn = a.sn ORDER BY d.sn DESC LIMIT 1) AS diagnosisSn, "
             + "(SELECT COUNT(*) FROM lms_test_answer x WHERE x.attempt_sn = a.sn AND x.answer IS NOT NULL AND x.answer <> '') AS answeredCount";
 
@@ -182,7 +182,7 @@ public class LevelTestService {
         }
         int safeSize = Math.max(5, Math.min(size, 100));
         int safePage = Math.max(1, page);
-        String from = " FROM lms_test_attempt a JOIN lms_level_test t ON t.sn = a.test_sn JOIN lms_student s ON s.sn = a.student_sn";
+        String from = " FROM lms_test_attempt a JOIN lms_level_test t ON t.sn = a.test_sn JOIN lms_student s ON s.sn = a.student_sn LEFT JOIN wiz_member m ON m.id = s.userid";
         Integer total = jdbc.queryForObject("SELECT COUNT(*)" + from + where, Integer.class, args.toArray());
         args.add(safeSize);
         args.add((safePage - 1) * safeSize);
@@ -214,7 +214,7 @@ public class LevelTestService {
 
     public Optional<Map<String, Object>> findAttempt(long sn) {
         List<Map<String, Object>> rows = jdbc.queryForList("SELECT " + ATTEMPT_COLUMNS
-                + " FROM lms_test_attempt a JOIN lms_level_test t ON t.sn = a.test_sn JOIN lms_student s ON s.sn = a.student_sn WHERE a.sn = ?", sn);
+                + " FROM lms_test_attempt a JOIN lms_level_test t ON t.sn = a.test_sn JOIN lms_student s ON s.sn = a.student_sn LEFT JOIN wiz_member m ON m.id = s.userid WHERE a.sn = ?", sn);
         if (rows.isEmpty()) {
             return Optional.empty();
         }

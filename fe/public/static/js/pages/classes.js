@@ -6,6 +6,7 @@ import { createDataGrid, rowNumberCol } from '../grid.js';
 import { confirmModal, openFormModal } from '../modal.js';
 import { AREA_LABEL, kst, myRole } from './levelTests.js';
 import { STUDENT_STATUS } from './lmsStudents.js';
+import { onlineAccountBadge, onlineAccountText, studentIdentityHtml } from '../studentIdentity.js';
 
 const SESSION = { PLANNED: { label: '예정', pill: 'pill-received' }, HELD: { label: '진행', pill: 'pill-done' }, CANCELLED: { label: '휴강', pill: 'pill-cancelled' } };
 export const ATT = { PRESENT: '출석', LATE: '지각', ABSENT: '결석', EXCUSED: '공결' };
@@ -117,7 +118,7 @@ export async function openClassModal(sn, onChange = () => {}) {
       <section class="intake-modal__col">
         <h3>학생 <small>${d.students.length}명</small></h3>
         <div class="intake-timeline" style="max-height:300px"><table class="score-table"><thead><tr><th>이름</th><th>학년</th><th>상태</th><th>레벨</th><th>배정일</th><th>결석</th><th>보호자</th></tr></thead><tbody>
-          ${d.students.map((s) => `<tr><td><a href="#/lms-students?sn=${s.sn}">${esc(s.name)}</a></td><td>${esc(dash(s.grade))}</td><td>${pillOf(STUDENT_STATUS, s.status)}</td><td>${esc(dash(s.levelCode))}</td><td>${esc(s.joinedAt)}</td><td>${s.absences}</td><td>${esc(dash(s.guardianPhone))}</td></tr>`).join('') || '<tr><td colspan="7" class="hint">배정된 학생이 없습니다. 학생 관리 또는 진단서 확정에서 배정합니다.</td></tr>'}
+          ${d.students.map((s) => `<tr><td><span class="student-identity"><a href="#/lms-students?sn=${s.sn}">${esc(s.name)}</a>${onlineAccountBadge(s.onlineId)}</span></td><td>${esc(dash(s.grade))}</td><td>${pillOf(STUDENT_STATUS, s.status)}</td><td>${esc(dash(s.levelCode))}</td><td>${esc(s.joinedAt)}</td><td>${s.absences}</td><td>${esc(dash(s.guardianPhone))}</td></tr>`).join('') || '<tr><td colspan="7" class="hint">배정된 학생이 없습니다. 학생 관리 또는 진단서 확정에서 배정합니다.</td></tr>'}
         </tbody></table></div>
         <h3>반 정보</h3>
         <dl class="record-modal__fields intake-modal__fields"><dt>요일 · 시간</dt><dd>${esc(days(d.weekdays))} ${esc(hm(d.startTime))}${d.startTime ? `~${esc(hm(d.endTime))}` : ''}</dd><dt>정원</dt><dd>${d.capacity ?? '제한 없음'}</dd><dt>회차</dt><dd>예정 ${d.sessionCounts.PLANNED} · 진행 ${d.sessionCounts.HELD} · 휴강 ${d.sessionCounts.CANCELLED}</dd><dt>상태</dt><dd>${d.status === 'ACTIVE' ? '운영' : '종료'}</dd></dl>
@@ -191,7 +192,7 @@ export async function openAttendanceModal(sessionSn, onChange = () => {}) {
         ${h.homeworks.length ? `<div class="intake-timeline" style="max-height:250px">${h.homeworks.map((x) => `
           <div style="padding:8px 0;border-bottom:1px solid var(--line)">
             <div class="intake-modal__row" style="margin:0"><a class="cell-link" href="#/homework?sn=${x.homeworkSn}" data-leave><b>${esc(x.title)}</b></a><span class="grow"></span><small class="hint">제출 ${x.submitted}/${x.assigned} · 마감 ${esc(x.dueAt ? String(x.dueAt).slice(5, 16) : '없음')}</small></div>
-            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${x.students.map((st) => `<span class="pill ${HW_ST[st.status]?.[1] || ''}" title="${esc(st.score === null || st.score === undefined ? '' : `${Number(st.score)} / ${Number(st.maxScore)}`)}">${esc(st.studentName)} · ${esc(HW_ST[st.status]?.[0] || st.status)}</span>`).join('')}</div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${x.students.map((st) => `<span class="pill ${HW_ST[st.status]?.[1] || ''}" title="${esc(st.score === null || st.score === undefined ? '' : `${Number(st.score)} / ${Number(st.maxScore)}`)}">${esc(st.studentName)} · ${esc(onlineAccountText(st.onlineId))} · ${esc(HW_ST[st.status]?.[0] || st.status)}</span>`).join('')}</div>
           </div>`).join('')}</div>` : '<p class="hint">이 회차에 배포된 숙제가 없습니다.</p>'}
         <h3>숙제 배포</h3>
         ${h.canAssign ? `<form class="intake-modal__action" data-form="hw">
@@ -224,7 +225,7 @@ export async function openAttendanceModal(sessionSn, onChange = () => {}) {
         <h3>출결 <small>${d.students.filter((s) => s.status).length} / ${d.students.length} 입력</small></h3>
         <form data-form="att">
           <div class="intake-timeline" style="max-height:440px"><table class="score-table att-table"><thead><tr><th>이름</th><th>학년</th>${Object.entries(ATT).map(([k, l]) => `<th>${l}</th>`).join('')}<th>비고</th></tr></thead><tbody>
-            ${d.students.map((s) => `<tr><td>${esc(s.name)}</td><td>${esc(dash(s.grade))}</td>${Object.keys(ATT).map((k) => `<td><input type="radio" name="st-${s.studentSn}" value="${k}" ${s.status === k ? 'checked' : ''} ${cancelled ? 'disabled' : ''} aria-label="${esc(s.name)} ${ATT[k]}"></td>`).join('')}<td><input class="input" name="note-${s.studentSn}" value="${esc(s.note || '')}" maxlength="200" placeholder="비고" style="height:28px;min-width:90px" ${cancelled ? 'disabled' : ''}></td></tr>`).join('') || '<tr><td colspan="7" class="hint">이 날짜에 반에 속한 학생이 없습니다.</td></tr>'}
+            ${d.students.map((s) => `<tr><td>${studentIdentityHtml(s.name, s.onlineId)}</td><td>${esc(dash(s.grade))}</td>${Object.keys(ATT).map((k) => `<td><input type="radio" name="st-${s.studentSn}" value="${k}" ${s.status === k ? 'checked' : ''} ${cancelled ? 'disabled' : ''} aria-label="${esc(s.name)} ${ATT[k]}"></td>`).join('')}<td><input class="input" name="note-${s.studentSn}" value="${esc(s.note || '')}" maxlength="200" placeholder="비고" style="height:28px;min-width:90px" ${cancelled ? 'disabled' : ''}></td></tr>`).join('') || '<tr><td colspan="7" class="hint">이 날짜에 반에 속한 학생이 없습니다.</td></tr>'}
           </tbody></table></div>
           ${cancelled ? '<p class="hint">휴강 처리된 회차입니다.</p>' : `<div class="intake-modal__row"><button type="button" class="btn btn-neutral" data-act="all-present">전원 출석</button><span class="grow"></span><button type="submit" class="btn btn-primary">출결 저장</button></div>`}
         </form>
@@ -238,12 +239,12 @@ export async function openAttendanceModal(sessionSn, onChange = () => {}) {
         <div data-pane="test" ${pane === 'test' ? '' : 'hidden'}>
         <h3>데일리 테스트 <small>${testNames.length}건</small></h3>
         ${testNames.length ? `<div class="intake-timeline" style="max-height:220px"><table class="score-table"><thead><tr><th>이름</th>${testNames.map((n) => `<th title="${esc(n)}">${esc(n)}<br><small>${esc(AREA_LABEL[tests[n].areaCode] || tests[n].areaCode || '')} / ${tests[n].maxScore}</small></th>`).join('')}</tr></thead><tbody>
-          ${d.students.map((s) => `<tr><td>${esc(s.name)}</td>${testNames.map((n) => `<td>${tests[n].rows[s.studentSn] ?? '<span class="hint">-</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '<p class="hint">기록된 테스트가 없습니다.</p>'}
+          ${d.students.map((s) => `<tr><td>${studentIdentityHtml(s.name, s.onlineId)}</td>${testNames.map((n) => `<td>${tests[n].rows[s.studentSn] ?? '<span class="hint">-</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : '<p class="hint">기록된 테스트가 없습니다.</p>'}
         <h3>테스트 점수 입력</h3>
         <form class="intake-modal__action" data-form="test" ${cancelled ? 'hidden' : ''}>
           <div class="intake-modal__row" style="margin:0"><input class="input" name="testName" placeholder="테스트 이름 (예: 어휘 3과)" required maxlength="100" style="flex:1;min-width:0"><select class="select" name="areaCode" style="min-width:100px"><option value="">영역</option>${Object.entries(AREA_LABEL).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select><input class="input" name="maxScore" type="number" min="1" value="100" style="width:80px" aria-label="만점"></div>
           <div class="intake-timeline" style="max-height:260px"><table class="score-table"><thead><tr><th>이름</th><th>점수</th></tr></thead><tbody>
-            ${d.students.map((s) => `<tr><td>${esc(s.name)}</td><td><input class="input" type="number" step="0.5" min="0" name="score-${s.studentSn}" style="height:28px;width:90px" placeholder="미응시"></td></tr>`).join('')}
+            ${d.students.map((s) => `<tr><td>${studentIdentityHtml(s.name, s.onlineId)}</td><td><input class="input" type="number" step="0.5" min="0" name="score-${s.studentSn}" style="height:28px;width:90px" placeholder="미응시"></td></tr>`).join('')}
           </tbody></table></div>
           <div class="intake-modal__row"><span class="hint">같은 이름의 테스트를 다시 저장하면 덮어씁니다.</span><span class="grow"></span><button type="submit" class="btn btn-primary">점수 저장</button></div>
         </form>

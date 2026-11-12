@@ -5,6 +5,7 @@ import { esc, fmt } from '../dom.js';
 import { createDataGrid, rowNumberCol } from '../grid.js';
 import { confirmModal, openFormModal } from '../modal.js';
 import { ATTEMPT_STATUS, kst, myRole, pill } from './levelTests.js';
+import { studentIdentityHtml, studentIdentityText } from '../studentIdentity.js';
 
 export const STUDENT_STATUS = {
   PROSPECT: { label: '상담', pill: 'pill-received' },
@@ -43,7 +44,7 @@ export function renderLmsStudents(view, query = {}) {
   const grid = createDataGrid(view.querySelector('#grid'), {
     columnDefs: [
       rowNumberCol(() => (state.page - 1) * state.size),
-      { headerName: '이름', field: 'name', minWidth: 110, cellClass: 'cell-link' },
+      { headerName: '이름 · 온라인 아이디', field: 'name', minWidth: 210, cellClass: 'cell-link', cellRenderer: (p) => studentIdentityHtml(p.value, p.data.onlineId) },
       { headerName: '학년', field: 'grade', minWidth: 80, valueFormatter: (p) => dash(p.value) },
       { headerName: '학교', field: 'school', minWidth: 120, valueFormatter: (p) => dash(p.value) },
       { headerName: '상태', field: 'status', minWidth: 90, cellRenderer: (p) => pill(STUDENT_STATUS, p.value) },
@@ -53,7 +54,7 @@ export function renderLmsStudents(view, query = {}) {
       { headerName: '보호자 연락처', field: 'guardianPhone', minWidth: 130, valueFormatter: (p) => dash(p.value) },
       { headerName: '레벨테스트', field: 'lastAttemptStatus', minWidth: 100, valueFormatter: (p) => ATTEMPT_STATUS[p.value]?.label || dash(p.value) },
       { headerName: '진단서', field: 'lastDiagnosisStatus', minWidth: 80, valueFormatter: (p) => DIAG[p.value]?.label || dash(p.value) },
-      { headerName: '학습 계정', field: 'userid', minWidth: 120, valueFormatter: (p) => (p.value ? `${p.value}${p.data.accountName ? ` (${p.data.accountName})` : ''}` : '-') },
+      { headerName: '학습 계정', field: 'userid', minWidth: 120, valueFormatter: (p) => (p.data.onlineId ? `${p.data.onlineId}${p.data.accountName ? ` (${p.data.accountName})` : ''}` : '미연결') },
       { headerName: '등록일', field: 'createdAt', minWidth: 110, valueFormatter: (p) => fmt.date(p.value) },
     ],
     onRowClicked: (row) => openStudentModal(row.sn, refresh),
@@ -147,12 +148,12 @@ export async function openStudentModal(sn, onChange = () => {}) {
     try { render(await fn()); onChange(); } catch (err) { error.textContent = err.message; }
   }
   function render(d) {
-    head.textContent = `${d.name} · ${STUDENT_STATUS[d.status]?.label || d.status}${d.levelCode ? ` · 레벨 ${d.levelCode}` : ''}${d.className ? ` · ${d.className}` : ''}`;
+    head.textContent = `${studentIdentityText(d.name, d.onlineId)} · ${STUDENT_STATUS[d.status]?.label || d.status}${d.levelCode ? ` · 레벨 ${d.levelCode}` : ''}${d.className ? ` · ${d.className}` : ''}`;
     const att = d.attendance || {};
-    const fields = [['이름', d.name], ['학년 / 학교', `${dash(d.grade)} / ${dash(d.school)}`], ['학생 연락처', dash(d.phone)], ['상태', STUDENT_STATUS[d.status]?.label || d.status],
+    const fields = [['이름', studentIdentityText(d.name, d.onlineId)], ['학년 / 학교', `${dash(d.grade)} / ${dash(d.school)}`], ['학생 연락처', dash(d.phone)], ['상태', STUDENT_STATUS[d.status]?.label || d.status],
       ['레벨 / 반', `${dash(d.levelCode)} / ${dash(d.className)}`], ['등록 / 입회', `${fmt.date(d.createdAt)} / ${dash(d.enrolledAt)}`],
       ['보호자', `${dash(d.guardianName)}${d.guardianRelation ? ` (${d.guardianRelation})` : ''}`], ['보호자 연락처', `${dash(d.guardianPhone)}${d.alimtalkOptin === 'N' ? ' · 알림톡 거부' : ''}`],
-      ['학습 계정', d.userid ? `${d.userid}${d.accountName ? ` (${d.accountName})` : ''}` : '미연결'],
+      ['학습 계정', d.onlineId ? `${d.onlineId}${d.accountName ? ` (${d.accountName})` : ''}` : '미연결'],
       ['출결 누계', `출석 ${att.PRESENT || 0} · 지각 ${att.LATE || 0} · 결석 ${att.ABSENT || 0} · 공결 ${att.EXCUSED || 0}`]];
     const active = classes.filter((c) => c.status === 'ACTIVE');
     body.innerHTML = `

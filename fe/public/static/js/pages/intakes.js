@@ -5,6 +5,7 @@ import { esc, fmt } from '../dom.js';
 import { createDataGrid, rowNumberCol } from '../grid.js';
 import { confirmModal, openFormModal } from '../modal.js';
 import { ATTEMPT_STATUS, pill, shareLink } from './levelTests.js';
+import { studentIdentityHtml, studentIdentityText } from '../studentIdentity.js';
 
 export const STATUS = {
   RECEIVED: { label: '접수', pill: 'pill-received' },
@@ -57,7 +58,7 @@ export function renderIntakes(view) {
       rowNumberCol(() => (state.page - 1) * state.size),
       { headerName: '접수일시', field: 'createdAt', minWidth: 150, valueFormatter: (p) => kst(p.value) },
       { headerName: '종류', field: 'kind', minWidth: 100, valueFormatter: (p) => KIND[p.value] || p.value },
-      { headerName: '학생', field: 'studentName', minWidth: 110, cellClass: 'cell-link' },
+      { headerName: '학생 · 온라인 아이디', field: 'studentName', minWidth: 210, cellClass: 'cell-link', cellRenderer: (p) => studentIdentityHtml(p.value, p.data.onlineId) },
       { headerName: '학년', field: 'studentGrade', minWidth: 80, valueFormatter: (p) => dash(p.value) },
       { headerName: '학교', field: 'studentSchool', minWidth: 120, valueFormatter: (p) => dash(p.value) },
       { headerName: '보호자', field: 'guardianName', minWidth: 100, valueFormatter: (p) => dash(p.value) },
@@ -219,12 +220,12 @@ export async function openIntakeModal(sn, onChange = () => {}) {
   function render(d) {
     const next = d.nextStatus;
     const terminal = !next;
-    head.textContent = `${KIND[d.kind] || d.kind} · ${d.studentName} · ${kst(d.createdAt)} 접수 (${d.source})`;
+    head.textContent = `${KIND[d.kind] || d.kind} · ${studentIdentityText(d.studentName, d.onlineId)} · ${kst(d.createdAt)} 접수 (${d.source})`;
     const fields = [
-      ['학생', d.studentName], ['학년', dash(d.studentGrade)], ['학교', dash(d.studentSchool)],
+      ['학생', studentIdentityText(d.studentName, d.onlineId)], ['학년', dash(d.studentGrade)], ['학교', dash(d.studentSchool)],
       ['보호자', dash(d.guardianName)], ['연락처', d.guardianPhone], ['개인정보 동의', d.privacyConsent === 'Y' ? '동의' : '미동의'],
       ['희망 일정 1', kst(d.preferredAt)], ['희망 일정 2', kst(d.preferredAt2)], ['예약 일시', kst(d.reservedAt)],
-      ['담당', dash(d.assignedTo)], ['전환된 학생', d.studentSn ? `#${d.studentSn}${d.student ? ` · ${d.student.name} (${d.student.status})` : ''}` : '-'], ['최근 수정', kst(d.updatedAt)],
+      ['담당', dash(d.assignedTo)], ['전환된 학생', d.studentSn ? `#${d.studentSn}${d.student ? ` · ${studentIdentityText(d.student.name, d.student.onlineId)} (${d.student.status})` : ''}` : '-'], ['최근 수정', kst(d.updatedAt)],
     ];
     body.innerHTML = `
       <section class="intake-modal__col">

@@ -1,0 +1,12 @@
+services:
+  fe:
+    networks:
+      default: {}
+      lms_web:
+        aliases:
+          - lms-admin-fe
+
+networks:
+  lms_web:
+    external: true
+    name: lms-web

@@ -1,4 +1,4 @@
-# TODO — lms-admin (2026-11-11 16:58 갱신)
+# TODO — lms-admin (2026-11-12 10:40 갱신)
 
 ## 현재 상태
 - 1단계 기반 → 2단계 접수 관리 → 3단계 레벨테스트·채점·진단서·반 배정 → 4단계 학생 관리·반 운영·출석부(4c4d5bd) → 대시보드 LMS 타일(4482044) → 5단계 숙제·오답 피드백(afb173e) → 6단계 학부모 리포트·알림톡(Mock)(598574c) → **7단계 운영 도구 완료·커밋**: `#/rules` 룰·프롬프트, `#/ai-jobs` AI 큐 모니터, `#/roles` LMS 역할(회원관리 메뉴), `LmsExceptionAdvice`, 대시보드 타일 9개, 테스트 데이터 정리 SQL. 학생 쪽 제출·리포트 열람 화면은 lms-student 에 구현됨(계정 연결 기준 `wiz_member.id`).
@@ -7,7 +7,7 @@
   - 검증: curl E2E(학생 등록·반 이동·정원 409·회차 생성 13건·출결·데일리 테스트·휴강 409·강사 담당 반 403) + Playwright(세 화면 1920×1080 세로 스크롤 없음, 모달 정중앙, 콘솔 오류 없음).
 - 티켓: HX-005(접수·채점·진단)·HX-006(출석부·숙제)·HX-007(리포트·알림톡) 범위 전부 구현(proposed + 진행 메모 → 사람 검토 후 done). 알림톡은 Mock(`ALIMTALK_PROVIDER=mock`); 업체 확정 시 `AlimtalkClient` 구현체 추가.
 - 학습 계정 연결: 학생 사이트 로그인 테이블은 `wiz_member`(usert 아님). `LmsStudentService` 검색·검증은 둘 다 허용. 테스트: lmskim01 ↔ lms_student 3.
-- 실행: lms-student 먼저 기동 후 `FE_PORT=18080 docker compose up -d --build`. env `STUDENT_BASE_URL`(응시 링크 도메인). 테스트 계정 superadmin·lect002(OWNER), admin1111·lect001(COUNSELOR), 비밀번호 123456. 강사 테스트는 `PUT /api/roles/{id} {role:TEACHER}` 오버라이드 후 반 `teacherUserid` 지정.
+- 실행: `bash deploy/local/up.sh`가 lms-student를 먼저 올리고 준비 완료 후 관리자 스택을 띄운다(기본 관리자 FE `localhost:18080`, `FE_PORT`로 변경). 개별 기동 시에는 lms-student의 `docker compose up -d --build --wait` 다음 관리자 Compose를 실행한다. 로컬 Compose는 `lms-web` 사전 생성이 필요 없고, 운영 배포 스크립트만 Caddy용 외부 네트워크를 연결한다. env `STUDENT_BASE_URL`(응시 링크 도메인). 테스트 계정 superadmin·lect002(OWNER), admin1111·lect001(COUNSELOR), 비밀번호 123456. 강사 테스트는 `PUT /api/roles/{id} {role:TEACHER}` 오버라이드 후 반 `teacherUserid` 지정.
 - 주의: 새 컨트롤러 클래스 이름이 `com.kh.api` 의 레거시 클래스와 겹치면 Spring bean 이름 충돌로 기동 실패 → `Lms*` 접두사 사용(`LmsStudentApiController`).
 - Hermes 데몬: 이 레포 **pause 상태** (`hermes-fleet resume lms-admin`). 푸시는 안 함.
 - **검증용 가상 데이터**: `python3 tools/seed/seed_demo.py` (정리 → SQL 적재 → API 로 채점·진단·리포트 생성, 약 6분). `--clean` 으로 시드만 삭제. 범위는 sn 1001~1999, 강사 계정 `tch001~006`(permi TT, 비밀번호 123456), 학습 계정 `lmsdemo01~10`(비밀번호는 lmskim01 과 동일). 강사 테스트는 이제 역할 오버라이드 없이 `tch001`(반 1001·학생 1001~1004), `tch002`(반 1002·학생 1005~1008)로 한다.
@@ -18,6 +18,21 @@
 - **그리드 페이징 규칙**: 서버 페이징이면 `onPage`, 전체 행을 한 번에 받는 목록이면 `clientPaging: true`. `onPage: () => {}` 같은 빈 핸들러는 쓰지 않는다(전체 행이 펼쳐져 페이지 스크롤 발생).
 
 ## 최근 작업 기록
+- **2026-11-12 10:40 KST — 상담·진단·반 운영 학생의 온라인 아이디 연결 상태 표시**
+  - `lms_student`는 온라인 계정 없이도 등록될 수 있고, 계정을 연결하면 `wiz_member`의 아이디를 사용한다. 접수·레벨테스트·진단·학생 관리 목록과 상세, 반 학생 명단·출석부·회차 숙제 현황에서 이름 옆에 실제 연결된 계정은 ‘온라인 ID: 아이디’, 없으면 ‘온라인 ID 없음’을 표시한다. 접수 전환 전 학생도 미연결로 구분한다. 변경: `IntakeService`, `LevelTestService`, `DiagnosisService`, `LmsStudentService`, `ClassService`, `HomeworkService`, `fe/public/static/js/studentIdentity.js`, 관련 페이지 JS·CSS.
+  - 검증: Java 컴파일·JS 문법·`git diff --check` 통과, 관리자 Compose 재빌드 후 BE/FE healthy. 실제 API에서 접수 44건 중 연결 11/미연결 33, 레벨테스트 34건 중 12/22, 진단 32건 중 12/20, 학생 34건 중 12/22를 확인했고 목록·상세의 계정 값 일치도 확인했다. Playwright로 연결·미연결 상세, 반 명단, 접수 목록을 확인했고 콘솔 오류가 없었다. 미연결 배지는 밝은·어두운 테마 전환에 따라 읽기 쉬운 색으로 변경된다.
+- **2026-11-12 10:29 KST — 수강생 상세를 학생 마이페이지 수준으로 확장**
+  - 수강생 상세의 ‘마이페이지 상세’에 학원 학습 현황(반·레벨·진단·최근 출결·테스트·리포트), 월별 출결과 수업 회차, 숙제별 마감·제출·점수·문항·답안·피드백, 강좌·시험·교재 구매내역을 추가했다. 기존 개인정보 수정과 온라인 수강·응시 이력도 사용할 수 있다. 목록 팝업에서 전체 상세로 이동하는 버튼 이름을 ‘마이페이지 상세 보기’로 바꿨다. 변경: `LmsStudentMypageService`, `UsertCtr`, `fe/public/static/js/{studentMypage.js,forms.js,pages/legacyform.js,pages/students.js}`, `fe/public/static/css/app.css`.
+  - 검증: Java 컴파일·JS 문법·`git diff --check` 통과, 관리자 BE/FE 재빌드 및 실행 확인. `leens1` 상세 API에서 수업 회차 24·데일리 테스트 4·숙제 6·리포트 2·강좌 구매 10·시험 구매 10건을 확인했다. Playwright에서 숙제 6건과 첫 숙제 5문항·답안, 출결 월별 보기, 구매내역과 밝은·어두운 테마 전환을 확인했으며 브라우저 오류는 없었다.
+- **2026-11-12 10:24 KST — 수강생 상세에 LMS 학원 활동 표시**
+  - `leens1`의 출결·데일리 테스트·숙제·리포트는 LMS 테이블에 있었지만 수강생 상세의 학습 이력은 예전 온라인 재생·응시 테이블만 읽어 비어 보였다. 계정 ID로 연결된 LMS 활동을 날짜순 최대 100건 조회해 상세 화면과 목록 팝업의 첫 ‘학원 활동’ 탭에 표시하고, 기존 이력은 ‘온라인 수강’·‘온라인 응시’로 구분했다. 변경: `LmsStudentActivityService`, `UsertCtr`, `fe/public/static/js/{forms.js,pages/legacyform.js,pages/students.js}`.
+  - 검증: Java 컴파일·JS 문법·`git diff --check` 통과, 로컬 Compose 재기동 성공, `studentRead?userid=leens1`에서 출결 15·테스트 4·숙제 6·리포트 2건(총 27건) 확인. Playwright에서 상세 화면·목록 팝업 모두 첫 탭에 활동이 보이고 콘솔 오류가 없었다. 차트 코드는 변경하지 않았다.
+- **2026-11-12 10:19 KST — 로컬·운영 Compose 네트워크와 기동 준비 상태 분리**
+  - 로컬 `docker-compose.yaml`에서 Caddy 전용 `lms-web` 의존성을 제거하고, 운영 `deploy/server/compose.yaml`에서만 기존 별칭 `lms-admin-fe`로 연결하도록 구성했다. BE의 DB 포함 상태 확인과 FE의 BE 준비 대기를 추가했다. `deploy/local/up.sh`는 두 저장소를 학생→관리자 순서로 준비 완료까지 띄운다. 배포 스크립트·`Readme.md`의 실행 명령도 갱신했다.
+  - 검증: 로컬·운영 Compose 설정 및 셸 문법 검사 통과, 기존 관리자 Compose 명령과 통합 스크립트 모두 성공, BE 재시작 0회·healthy, 스키마 v3 확인(요구 v2), `localhost:18080` FE HTTP 200·미인증 API HTTP 401, 공유 DB 네트워크 연결 확인. 화면 코드 변경이 없어 상세 라우팅·테마 차트 회귀 점검 대상은 아니다.
+- **2026-11-12 10:14 KST — 로컬 Compose 외부 네트워크 누락 및 공유 DB 복구**
+  - 로컬 Docker에 없던 `lms-web` 네트워크를 생성하고 관리자 BE·FE를 다시 기동했다. 공유 MariaDB도 이전 Docker Desktop 파일 마운트 경로 오류로 중단되어 있어, 기존 데이터 볼륨을 유지한 채 `lms-student`의 DB 컨테이너만 다시 생성했다. 새 환경의 실행 순서가 드러나도록 `Readme.md`와 실행 메모에 네트워크 생성 단계를 추가했다. 애플리케이션 코드는 변경하지 않았다.
+  - 검증: `docker compose config --quiet` 통과, MariaDB `healthy` 및 관리자 두 컨테이너 실행 중, 관리자 FE HTTP 200, API의 미인증 요청 HTTP 401(프록시와 백엔드 연결 확인), 학생 FE HTTP 200, 관리자 FE가 `lms-web`에 연결됨. 화면 코드 변경이 없어 상세 라우팅·테마 차트 회귀 점검 대상은 아니다.
 - **2026-11-11 16:58 KST — 로컬 통합 DB SQL 백업 및 운영 DB 복원**
   - 로컬 공유 MariaDB `kheng` 전체를 `backup/kheng-local-20261111-1658.sql`로 백업하고, 동일 덤프를 운영 서버에 복원했다. 관리자와 학생 서비스는 같은 DB를 사용하므로 한 번의 일관된 덤프로 이관했다.
   - 이관 전 운영 DB 전체 스냅샷은 서버 `/home/ubuntu/backups/lms/kheng-before-local-import-20261111-1658.sql`에 보관했다. 운영 `.env`와 백업 파일의 민감 데이터는 출력하지 않았다.

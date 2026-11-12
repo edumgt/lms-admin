@@ -6,6 +6,7 @@ import { createDataGrid, rowNumberCol } from '../grid.js';
 import { confirmModal, openFormModal } from '../modal.js';
 import { areaTable, isOwner, kst, pill } from './levelTests.js';
 import { printHtml } from '../print.js';
+import { studentIdentityHtml, studentIdentityText } from '../studentIdentity.js';
 
 const DIAG_STATUS = { DRAFT: { label: '초안', pill: 'pill-reserved' }, CONFIRMED: { label: '확정', pill: 'pill-done' } };
 const JOB = { QUEUED: '대기', RUNNING: '생성중', SUCCEEDED: '완료', FAILED: '실패', DEAD: '중단' };
@@ -36,7 +37,7 @@ export function renderDiagnoses(view, query = {}) {
     columnDefs: [
       rowNumberCol(() => (state.page - 1) * state.size),
       { headerName: '생성일시', field: 'createdAt', minWidth: 150, valueFormatter: (p) => kst(p.value) },
-      { headerName: '학생', field: 'studentName', minWidth: 110, cellClass: 'cell-link' },
+      { headerName: '학생 · 온라인 아이디', field: 'studentName', minWidth: 210, cellClass: 'cell-link', cellRenderer: (p) => studentIdentityHtml(p.value, p.data.onlineId) },
       { headerName: '학년', field: 'studentGrade', minWidth: 80, valueFormatter: (p) => dash(p.value) },
       { headerName: '점수', field: 'totalScore', minWidth: 110, valueFormatter: (p) => (p.value === null || p.value === undefined ? '-' : `${num(p.value)} / ${num(p.data.maxScore)}`) },
       { headerName: '권장 레벨', field: 'recommendLevel', minWidth: 100, valueFormatter: (p) => dash(p.value) },
@@ -129,9 +130,9 @@ export async function openDiagnosisModal(sn, onChange = () => {}) {
     current = d;
     printBtn.disabled = false;
     const draft = d.status === 'DRAFT';
-    head.textContent = `${d.studentName} · ${d.studentGrade || ''} · ${kst(d.createdAt)} 생성 · ${DIAG_STATUS[d.status]?.label || d.status}`;
+    head.textContent = `${studentIdentityText(d.studentName, d.onlineId)} · ${d.studentGrade || ''} · ${kst(d.createdAt)} 생성 · ${DIAG_STATUS[d.status]?.label || d.status}`;
     const weak = (d.weakAreas || []).filter((w) => w.level && w.level !== 'A').map((w) => `${w.label || w.area} ${num(w.pct)}%`);
-    const fields = [['학생', `${d.studentName} (#${d.studentSn}${d.studentSchool ? ` · ${d.studentSchool}` : ''}${d.studentGrade ? ` · ${d.studentGrade}` : ''})`], ['학생 상태', `${d.studentStatus}${d.studentLevel ? ` · 레벨 ${d.studentLevel}` : ''}`],
+    const fields = [['학생', `${studentIdentityText(d.studentName, d.onlineId)} (#${d.studentSn}${d.studentSchool ? ` · ${d.studentSchool}` : ''}${d.studentGrade ? ` · ${d.studentGrade}` : ''})`], ['학생 상태', `${d.studentStatus}${d.studentLevel ? ` · 레벨 ${d.studentLevel}` : ''}`],
       ['총점', d.totalScore === null || d.totalScore === undefined ? '-' : `${num(d.totalScore)} / ${num(d.maxScore)} (${num(d.maxScore ? d.totalScore * 100 / d.maxScore : 0)}%)`], ['채점', d.scoredAt ? `${kst(d.scoredAt)} · ${d.scoredBy}` : '-'],
       ['권장 레벨', dash(d.recommendLevel)], ['권장 반', d.recommendClassName ? `${d.recommendClassName} (#${d.recommendClassSn})` : '없음 (조건에 맞는 반 없음)'], ['취약 영역', weak.length ? weak.join(', ') : '없음'],
       ['확정', d.confirmedAt ? `${kst(d.confirmedAt)} · ${d.confirmedBy}` : '-'], ['확정 반', d.confirmedClassName ? `${d.confirmedClassName} (#${d.confirmedClassSn})` : '-']];

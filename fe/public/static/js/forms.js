@@ -1,5 +1,6 @@
 // Detail/form screens rendered by pages/legacyform.js (read via /api/screens, save via legacy endpoints).
 import { fmt } from './dom.js';
+import { studentMyPageTabs } from './studentMypage.js';
 
 const q = (v) => encodeURIComponent(v ?? '');
 const YN = (yes, no) => [['Y', yes], ['N', no]];
@@ -222,9 +223,10 @@ export const FORMS = {
       { title: '학적 · 메모', fields: ['addinfo3', 'addinfo4', 'addinfo5', 'post'] },
     ],
     extra: [{ label: '비밀번호 변경(기존)', legacy: (r) => `studentRead?userid=${q(r.userid)}` }],
-    grids: [
+    grids: (data) => [
+      ...studentMyPageTabs(data.objects?.myPage),
       {
-        title: '수강 현황', list: 'suclist',
+        title: '온라인 수강', list: 'suclist',
         columns: [
           { field: 'lecname', headerName: '강좌', flex: 2, minWidth: 200 },
           { field: 'movname', headerName: '강의', flex: 2, minWidth: 200 },
@@ -233,7 +235,7 @@ export const FORMS = {
         ],
       },
       {
-        title: '응시 현황', list: 'examlist',
+        title: '온라인 응시', list: 'examlist',
         columns: [
           { field: 'testcode', headerName: '시험 코드', minWidth: 160 },
           { field: 'subidx', headerName: '회차', width: 100 },

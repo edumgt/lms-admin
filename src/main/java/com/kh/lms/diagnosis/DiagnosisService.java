@@ -35,11 +35,11 @@ public class DiagnosisService {
     public static final String PLACEMENT_RULE = "CLASS_PLACEMENT";
     private static final String COLUMNS = "d.sn, d.student_sn AS studentSn, d.attempt_sn AS attemptSn, d.ai_job_sn AS aiJobSn, d.weak_areas AS weakAreasJson, d.summary_text AS summaryText, "
             + "d.recommend_level AS recommendLevel, d.recommend_class_sn AS recommendClassSn, d.confirmed_class_sn AS confirmedClassSn, d.confirmed_by AS confirmedBy, d.confirmed_at AS confirmedAt, "
-            + "d.status, d.created_at AS createdAt, d.updated_at AS updatedAt, s.name AS studentName, s.grade AS studentGrade, s.school AS studentSchool, s.status AS studentStatus, s.level_code AS studentLevel, "
+            + "d.status, d.created_at AS createdAt, d.updated_at AS updatedAt, s.name AS studentName, m.id AS onlineId, s.grade AS studentGrade, s.school AS studentSchool, s.status AS studentStatus, s.level_code AS studentLevel, "
             + "a.total_score AS totalScore, a.max_score AS maxScore, a.area_scores AS areaScoresJson, a.scored_at AS scoredAt, a.scored_by AS scoredBy, "
             + "rc.name AS recommendClassName, cc.name AS confirmedClassName, j.status AS aiJobStatus, j.last_error AS aiJobError";
     private static final String FROM = " FROM lms_diagnosis d JOIN lms_student s ON s.sn = d.student_sn LEFT JOIN lms_test_attempt a ON a.sn = d.attempt_sn "
-            + "LEFT JOIN lms_class rc ON rc.sn = d.recommend_class_sn LEFT JOIN lms_class cc ON cc.sn = d.confirmed_class_sn LEFT JOIN lms_ai_job j ON j.sn = d.ai_job_sn";
+            + "LEFT JOIN wiz_member m ON m.id = s.userid LEFT JOIN lms_class rc ON rc.sn = d.recommend_class_sn LEFT JOIN lms_class cc ON cc.sn = d.confirmed_class_sn LEFT JOIN lms_ai_job j ON j.sn = d.ai_job_sn";
 
     private final JdbcTemplate jdbc;
     private final AiJobService aiJobs;

@@ -4,9 +4,15 @@ Spring Boot 4 REST API (`/api/**`, JWT) + Vanilla JS SPA in `fe/`. Shares the `k
 
 ## Run
 
+Start both projects from a checkout where `lms-student` and `lms-admin` are sibling directories. The script waits for the student database and backend before starting the admin stack. Local Compose does not require the production Caddy network.
+
 ```bash
-FE_PORT=18080 docker compose up -d --build   # FE at http://localhost:18080, API proxied under /api
+bash deploy/local/up.sh   # FE at http://localhost:18080, API proxied under /api
 ```
+
+Set `FE_PORT` to use a different admin port. You can also run each project's `docker compose up -d --build --wait` separately, starting `lms-student` first.
+
+On the production server, `deploy/server/deploy.sh` adds the external Caddy network through `deploy/server/compose.yaml`.
 
 ## LMS modules (`src/main/java/com/kh/lms/`)
 

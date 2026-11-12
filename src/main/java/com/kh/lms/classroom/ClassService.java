@@ -69,9 +69,9 @@ public class ClassService {
     public Map<String, Object> detail(long sn) {
         Map<String, Object> c = find(sn).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "반이 없습니다."));
         Map<String, Object> out = new LinkedHashMap<>(c);
-        out.put("students", LmsRows.normalize(jdbc.queryForList("SELECT s.sn, s.name, s.grade, s.school, s.status, s.level_code AS levelCode, cs.joined_at AS joinedAt, g.phone AS guardianPhone, "
+        out.put("students", LmsRows.normalize(jdbc.queryForList("SELECT s.sn, s.name, m.id AS onlineId, s.grade, s.school, s.status, s.level_code AS levelCode, cs.joined_at AS joinedAt, g.phone AS guardianPhone, "
                 + "(SELECT COUNT(*) FROM lms_attendance a JOIN lms_class_session x ON x.sn = a.session_sn WHERE a.student_sn = s.sn AND x.class_sn = c.sn AND a.status = 'ABSENT') AS absences "
-                + "FROM lms_class_student cs JOIN lms_student s ON s.sn = cs.student_sn JOIN lms_class c ON c.sn = cs.class_sn LEFT JOIN lms_guardian g ON g.sn = s.guardian_sn "
+                + "FROM lms_class_student cs JOIN lms_student s ON s.sn = cs.student_sn JOIN lms_class c ON c.sn = cs.class_sn LEFT JOIN lms_guardian g ON g.sn = s.guardian_sn LEFT JOIN wiz_member m ON m.id = s.userid "
                 + "WHERE cs.class_sn = ? AND cs.left_at IS NULL ORDER BY s.name", sn)));
         Map<String, Object> sessions = new LinkedHashMap<>();
         for (String k : List.of("PLANNED", "HELD", "CANCELLED")) {
@@ -219,8 +219,8 @@ public class ClassService {
     public Map<String, Object> attendanceSheet(long sessionSn) {
         Map<String, Object> x = session(sessionSn);
         Map<String, Object> out = new LinkedHashMap<>(x);
-        List<Map<String, Object>> students = LmsRows.normalize(jdbc.queryForList("SELECT s.sn AS studentSn, s.name, s.grade, s.level_code AS levelCode, a.status, a.note, a.recorded_by AS recordedBy, a.recorded_at AS recordedAt "
-                + "FROM lms_class_student cs JOIN lms_student s ON s.sn = cs.student_sn LEFT JOIN lms_attendance a ON a.session_sn = ? AND a.student_sn = s.sn "
+        List<Map<String, Object>> students = LmsRows.normalize(jdbc.queryForList("SELECT s.sn AS studentSn, s.name, m.id AS onlineId, s.grade, s.level_code AS levelCode, a.status, a.note, a.recorded_by AS recordedBy, a.recorded_at AS recordedAt "
+                + "FROM lms_class_student cs JOIN lms_student s ON s.sn = cs.student_sn LEFT JOIN wiz_member m ON m.id = s.userid LEFT JOIN lms_attendance a ON a.session_sn = ? AND a.student_sn = s.sn "
                 + "WHERE cs.class_sn = ? AND cs.joined_at <= ? AND (cs.left_at IS NULL OR cs.left_at >= ?) ORDER BY s.name", sessionSn, x.get("classSn"), x.get("sessionDate"), x.get("sessionDate")));
         out.put("students", students);
         out.put("dailyTests", LmsRows.normalize(jdbc.queryForList("SELECT sn, student_sn AS studentSn, test_name AS testName, area_code AS areaCode, score, max_score AS maxScore, taken_at AS takenAt, recorded_by AS recordedBy "

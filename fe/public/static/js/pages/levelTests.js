@@ -4,6 +4,7 @@ import { api, auth } from '../api.js';
 import { esc, fmt } from '../dom.js';
 import { createDataGrid, rowNumberCol } from '../grid.js';
 import { confirmModal, openFormModal } from '../modal.js';
+import { studentIdentityHtml, studentIdentityText } from '../studentIdentity.js';
 
 export const ATTEMPT_STATUS = {
   ISSUED: { label: '발급', pill: 'pill-received' },
@@ -68,7 +69,7 @@ export function renderLevelTests(view, query = {}) {
     columnDefs: [
       rowNumberCol(() => (state.page - 1) * state.size),
       { headerName: '발급일시', field: 'createdAt', minWidth: 150, valueFormatter: (p) => kst(p.value) },
-      { headerName: '학생', field: 'studentName', minWidth: 110, cellClass: 'cell-link' },
+      { headerName: '학생 · 온라인 아이디', field: 'studentName', minWidth: 210, cellClass: 'cell-link', cellRenderer: (p) => studentIdentityHtml(p.value, p.data.onlineId) },
       { headerName: '학년', field: 'studentGrade', minWidth: 80, valueFormatter: (p) => dash(p.value) },
       { headerName: '시험', field: 'testTitle', minWidth: 180 },
       { headerName: '상태', field: 'status', minWidth: 110, cellRenderer: (p) => pill(ATTEMPT_STATUS, p.value) },
@@ -151,8 +152,8 @@ export async function openAttemptModal(sn, onChange = () => {}) {
     try { render(await fn()); onChange(); } catch (err) { error.textContent = err.message; }
   }
   function render(d) {
-    head.textContent = `${d.studentName} · ${d.testTitle} · ${kst(d.createdAt)} 발급`;
-    const fields = [['학생', `${d.studentName} (#${d.studentSn}${d.studentGrade ? ` · ${d.studentGrade}` : ''})`], ['시험', `${d.testTitle} (${d.legacyTestcode})`], ['상태', ATTEMPT_STATUS[d.status]?.label || d.status],
+    head.textContent = `${studentIdentityText(d.studentName, d.onlineId)} · ${d.testTitle} · ${kst(d.createdAt)} 발급`;
+    const fields = [['학생', `${studentIdentityText(d.studentName, d.onlineId)} (#${d.studentSn}${d.studentGrade ? ` · ${d.studentGrade}` : ''})`], ['시험', `${d.testTitle} (${d.legacyTestcode})`], ['상태', ATTEMPT_STATUS[d.status]?.label || d.status],
       ['응시 기한', kst(d.tokenExpires)], ['시작', kst(d.startedAt)], ['제출', kst(d.submittedAt)], ['채점', d.scoredAt ? `${kst(d.scoredAt)} · ${d.scoredBy}` : '-'],
       ['총점', d.totalScore === null || d.totalScore === undefined ? '-' : `${num(d.totalScore)} / ${num(d.maxScore)}`], ['진단서', d.diagnosisSn ? `#${d.diagnosisSn}` : '-']];
     const qs = d.questions || [];

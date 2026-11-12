@@ -46,6 +46,8 @@ import edumgt.common.util.LeftMenuUtil;
 import edumgt.common.util.SearchVO;
 
 import com.ultarischool.sms.SmsSvc;
+import com.kh.lms.student.LmsStudentActivityService;
+import com.kh.lms.student.LmsStudentMypageService;
 
 import org.json.simple.JSONArray;
 import org.json.simple.JSONObject;
@@ -74,6 +76,12 @@ public class UsertCtr {
 
 	@Autowired
 	private EtcgoSvc etcgoSvc;
+
+	@Autowired
+	private LmsStudentActivityService lmsStudentActivityService;
+
+	@Autowired
+	private LmsStudentMypageService lmsStudentMypageService;
 
 	@RequestMapping(value = "/mmtest")
 	public String mmtest(usertExample userExample, ModelMap modelMap, UsercodeExample codeExample) {
@@ -293,11 +301,13 @@ public class UsertCtr {
 		List<?> listview = usertSvc.selectUserMile(usert.getUserid());
 		modelMap.addAttribute("listview", listview);
 
-		List<?> suclist = usertSvc.selVwcosinfo(usert.getUserid());
+		List<?> suclist = usertSvc.selVwcosinfo(userid);
 		modelMap.addAttribute("suclist", suclist);
 
-		List<?> examlist = usertSvc.selExaminfo(usert.getUserid());
+		List<?> examlist = usertSvc.selExaminfo(userid);
 		modelMap.addAttribute("examlist", examlist);
+		modelMap.addAttribute("lmsActivity", lmsStudentActivityService.byUserid(userid));
+		modelMap.addAttribute("myPage", lmsStudentMypageService.byUserid(userid));
 
 		modelMap.addAttribute("cvo", uvo);
 

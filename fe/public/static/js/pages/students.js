@@ -15,7 +15,7 @@ function historyTable(rows, columns) {
 async function openStudentDetail(row) {
   const modal = document.createElement('div');
   modal.className = 'student-modal';
-  modal.innerHTML = `<div class="student-modal__backdrop" data-close></div><section class="student-modal__panel" role="dialog" aria-modal="true" aria-label="수강생 상세"><header class="student-modal__head"><div><h2>수강생 상세</h2><p>${studentValue(row.username)} · ${studentValue(row.userid)}</p></div><div class="student-modal__head-actions"><button type="button" class="btn btn-primary" data-edit>상세 편집</button><button type="button" class="student-modal__close" aria-label="닫기" data-close>×</button></div></header><div class="student-modal__body"><div class="student-modal__empty">상세 정보를 불러오는 중입니다.</div></div></section>`;
+  modal.innerHTML = `<div class="student-modal__backdrop" data-close></div><section class="student-modal__panel" role="dialog" aria-modal="true" aria-label="수강생 상세"><header class="student-modal__head"><div><h2>수강생 상세</h2><p>${studentValue(row.username)} · ${studentValue(row.userid)}</p></div><div class="student-modal__head-actions"><button type="button" class="btn btn-primary" data-edit>마이페이지 상세 보기</button><button type="button" class="student-modal__close" aria-label="닫기" data-close>×</button></div></header><div class="student-modal__body"><div class="student-modal__empty">상세 정보를 불러오는 중입니다.</div></div></section>`;
   document.body.append(modal);
   const close = () => { document.removeEventListener('keydown', onKey); modal.remove(); };
   const onKey = (event) => { if (event.key === 'Escape') close(); };
@@ -33,12 +33,14 @@ async function openStudentDetail(row) {
       { title: '연락 정보', rows: [['연락처', student.mobile], ['이메일', student.email], ['학부모 휴대폰', student.job]] },
       { title: '학적 · 메모', rows: [['학교', student.addinfo3], ['학년', student.addinfo4], ['반', student.addinfo5], ['비고', student.post]] },
     ];
+    const activities = data.lists?.lmsActivity || [];
     const courses = data.lists?.suclist || [];
     const exams = data.lists?.examlist || [];
     modal.querySelector('.student-modal__body').innerHTML = `
       <div class="student-modal__sections">${groups.map((group) => `<section class="student-modal__section"><h3>${group.title}</h3><dl class="student-modal__kv">${group.rows.map(([label, value]) => `<dt>${label}</dt><dd title="${studentValue(value)}">${studentValue(value)}</dd>`).join('')}</dl></section>`).join('')}</div>
-      <div class="student-modal__tabs" role="tablist"><button type="button" class="active" data-tab="courses" aria-selected="true">수강 현황 (${courses.length})</button><button type="button" data-tab="exams" aria-selected="false">응시 현황 (${exams.length})</button></div>
-      <div data-panel="courses">${historyTable(courses, [{ label: '강좌', value: (r) => r.lecname }, { label: '강의', value: (r) => r.movname }, { label: '진도', value: (r) => r.total }, { label: '최근 수강일시', value: (r) => fmt.datetime(r.wdate) }])}</div>
+      <div class="student-modal__tabs" role="tablist">${activities.length ? `<button type="button" class="active" data-tab="activity" aria-selected="true">학원 활동 (${activities.length})</button>` : ''}<button type="button" class="${activities.length ? '' : 'active'}" data-tab="courses" aria-selected="${!activities.length}">온라인 수강 (${courses.length})</button><button type="button" data-tab="exams" aria-selected="false">온라인 응시 (${exams.length})</button></div>
+      ${activities.length ? `<div data-panel="activity">${historyTable(activities, [{ label: '일자', value: (r) => r.activityDate }, { label: '구분', value: (r) => r.category }, { label: '활동', value: (r) => r.activity }, { label: '결과', value: (r) => r.result }])}</div>` : ''}
+      <div data-panel="courses" ${activities.length ? 'hidden' : ''}>${historyTable(courses, [{ label: '강좌', value: (r) => r.lecname }, { label: '강의', value: (r) => r.movname }, { label: '진도', value: (r) => r.total }, { label: '최근 수강일시', value: (r) => fmt.datetime(r.wdate) }])}</div>
       <div data-panel="exams" hidden>${historyTable(exams, [{ label: '시험 코드', value: (r) => r.testcode }, { label: '회차', value: (r) => r.subidx }, { label: '점수', value: (r) => r.totalpoint }])}</div>`;
     modal.querySelectorAll('[data-tab]').forEach((button) => button.addEventListener('click', () => {
       const selected = button.dataset.tab;

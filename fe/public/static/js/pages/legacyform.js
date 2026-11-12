@@ -91,7 +91,7 @@ function fieldMarkup(field, record, lists, isNew) {
   </label>`;
 }
 
-function studentDetailMarkup({ cfg, fields, record, lists, isNew, listHash, extras, canDelete }) {
+function studentDetailMarkup({ cfg, fields, record, lists, grids, isNew, listHash, extras, canDelete }) {
   const byName = new Map(fields.map((field) => [field.name, field]));
   const sections = (cfg.sections || []).map((section) => ({
     ...section,
@@ -115,15 +115,15 @@ function studentDetailMarkup({ cfg, fields, record, lists, isNew, listHash, extr
         ${cfg.readOnly ? '' : `<button class="btn btn-primary" type="submit">${esc(cfg.saveLabel || '저장')}</button>`}
       </div>
     </form>
-    <section class="card student-detail__history" aria-label="수강 및 응시 현황">
+    <section class="card student-detail__history" aria-label="마이페이지 상세">
       <div class="student-detail__history-head">
-        <div><h2>학습 이력</h2><p>수강 진도와 시험 응시 기록을 확인합니다.</p></div>
-        <div class="student-detail__tabs" role="tablist" aria-label="학습 이력">
-          ${(cfg.grids || []).map((grid, index) => `<button type="button" role="tab" id="student-tab-${index}" aria-controls="student-panel-${index}" aria-selected="${index === 0}" class="${index === 0 ? 'active' : ''}" data-student-tab="${index}">${esc(grid.title)}</button>`).join('')}
+        <div><h2>마이페이지 상세</h2><p>학원 학습·출결·숙제·구매 및 온라인 학습 기록을 확인합니다.</p></div>
+        <div class="student-detail__tabs" role="tablist" aria-label="마이페이지 상세 항목">
+          ${grids.map((grid, index) => `<button type="button" role="tab" id="student-tab-${index}" aria-controls="student-panel-${index}" aria-selected="${index === 0}" class="${index === 0 ? 'active' : ''}" data-student-tab="${index}">${esc(grid.title)}</button>`).join('')}
         </div>
       </div>
       <div class="student-detail__panels">
-        ${(cfg.grids || []).map((grid, index) => `<div class="student-detail__panel" id="student-panel-${index}" role="tabpanel" aria-labelledby="student-tab-${index}" ${index ? 'hidden' : ''}><div id="grid-${index}"></div></div>`).join('')}
+        ${grids.map((grid, index) => `<div class="student-detail__panel${grid.html ? ' student-detail__panel--rich' : ''}" id="student-panel-${index}" role="tabpanel" aria-labelledby="student-tab-${index}" ${index ? 'hidden' : ''}>${grid.html || `<div id="grid-${index}"></div>`}</div>`).join('')}
       </div>
     </section>
   </div>`;
@@ -169,7 +169,7 @@ export function renderLegacyForm(cfg) {
     const fields = cfg.fields.filter((f) => !(f.only === 'edit' && isNew) && !(f.only === 'new' && !isNew));
     const extras = (cfg.extra || []).filter((a) => !(a.only === 'edit' && isNew))
       .map((a, i) => `<button class="btn ${a.primary ? 'btn-primary' : 'btn-neutral'}" type="button" data-extra="${i}">${esc(a.label)}</button>`).join('');
-    const grids = isNew ? [] : (cfg.grids || []);
+    const grids = isNew ? [] : (typeof cfg.grids === 'function' ? cfg.grids(data) : (cfg.grids || []));
     const note = typeof cfg.note === 'function' ? cfg.note(record || {}, data) : cfg.note;
     const isStudentDetail = cfg.layout === 'student-detail' && !isNew;
 
@@ -178,7 +178,7 @@ export function renderLegacyForm(cfg) {
         <div><h1>${esc(cfg.title)} ${isNew ? '등록' : (cfg.readOnly ? '' : '상세')}</h1>${note ? `<p>${esc(note)}</p>` : ''}</div>
         ${extras ? `<div class="toolbar" style="margin:0">${extras}</div>` : ''}
       </div>
-      ${isStudentDetail ? studentDetailMarkup({ cfg, fields, record, lists, isNew, listHash, extras, canDelete }) : `<div class="fit-scroll">
+      ${isStudentDetail ? studentDetailMarkup({ cfg, fields, record, lists, grids, isNew, listHash, extras, canDelete }) : `<div class="fit-scroll">
       <form class="card form-grid form-grid--cols" novalidate>
         ${fields.map((f) => `
           <div class="form-field${isWideField(f) ? ' form-field--wide' : ''}">
@@ -255,6 +255,7 @@ export function renderLegacyForm(cfg) {
     if (isStudentDetail) view.closest('.content')?.classList.add('student-detail-content');
 
     const gridApis = grids.map((g, i) => {
+      if (!g.columns) return null;
       const grid = createDataGrid(view.querySelector(`#grid-${i}`), { columnDefs: g.columns, gridOptions: { domLayout: isStudentDetail ? 'normal' : 'autoHeight' } });
       grid.setData(lists[g.list] || []);
       return grid;
