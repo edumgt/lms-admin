@@ -27,8 +27,8 @@ export function decodeUnicodeEscapes(s) {
   return String(s ?? '').replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
 }
 
-function control(field, record, lists, isNew) {
-  const id = `f-${field.name}`;
+function control(field, record, lists, isNew, idPrefix = 'f-') {
+  const id = `${idPrefix}${field.name}`;
   const v = valueOf(field, record);
   const ro = field.readonly === true || (field.readonly === 'edit' && !isNew);
   const req = field.required ? 'required' : '';
@@ -155,8 +155,10 @@ function mountEditors(form) {
   return editors;
 }
 
-export function renderLegacyForm(cfg) {
+export function renderLegacyForm(cfg, options = {}) {
   return async (view, id, query = {}) => {
+    const modal = Boolean(options.modal);
+    const idPrefix = modal ? 'modal-f-' : 'f-';
     const isNew = id === 'new';
     const read = isNew ? cfg.create : cfg.read;
     const data = read ? await api.get(`/api/screens/${read.screen}`, read.params ? read.params(id, query) : {}) : { objects: {}, lists: {} };
@@ -182,12 +184,12 @@ export function renderLegacyForm(cfg) {
       <form class="card form-grid form-grid--cols" novalidate>
         ${fields.map((f) => `
           <div class="form-field${isWideField(f) ? ' form-field--wide' : ''}">
-            <label for="f-${f.name}">${esc(f.label)}${f.required ? ' <span class="req">*</span>' : ''}</label>
-            <div>${control(f, record, lists, isNew)}${f.help ? `<p class="hint">${esc(f.help)}</p>` : ''}</div>
+            <label for="${idPrefix}${f.name}">${esc(f.label)}${f.required ? ' <span class="req">*</span>' : ''}</label>
+            <div>${control(f, record, lists, isNew, idPrefix)}${f.help ? `<p class="hint">${esc(f.help)}</p>` : ''}</div>
           </div>`).join('')}
         <p class="form-error" role="alert"></p>
         <div class="form-actions">
-          <a class="btn btn-neutral" href="${listHash}">목록</a>
+          ${modal ? '<button class="btn btn-neutral" type="button" data-modal-close>닫기</button>' : `<a class="btn btn-neutral" href="${listHash}">목록</a>`}
           ${!isNew && cfg.remove ? `<button class="btn btn-danger" type="button" data-act="delete" ${canDelete ? '' : `disabled title="${esc(cfg.remove.blocked || '삭제할 수 없습니다.')}"`}>삭제</button>` : ''}
           ${cfg.readOnly ? '' : `<button class="btn btn-primary" type="submit">${esc(cfg.saveLabel || '저장')}</button>`}
         </div>
@@ -217,7 +219,7 @@ export function renderLegacyForm(cfg) {
     });
 
     // Long forms scroll inside this box (never the page): size it to the viewport bottom.
-    const scroller = view.querySelector('.fit-scroll');
+    const scroller = modal ? null : view.querySelector('.fit-scroll');
     const richtextBoxes = [...form.querySelectorAll('.richtext')];
 
     // A rich-text toolbar can make an otherwise compact form overflow by a few pixels on FHD.
@@ -277,7 +279,12 @@ export function renderLegacyForm(cfg) {
 
     view.querySelectorAll('[data-extra]').forEach((b) => b.addEventListener('click', async () => {
       const a = cfg.extra[Number(b.dataset.extra)];
-      if (a.route) { window.location.hash = `#${typeof a.route === 'function' ? a.route(record, query) : a.route}`; return; }
+      if (a.route) {
+        const route = typeof a.route === 'function' ? a.route(record, query) : a.route;
+        if (options.onRoute) options.onRoute(route, record, query);
+        else window.location.hash = `#${route}`;
+        return;
+      }
       if (a.prompt) {
         const values = await openFormModal({ title: a.prompt.title || a.label, fields: a.prompt.fields, submitLabel: a.prompt.submitLabel || '저장' });
         if (!values) return;
@@ -327,7 +334,8 @@ export function renderLegacyForm(cfg) {
       try {
         const res = await api.postLegacy(isNew && cfg.saveNew ? cfg.saveNew : cfg.save, payload());
         if (cfg.afterSave) { await cfg.afterSave(res, view, query); return; }
-        window.location.hash = typeof cfg.after === 'function' ? cfg.after(query, record) : listHash;
+        if (modal) options.onDone?.();
+        else window.location.hash = typeof cfg.after === 'function' ? cfg.after(query, record) : listHash;
       } catch (err) {
         error.textContent = err.message;
       } finally {
@@ -340,11 +348,14 @@ export function renderLegacyForm(cfg) {
       try {
         const url = typeof cfg.remove.url === 'function' ? cfg.remove.url(record, query) : cfg.remove.url;
         await api.postLegacy(url, payload());
-        window.location.hash = listHash;
+        if (modal) options.onDone?.();
+        else window.location.hash = listHash;
       } catch (err) {
         error.textContent = err.message.replace('저장하지', '삭제하지');
       }
     });
+
+    view.querySelector('[data-modal-close]')?.addEventListener('click', () => options.onClose?.());
 
     return () => {
       if (scroller) window.removeEventListener('resize', fitScroller);

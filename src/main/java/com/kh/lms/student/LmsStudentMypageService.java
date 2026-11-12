@@ -90,9 +90,13 @@ public class LmsStudentMypageService {
         out.put("attendance30d", attendance30d);
 
         out.put("sessions", LmsRows.normalize(jdbc.queryForList("""
-                SELECT x.sn, x.session_date AS sessionDate, x.session_no AS sessionNo,
+                SELECT x.sn, x.session_date AS sessionDate,
+                       TIME_FORMAT(x.start_time, '%H:%i') AS startTime,
+                       TIME_FORMAT(x.end_time, '%H:%i') AS endTime,
+                       x.session_no AS sessionNo,
                        x.topic, x.material, x.homework_plan AS homeworkPlan,
-                       x.status AS sessionStatus, c.name AS className, a.status, a.note
+                       x.status AS sessionStatus, c.name AS className, a.status, a.note,
+                       a.recorded_at AS recordedAt
                   FROM lms_class_session x
                   JOIN lms_class c ON c.sn = x.class_sn
                   LEFT JOIN lms_attendance a ON a.session_sn = x.sn AND a.student_sn = ?
@@ -101,7 +105,7 @@ public class LmsStudentMypageService {
                         WHERE m.class_sn = x.class_sn AND m.student_sn = ?
                           AND m.joined_at <= x.session_date
                           AND (m.left_at IS NULL OR x.session_date < m.left_at))
-                 ORDER BY x.session_date DESC, x.sn DESC LIMIT 500
+                 ORDER BY x.session_date DESC, x.start_time DESC, x.sn DESC LIMIT 500
                 """, sn, sn)));
         out.put("dailyTests", LmsRows.normalize(jdbc.queryForList("""
                 SELECT sn, test_name AS testName, area_code AS areaCode, score,

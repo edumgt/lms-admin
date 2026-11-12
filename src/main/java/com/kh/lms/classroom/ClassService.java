@@ -139,7 +139,7 @@ public class ClassService {
     public List<Map<String, Object>> sessions(long classSn, String from, String to) {
         LocalDate f = from == null || from.isBlank() ? LocalDate.now().withDayOfMonth(1) : parseDate(from, "from");
         LocalDate t = to == null || to.isBlank() ? f.plusMonths(1).minusDays(1) : parseDate(to, "to");
-        return LmsRows.normalize(jdbc.queryForList("SELECT x.sn, x.class_sn AS classSn, x.session_no AS sessionNo, x.session_date AS sessionDate, x.topic, x.material, x.homework_plan AS homeworkPlan, x.status, "
+        return LmsRows.normalize(jdbc.queryForList("SELECT x.sn, x.class_sn AS classSn, x.session_no AS sessionNo, x.session_date AS sessionDate, x.start_time AS startTime, x.end_time AS endTime, x.topic, x.material, x.homework_plan AS homeworkPlan, x.status, "
                 + "(SELECT COUNT(*) FROM lms_attendance a WHERE a.session_sn = x.sn) AS recorded, "
                 + "(SELECT COUNT(*) FROM lms_attendance a WHERE a.session_sn = x.sn AND a.status = 'PRESENT') AS present, "
                 + "(SELECT COUNT(*) FROM lms_attendance a WHERE a.session_sn = x.sn AND a.status = 'LATE') AS late, "
@@ -169,7 +169,8 @@ public class ClassService {
         int created = 0;
         for (LocalDate d = f; !d.isAfter(t); d = d.plusDays(1)) {
             if (days.contains(d.getDayOfWeek()) && !existing.contains(d)) {
-                jdbc.update("INSERT INTO lms_class_session (class_sn, session_no, session_date, status) VALUES (?, ?, ?, 'PLANNED')", classSn, ++no, d);
+                jdbc.update("INSERT INTO lms_class_session (class_sn, session_no, session_date, start_time, end_time, status) VALUES (?, ?, ?, ?, ?, 'PLANNED')",
+                        classSn, ++no, d, c.get("startTime"), c.get("endTime"));
                 created++;
             }
         }
@@ -179,21 +180,23 @@ public class ClassService {
 
     @Transactional
     public Map<String, Object> addSession(long classSn, Map<String, Object> b, String actor) {
-        find(classSn).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "반이 없습니다."));
+        Map<String, Object> c = find(classSn).orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "반이 없습니다."));
         LocalDate d = parseDate(String.valueOf(b.get("sessionDate")), "sessionDate");
         if (jdbc.queryForObject("SELECT COUNT(*) FROM lms_class_session WHERE class_sn = ? AND session_date = ?", Integer.class, classSn, d) > 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "같은 날짜의 회차가 이미 있습니다.");
         }
         Integer maxNo = jdbc.queryForObject("SELECT COALESCE(MAX(session_no), 0) FROM lms_class_session WHERE class_sn = ?", Integer.class, classSn);
-        jdbc.update("INSERT INTO lms_class_session (class_sn, session_no, session_date, topic, material, homework_plan, status) VALUES (?, ?, ?, ?, ?, ?, 'PLANNED')",
-                classSn, maxNo + 1, d, opt(b.get("topic"), "주제", 200), opt(b.get("material"), "교재·범위", 500), opt(b.get("homeworkPlan"), "숙제 계획", 500));
+        jdbc.update("INSERT INTO lms_class_session (class_sn, session_no, session_date, start_time, end_time, topic, material, homework_plan, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'PLANNED')",
+                classSn, maxNo + 1, d, b.get("startTime") == null || String.valueOf(b.get("startTime")).isBlank() ? c.get("startTime") : opt(b.get("startTime"), "시작", 8),
+                b.get("endTime") == null || String.valueOf(b.get("endTime")).isBlank() ? c.get("endTime") : opt(b.get("endTime"), "종료", 8),
+                opt(b.get("topic"), "주제", 200), opt(b.get("material"), "교재·범위", 500), opt(b.get("homeworkPlan"), "숙제 계획", 500));
         long sn = jdbc.queryForObject("SELECT LAST_INSERT_ID()", Long.class);
         return session(sn);
     }
 
     public Map<String, Object> session(long sn) {
-        List<Map<String, Object>> rows = jdbc.queryForList("SELECT x.sn, x.class_sn AS classSn, x.session_no AS sessionNo, x.session_date AS sessionDate, x.topic, x.material, x.homework_plan AS homeworkPlan, x.status, "
-                + "c.name AS className, c.teacher_userid AS teacherUserid, c.start_time AS startTime, c.end_time AS endTime FROM lms_class_session x JOIN lms_class c ON c.sn = x.class_sn WHERE x.sn = ?", sn);
+        List<Map<String, Object>> rows = jdbc.queryForList("SELECT x.sn, x.class_sn AS classSn, x.session_no AS sessionNo, x.session_date AS sessionDate, x.start_time AS startTime, x.end_time AS endTime, x.topic, x.material, x.homework_plan AS homeworkPlan, x.status, "
+                + "c.name AS className, c.teacher_userid AS teacherUserid FROM lms_class_session x JOIN lms_class c ON c.sn = x.class_sn WHERE x.sn = ?", sn);
         if (rows.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "회차가 없습니다.");
         }
@@ -207,9 +210,11 @@ public class ClassService {
         if (!List.of("PLANNED", "HELD", "CANCELLED").contains(status)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "status 는 PLANNED, HELD, CANCELLED 중 하나입니다.");
         }
-        jdbc.update("UPDATE lms_class_session SET topic = ?, material = ?, homework_plan = ?, status = ? WHERE sn = ?",
+        jdbc.update("UPDATE lms_class_session SET topic = ?, material = ?, homework_plan = ?, start_time = ?, end_time = ?, status = ? WHERE sn = ?",
                 b.containsKey("topic") ? opt(b.get("topic"), "주제", 200) : x.get("topic"), b.containsKey("material") ? opt(b.get("material"), "교재·범위", 500) : x.get("material"),
-                b.containsKey("homeworkPlan") ? opt(b.get("homeworkPlan"), "숙제 계획", 500) : x.get("homeworkPlan"), status, sn);
+                b.containsKey("homeworkPlan") ? opt(b.get("homeworkPlan"), "숙제 계획", 500) : x.get("homeworkPlan"),
+                b.containsKey("startTime") ? opt(b.get("startTime"), "시작", 8) : x.get("startTime"),
+                b.containsKey("endTime") ? opt(b.get("endTime"), "종료", 8) : x.get("endTime"), status, sn);
         return session(sn);
     }
 
@@ -294,19 +299,58 @@ public class ClassService {
         return attendanceSheet(sessionSn);
     }
 
-    /** 오늘(또는 지정일) 전체 반 회차와 출결 입력 여부 — 강사 첫 화면·대시보드용. teacherUserid 가 있으면 그 강사 반만. */
+    /** 지정일 회차. 대시보드와 기존 호출자의 응답 형식을 유지한다. */
     public List<Map<String, Object>> sessionsOn(LocalDate date, String teacherUserid) {
-        String sql = "SELECT x.sn, x.class_sn AS classSn, c.name AS className, c.teacher_userid AS teacherUserid, w.name AS teacherName, c.start_time AS startTime, c.end_time AS endTime, "
+        return sessionsBetween(date, date, teacherUserid);
+    }
+
+    /** 출석부 기간 조회. 달력 한 달을 넘는 요청은 제한하고, 과거 인원은 수업일의 반 배정 이력으로 계산한다. */
+    public List<Map<String, Object>> sessionsBetween(LocalDate from, LocalDate to, String teacherUserid) {
+        requireAttendanceRange(from, to);
+        String sql = "SELECT x.sn, x.class_sn AS classSn, c.name AS className, c.teacher_userid AS teacherUserid, w.name AS teacherName, x.start_time AS startTime, x.end_time AS endTime, "
                 + "x.session_no AS sessionNo, x.session_date AS sessionDate, x.status, x.topic, "
-                + "(SELECT COUNT(*) FROM lms_class_student cs WHERE cs.class_sn = c.sn AND cs.left_at IS NULL) AS members, "
-                + "(SELECT COUNT(*) FROM lms_attendance a WHERE a.session_sn = x.sn) AS recorded "
-                + "FROM lms_class_session x JOIN lms_class c ON c.sn = x.class_sn LEFT JOIN wiz_admin w ON w.id = c.teacher_userid WHERE x.session_date = ?";
-        List<Object> args = new ArrayList<>(List.of(date));
+                + "(SELECT COUNT(DISTINCT cs.student_sn) FROM lms_class_student cs WHERE cs.class_sn = c.sn AND cs.joined_at <= x.session_date AND (cs.left_at IS NULL OR cs.left_at >= x.session_date)) AS members, "
+                + "(SELECT COUNT(*) FROM lms_attendance a WHERE a.session_sn = x.sn) AS recorded, "
+                + "(SELECT COUNT(*) FROM lms_attendance a WHERE a.session_sn = x.sn AND a.status = 'PRESENT') AS present, "
+                + "(SELECT COUNT(*) FROM lms_attendance a WHERE a.session_sn = x.sn AND a.status = 'LATE') AS late, "
+                + "(SELECT COUNT(*) FROM lms_attendance a WHERE a.session_sn = x.sn AND a.status = 'ABSENT') AS absent, "
+                + "(SELECT COUNT(*) FROM lms_attendance a WHERE a.session_sn = x.sn AND a.status = 'EXCUSED') AS excused "
+                + "FROM lms_class_session x JOIN lms_class c ON c.sn = x.class_sn LEFT JOIN wiz_admin w ON w.id = c.teacher_userid WHERE x.session_date BETWEEN ? AND ?";
+        List<Object> args = new ArrayList<>(List.of(from, to));
         if (teacherUserid != null) {
             sql += " AND c.teacher_userid = ?";
             args.add(teacherUserid);
         }
-        return LmsRows.normalize(jdbc.queryForList(sql + " ORDER BY c.start_time, c.name", args.toArray()));
+        return LmsRows.normalize(jdbc.queryForList(sql + " ORDER BY x.session_date, x.start_time, c.name", args.toArray()));
+    }
+
+    /** 기간 내 회차에 실제 배정된 학생별 출결. 휴강은 출석 대상에서 제외한다. */
+    public List<Map<String, Object>> attendanceByStudent(LocalDate from, LocalDate to, String teacherUserid) {
+        requireAttendanceRange(from, to);
+        String sql = "SELECT c.sn AS classSn, c.name AS className, s.sn AS studentSn, s.name, m.id AS onlineId, "
+                + "COUNT(DISTINCT x.sn) AS sessions, COUNT(DISTINCT a.sn) AS recorded, "
+                + "COUNT(DISTINCT CASE WHEN a.status = 'PRESENT' THEN a.sn END) AS present, "
+                + "COUNT(DISTINCT CASE WHEN a.status = 'LATE' THEN a.sn END) AS late, "
+                + "COUNT(DISTINCT CASE WHEN a.status = 'ABSENT' THEN a.sn END) AS absent, "
+                + "COUNT(DISTINCT CASE WHEN a.status = 'EXCUSED' THEN a.sn END) AS excused "
+                + "FROM lms_class_session x JOIN lms_class c ON c.sn = x.class_sn "
+                + "JOIN lms_class_student cs ON cs.class_sn = c.sn AND cs.joined_at <= x.session_date AND (cs.left_at IS NULL OR cs.left_at >= x.session_date) "
+                + "JOIN lms_student s ON s.sn = cs.student_sn LEFT JOIN wiz_member m ON m.id = s.userid "
+                + "LEFT JOIN lms_attendance a ON a.session_sn = x.sn AND a.student_sn = s.sn "
+                + "WHERE x.session_date BETWEEN ? AND ? AND x.status <> 'CANCELLED'";
+        List<Object> args = new ArrayList<>(List.of(from, to));
+        if (teacherUserid != null) {
+            sql += " AND c.teacher_userid = ?";
+            args.add(teacherUserid);
+        }
+        sql += " GROUP BY c.sn, c.name, s.sn, s.name, m.id ORDER BY c.name, s.name";
+        return LmsRows.normalize(jdbc.queryForList(sql, args.toArray()));
+    }
+
+    private static void requireAttendanceRange(LocalDate from, LocalDate to) {
+        if (to.isBefore(from) || to.isAfter(from.plusDays(30))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "출석부 조회 기간은 최대 31일입니다.");
+        }
     }
 
     // ------------------------------------------------------------------ helpers

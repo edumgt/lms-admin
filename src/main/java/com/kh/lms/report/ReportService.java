@@ -218,7 +218,7 @@ public class ReportService {
         // 다음 과제: 미제출 숙제 + 다가오는 수업
         Map<String, Object> next = new LinkedHashMap<>();
         next.put("pendingHomework", LmsRows.normalize(jdbc.queryForList("SELECT h.title, a.due_at AS dueAt FROM lms_homework_assignment a JOIN lms_homework h ON h.sn = a.homework_sn WHERE a.student_sn = ? AND a.status = 'ASSIGNED' ORDER BY a.due_at IS NULL, a.due_at LIMIT 5", studentSn)));
-        next.put("upcomingSessions", LmsRows.normalize(jdbc.queryForList("SELECT x.session_date AS sessionDate, x.topic, x.homework_plan AS homeworkPlan FROM lms_class_session x JOIN lms_student s ON s.class_sn = x.class_sn WHERE s.sn = ? AND x.session_date > ? AND x.status = 'PLANNED' ORDER BY x.session_date LIMIT 4", studentSn, to)));
+        next.put("upcomingSessions", LmsRows.normalize(jdbc.queryForList("SELECT x.session_date AS sessionDate, TIME_FORMAT(x.start_time, '%H:%i') AS startTime, TIME_FORMAT(x.end_time, '%H:%i') AS endTime, x.topic, x.homework_plan AS homeworkPlan FROM lms_class_session x JOIN lms_student s ON s.class_sn = x.class_sn WHERE s.sn = ? AND x.session_date > ? AND x.status = 'PLANNED' ORDER BY x.session_date, x.start_time LIMIT 4", studentSn, to)));
         m.put("nextTasks", next);
         // 레벨·반 (참고)
         Map<String, Object> st = jdbc.queryForMap("SELECT s.level_code AS levelCode, c.name AS className FROM lms_student s LEFT JOIN lms_class c ON c.sn = s.class_sn WHERE s.sn = ?", studentSn);
@@ -294,7 +294,7 @@ public class ReportService {
             where.append(" AND s.name LIKE ?");
             args.add("%" + q.strip() + "%");
         }
-        int safeSize = Math.max(5, Math.min(size, 100));
+        int safeSize = Math.max(1, Math.min(size, 100));
         int safePage = Math.max(1, page);
         Integer total = jdbc.queryForObject("SELECT COUNT(*)" + FROM + where, Integer.class, args.toArray());
         args.add(safeSize);

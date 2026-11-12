@@ -72,6 +72,18 @@ public class IntakeAdminApiController {
         return intakes.stats();
     }
 
+    @GetMapping("/calendar")
+    public List<Map<String, Object>> calendar(HttpServletRequest request, @RequestParam String from, @RequestParam String to) {
+        api.requireRole(request, LmsRole.COUNSELOR);
+        return intakes.consultationCalendar(from, to);
+    }
+
+    @GetMapping("/alerts")
+    public Map<String, Object> alerts(HttpServletRequest request) {
+        api.requireRole(request, LmsRole.COUNSELOR);
+        return intakes.consultationAlerts();
+    }
+
     @GetMapping("/assignees")
     public List<Map<String, Object>> assignees(HttpServletRequest request) {
         api.requireRole(request, LmsRole.COUNSELOR);

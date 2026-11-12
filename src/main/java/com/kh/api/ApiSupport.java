@@ -88,7 +88,7 @@ public class ApiSupport {
 
     /** Page size requested by the FE (it fits rows to the screen height), clamped to a sane range. */
     public static int pageSize(int requested) {
-        return Math.max(5, Math.min(requested, 100));
+        return Math.max(1, Math.min(requested, 100));
     }
 
     public Map<String, Object> page(PageVO paging, List<?> items) {

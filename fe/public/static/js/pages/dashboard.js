@@ -3,7 +3,9 @@ import { monthlyLine, rankedBars } from '../charts.js';
 import { esc, fmt } from '../dom.js';
 
 const TILES = [
-  { key: 'members', label: '수강회원', unit: '명' },
+  { key: 'members', label: '수강회원 (온라인)', unit: '명', detail: () => '탈퇴 회원 제외' },
+  { key: 'consultingMembers', label: '상담회원 (온·오프라인)', unit: '명', detail: (s) => `온라인 ${fmt.number(s.members)}명 · 오프라인 ${fmt.number(s.offlineMembers)}명` },
+  { key: 'offlineClasses', label: '오프라인 반', unit: '개', detail: (s) => `운영 중 · 전체 ${fmt.number(s.offlineClassesTotal)}개` },
   { key: 'orders', label: '결제/신청', unit: '건' },
   { key: 'courses', label: '개설강좌', unit: '개' },
   { key: 'bookSales', label: '교재매출', unit: '원' },
@@ -49,8 +51,8 @@ function openRankingModal(view, { title, subtitle, items, unit }) {
 export async function renderDashboard(view) {
   view.innerHTML = `
     <div class="page-head"><div><h1>대시보드</h1><p>운영 현황 요약</p></div><div class="intake-kpis" id="lms-kpis" aria-live="polite"></div></div>
-    <div class="stats">${TILES.map((t) => `
-      <div class="stat" data-key="${t.key}"><div class="k">${t.label}</div><div class="v">–</div></div>`).join('')}
+    <div class="stats stats--dashboard">${TILES.map((t) => `
+      <div class="stat" data-key="${t.key}"><div class="k">${t.label}</div><div class="v">–</div>${t.detail ? '<div class="meta"></div>' : ''}</div>`).join('')}
     </div>
     <div class="dash-charts">
       <div class="card"><h2>월별 매출 추이</h2><p class="sub">세금계산서 기준 월 합계</p><div id="c-trend" class="chart-surface loading">불러오는 중…</div></div>
@@ -86,11 +88,13 @@ export async function renderDashboard(view) {
     api.get('/api/stats/course-enrollment'),
     api.get('/api/stats/exam-takers'),
   ]);
+  if (view.querySelector('.dash-charts') !== charts) return () => {};
 
   if (dash.status === 'fulfilled') {
     TILES.forEach((t) => {
       const v = dash.value.summary[t.key];
       view.querySelector(`[data-key="${t.key}"] .v`).innerHTML = `${esc(fmt.number(v))}<small>${t.unit}</small>`;
+      if (t.detail) view.querySelector(`[data-key="${t.key}"] .meta`).textContent = t.detail(dash.value.summary);
     });
   }
 

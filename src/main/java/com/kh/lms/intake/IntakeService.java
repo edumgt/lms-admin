@@ -65,7 +65,7 @@ public class IntakeService {
             where.append(" AND created_at < ?");
             args.add(parseDate(to, "to").plusDays(1).atStartOfDay());
         }
-        int safeSize = Math.max(5, Math.min(size, 100));
+        int safeSize = Math.max(1, Math.min(size, 100));
         int safePage = Math.max(1, page);
         Integer total = jdbc.queryForObject("SELECT COUNT(*) FROM lms_intake" + where, Integer.class, args.toArray());
         List<Object> pageArgs = new ArrayList<>(args);
@@ -99,6 +99,33 @@ public class IntakeService {
         out.put("overdue", jdbc.queryForObject(
                 "SELECT COUNT(*) FROM lms_intake WHERE status = 'RECEIVED' AND created_at < NOW() - INTERVAL 1 DAY", Integer.class));
         return out;
+    }
+
+    /** Confirmed consultation dates shown alongside the legacy general calendar. End date is exclusive. */
+    public List<Map<String, Object>> consultationCalendar(String from, String to) {
+        LocalDate start = parseDate(from, "from");
+        LocalDate end = parseDate(to, "to");
+        if (!end.isAfter(start) || end.isAfter(start.plusYears(1))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "조회 기간은 1년 이내여야 합니다.");
+        }
+        List<Map<String, Object>> rows = jdbc.queryForList("SELECT sn, student_sn AS studentSn, student_name AS studentName, "
+                        + "guardian_name AS guardianName, reserved_at AS reservedAt, status, assigned_to AS assignedTo, "
+                        + "CASE WHEN message LIKE '[DEMO-CONSULT-20261112-%' THEN 1 ELSE 0 END AS demo "
+                        + "FROM lms_intake WHERE kind = 'CONSULT' AND status <> 'CANCELLED' "
+                        + "AND reserved_at >= ? AND reserved_at < ? ORDER BY reserved_at, sn",
+                Timestamp.valueOf(start.atStartOfDay()), Timestamp.valueOf(end.atStartOfDay()));
+        rows.forEach(IntakeService::normalize);
+        return rows;
+    }
+
+    /** Compact GNB counters; consultation reservations and unhandled requests share the intake source of truth. */
+    public Map<String, Object> consultationAlerts() {
+        return jdbc.queryForMap("SELECT "
+                + "COUNT(CASE WHEN status = 'RESERVED' AND reserved_at >= CURDATE() AND reserved_at < CURDATE() + INTERVAL 1 DAY THEN 1 END) AS today, "
+                + "COUNT(CASE WHEN status = 'RESERVED' AND reserved_at >= CURDATE() + INTERVAL 1 DAY AND reserved_at < CURDATE() + INTERVAL 8 DAY THEN 1 END) AS upcoming, "
+                + "COUNT(CASE WHEN status = 'RESERVED' AND reserved_at < NOW() THEN 1 END) AS overdue, "
+                + "COUNT(CASE WHEN status IN ('RECEIVED', 'CONTACTED') THEN 1 END) AS pending "
+                + "FROM lms_intake WHERE kind = 'CONSULT'");
     }
 
     public Optional<Map<String, Object>> find(long sn) {

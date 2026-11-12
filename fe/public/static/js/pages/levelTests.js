@@ -69,7 +69,7 @@ export function renderLevelTests(view, query = {}) {
     columnDefs: [
       rowNumberCol(() => (state.page - 1) * state.size),
       { headerName: '발급일시', field: 'createdAt', minWidth: 150, valueFormatter: (p) => kst(p.value) },
-      { headerName: '학생 · 온라인 아이디', field: 'studentName', minWidth: 210, cellClass: 'cell-link', cellRenderer: (p) => studentIdentityHtml(p.value, p.data.onlineId) },
+      { headerName: '학생 · 온라인 아이디', field: 'studentName', minWidth: 210, cellClass: 'cell-link', cellRenderer: (p) => studentIdentityHtml(p.value, p.data.onlineId), valueFormatter: (p) => studentIdentityText(p.value, p.data.onlineId) },
       { headerName: '학년', field: 'studentGrade', minWidth: 80, valueFormatter: (p) => dash(p.value) },
       { headerName: '시험', field: 'testTitle', minWidth: 180 },
       { headerName: '상태', field: 'status', minWidth: 110, cellRenderer: (p) => pill(ATTEMPT_STATUS, p.value) },

@@ -1,2 +1,4 @@
 target/
-*.mp4__pycache__/
+__pycache__/
+*.mp4
+/output/

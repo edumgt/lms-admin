@@ -22,11 +22,12 @@ public class LmsStudentActivityService {
         }
         return jdbc.queryForList("""
                 SELECT activityDate, category, activity, result FROM (
-                  SELECT DATE_FORMAT(x.session_date, '%Y-%m-%d') AS activityDate,
+                  SELECT CONCAT(DATE_FORMAT(x.session_date, '%Y-%m-%d'), ' ', COALESCE(TIME_FORMAT(x.start_time, '%H:%i'), '시간 미등록')) AS activityDate,
                          '출결' AS category,
                          CONCAT_WS(' · ', c.name, CONCAT(x.session_no, '회차'), NULLIF(x.topic, '')) AS activity,
-                         CASE a.status WHEN 'PRESENT' THEN '출석' WHEN 'LATE' THEN '지각'
-                              WHEN 'ABSENT' THEN '결석' WHEN 'EXCUSED' THEN '공결' ELSE a.status END AS result,
+                         CONCAT(CASE a.status WHEN 'PRESENT' THEN '출석' WHEN 'LATE' THEN '지각'
+                              WHEN 'ABSENT' THEN '결석' WHEN 'EXCUSED' THEN '공결' ELSE a.status END,
+                              ' · 입력 ', DATE_FORMAT(a.recorded_at, '%Y-%m-%d %H:%i')) AS result,
                          a.sn AS activitySn
                     FROM lms_attendance a
                     JOIN lms_student s ON s.sn = a.student_sn

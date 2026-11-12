@@ -114,18 +114,19 @@ export function rankedBars(container, items, { valueFormatter = fmt.number, unit
 }
 
 
-/** Radar chart for per-area scores (labels: areas, values: points). */
-export function radarChart(container, labels, values, { height = 320 } = {}) {
+/** Radar chart for comparable question-attribute accuracy percentages. */
+export function radarChart(container, labels, values, { height = 320, unit = '점', max, comparisonValues } = {}) {
   return render(container, {
     ...base(height),
     chart: { ...base(height).chart, type: 'radar' },
-    series: [{ name: '점수', data: values }],
-    colors: [SERIES[0]],
+    series: [{ name: '선택한 응시자', data: values }, ...(comparisonValues ? [{ name: '시험 평균', data: comparisonValues }] : [])],
+    colors: SERIES,
     fill: { opacity: 0.25 },
     stroke: { width: 2 },
     markers: { size: 4 },
     xaxis: { categories: labels, labels: { style: { colors: labels.map(() => INK_2), fontSize: '13px' } } },
-    yaxis: { show: false, min: 0 },
-    tooltip: { y: { formatter: (v) => `${fmt.number(v)}점` } },
+    yaxis: { show: false, min: 0, ...(max == null ? {} : { max }) },
+    tooltip: { y: { formatter: (v) => `${fmt.number(v)}${unit}` } },
+    legend: { show: Boolean(comparisonValues), position: 'top', labels: { colors: INK_2 } },
   });
 }

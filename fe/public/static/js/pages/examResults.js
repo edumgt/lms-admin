@@ -6,7 +6,7 @@ import { esc, fmt } from '../dom.js';
 import { createDataGrid } from '../grid.js';
 import { confirmModal } from '../modal.js';
 
-export async function renderExamResults(view, _id, query = {}) {
+export async function renderExamResults(view, _id, query = {}, options = {}) {
   const params = { testcode: query.testcode || '', idx: query.idx || '', testicon: query.testicon || '', uuid: query.uuid || '0' };
   const data = await api.get('/api/screens/selectVwResponseOne', params);
   const takers = data.lists.hhlist || [];
@@ -18,7 +18,7 @@ export async function renderExamResults(view, _id, query = {}) {
   view.innerHTML = `
     <div class="page-head">
       <div><h1>응시결과 관리</h1><p>${esc(examName)} · 응시자 ${fmt.number(takers.length)}명 · 응시자를 선택하면 점수와 영역별 분석이 표시됩니다.</p></div>
-      <a class="btn btn-neutral" href="#/s/selectVwResponse">목록</a>
+      ${options.modal ? '<button class="btn btn-neutral" type="button" data-back>닫기</button>' : '<a class="btn btn-neutral" href="#/s/selectVwResponse">목록</a>'}
     </div>
     <div class="split fit-scroll">
       <div class="card"><h2>응시자</h2><div id="takers"></div></div>
@@ -34,19 +34,26 @@ export async function renderExamResults(view, _id, query = {}) {
             <p class="hint">응시일 ${esc(fmt.datetime(s.wdate))}${data.objects.uuid ? ` · <a href="/q?u=${esc(data.objects.uuid)}" target="_blank" rel="noopener">학생용 리포트 열기</a>` : ''}</p>`
             : '<p class="hint">왼쪽 목록에서 응시자를 선택하세요.</p>'}
         </div>
-        <div class="card"><h2>영역별 분석</h2><div id="radar" class="${radar.length ? '' : 'empty'}">${radar.length ? '' : '선택된 응시자가 없거나 분석 데이터가 없습니다.'}</div></div>
+        <div class="card"><h2>문항 속성별 정답률</h2><p class="hint">제출 답안을 영역별로 묶고, 영역이 적으면 유형·난도·주제로 보완합니다. 한 문항은 여러 속성 축에 포함될 수 있습니다.</p><div id="radar" class="chart-surface ${radar.length ? '' : 'empty'}">${radar.length ? '' : '선택된 응시자가 없거나 분석 데이터가 없습니다.'}</div>
+          ${radar.length ? `<div class="radar-detail">${radar.map((r) => `<span><b>${esc(r.codename)}</b> ${esc(fmt.number(r.sjpoint))}% <small>· 시험 평균 ${esc(fmt.number(r.averagePoint))}% · ${esc(fmt.number(r.questionCount))}문항</small></span>`).join('')}</div>` : ''}
+        </div>
       </div>
     </div>`;
 
   // keep everything inside the viewport: the split box scrolls, never the page
-  const scroller = view.querySelector('.fit-scroll');
+  view.querySelector('[data-back]')?.addEventListener('click', () => options.onBack?.());
+  const selectTaker = (userid = '') => {
+    if (options.onSelect) options.onSelect(userid);
+    else window.location.hash = `#/exam-results?testcode=${encodeURIComponent(params.testcode)}&idx=${encodeURIComponent(params.idx)}&testicon=${encodeURIComponent(params.testicon)}${userid ? `&uuid=${encodeURIComponent(userid)}` : ''}`;
+  };
+  const scroller = options.modal ? null : view.querySelector('.fit-scroll');
   const fit = () => {
+    if (!scroller) return;
     const content = scroller.closest('.content');
     const top = scroller.getBoundingClientRect().top + window.scrollY;
     scroller.style.maxHeight = `${Math.max(240, window.innerHeight - top - (parseFloat(getComputedStyle(content).paddingBottom) || 0))}px`;
   };
-  fit();
-  window.addEventListener('resize', fit);
+  if (scroller) { fit(); window.addEventListener('resize', fit); }
 
   const grid = createDataGrid(view.querySelector('#takers'), {
     columnDefs: [
@@ -70,8 +77,8 @@ export async function renderExamResults(view, _id, query = {}) {
               fd.set('examno', params.testcode);
               fd.set('usersessionid', p.data.userid);
               await api.postLegacy('deledmsaveexamuser', fd);
-              window.location.hash = `#/exam-results?testcode=${encodeURIComponent(params.testcode)}&idx=${encodeURIComponent(params.idx)}&testicon=${encodeURIComponent(params.testicon)}`;
-              window.dispatchEvent(new HashChangeEvent('hashchange'));
+              selectTaker('');
+              if (!options.modal) window.dispatchEvent(new HashChangeEvent('hashchange'));
             } catch (err) {
               alert(err.message);
             }
@@ -80,14 +87,12 @@ export async function renderExamResults(view, _id, query = {}) {
         },
       },
     ],
-    onRowClicked: (row) => {
-      window.location.hash = `#/exam-results?testcode=${encodeURIComponent(params.testcode)}&idx=${encodeURIComponent(params.idx)}&testicon=${encodeURIComponent(params.testicon)}&uuid=${encodeURIComponent(row.userid)}`;
-    },
+    onRowClicked: (row) => selectTaker(row.userid),
     gridOptions: { getRowClass: (p) => (p.data?.userid === selected ? 'row-selected' : '') },
   });
   grid.setData(takers);
 
   let chart = null;
-  if (radar.length) chart = radarChart(view.querySelector('#radar'), radar.map((r) => r.codename), radar.map((r) => Number(r.sjpoint) || 0));
-  return () => { window.removeEventListener('resize', fit); grid.destroy(); chart?.destroy?.(); };
+  if (radar.length) chart = radarChart(view.querySelector('#radar'), radar.map((r) => r.codename), radar.map((r) => Number(r.sjpoint) || 0), { unit: '%', max: 100, comparisonValues: radar.map((r) => Number(r.averagePoint) || 0) });
+  return () => { if (scroller) window.removeEventListener('resize', fit); grid.destroy(); chart?.destroy?.(); };
 }

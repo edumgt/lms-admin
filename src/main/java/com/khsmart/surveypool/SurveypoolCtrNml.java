@@ -24,6 +24,8 @@ public class SurveypoolCtrNml {
 	private SurveypoolSvcNml surveypoolSvc;
 	@Autowired
 	private Member1Svc member1Svc;
+	@Autowired
+	private ExamRadarService examRadarService;
 
 	/* 시험 목록 - 응시자 포함 */
 	@RequestMapping(value = "/selectVwResponse")
@@ -97,13 +99,7 @@ public class SurveypoolCtrNml {
 			splist.setAvpoint(dt2.getAvpoint());
 			splist.setTcnt(dt2.getTcnt());
 
-			List<?> radarList;
-			if (testicon.equals("DBT")) {
-				radarList = surveypoolSvc.selRadarKh(example);
-			} else {
-				radarList = surveypoolSvc.selRadarone(example);
-			}
-			modelMap.addAttribute("radarList", radarList);
+			modelMap.addAttribute("radarList", examRadarService.analyze(example.getTestcode(), example.getMemid()));
 
 			modelMap.addAttribute("splist", splist);
 
@@ -155,13 +151,7 @@ public class SurveypoolCtrNml {
 		splist.setAvpoint(dt2.getAvpoint());
 		splist.setTcnt(dt2.getTcnt());
 
-		List<?> radarList;
-		if (testicon.equals("DBT")) {
-			radarList = surveypoolSvc.selRadarKh(example);
-		} else {
-			radarList = surveypoolSvc.selRadarone(example);
-		}
-		modelMap.addAttribute("radarList", radarList);
+		modelMap.addAttribute("radarList", examRadarService.analyze(example.getTestcode(), example.getMemid()));
 
 		modelMap.addAttribute("splist", splist);
 
@@ -236,13 +226,7 @@ public class SurveypoolCtrNml {
 			splist.setAvpoint(dt2.getAvpoint());
 			splist.setTcnt(dt2.getTcnt());
 
-			List<?> radarList;
-			if (testicon.equals("D")) {
-				radarList = surveypoolSvc.selRadarKh(example);
-			} else {
-				radarList = surveypoolSvc.selRadarone(example);
-			}
-			modelMap.addAttribute("radarList", radarList);
+			modelMap.addAttribute("radarList", examRadarService.analyze(example.getTestcode(), example.getMemid()));
 
 			modelMap.addAttribute("splist", splist);
 

@@ -171,7 +171,7 @@ public class DiagnosisService {
             where.append(" AND s.name LIKE ?");
             args.add("%" + q.strip() + "%");
         }
-        int safeSize = Math.max(5, Math.min(size, 100));
+        int safeSize = Math.max(1, Math.min(size, 100));
         int safePage = Math.max(1, page);
         Integer total = jdbc.queryForObject("SELECT COUNT(*)" + FROM + where, Integer.class, args.toArray());
         args.add(safeSize);

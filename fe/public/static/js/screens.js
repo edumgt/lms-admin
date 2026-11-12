@@ -164,6 +164,7 @@ export const SCREENS = {
   },
   surveypoolList: {
     title: '시험지별 문항관리', group: 'exam',
+    note: '시험지를 선택해 구성 문항과 정답을 확인합니다. 원본 문항은 서술형 문항 탭에서 수정할 수 있습니다.',
     listKey: 'listview',
     filters: [{
       name: 'svyno', label: '시험지', type: 'select', required: true,

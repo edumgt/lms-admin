@@ -180,7 +180,7 @@ public class LevelTestService {
             args.add("%" + q.strip() + "%");
             args.add("%" + q.strip() + "%");
         }
-        int safeSize = Math.max(5, Math.min(size, 100));
+        int safeSize = Math.max(1, Math.min(size, 100));
         int safePage = Math.max(1, page);
         String from = " FROM lms_test_attempt a JOIN lms_level_test t ON t.sn = a.test_sn JOIN lms_student s ON s.sn = a.student_sn LEFT JOIN wiz_member m ON m.id = s.userid";
         Integer total = jdbc.queryForObject("SELECT COUNT(*)" + from + where, Integer.class, args.toArray());

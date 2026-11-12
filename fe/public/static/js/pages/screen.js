@@ -28,7 +28,8 @@ function filterControl(f) {
 }
 
 /** Target is a legacy JSP path (string) or a migrated SPA screen ({ route }). */
-function go(target) {
+function go(target, onNavigate) {
+  if (typeof target === 'object' && target.route && onNavigate?.(target.route)) return;
   if (typeof target === 'object' && target.route) window.location.hash = `#${target.route}`;
   else api.openLegacy(target);
 }
@@ -41,11 +42,11 @@ function recordFields(columns, row) {
   });
 }
 
-export function renderScreen(screenKey) {
+export function renderScreen(screenKey, options = {}) {
   const cfg = SCREENS[screenKey];
 
   return (view) => {
-    const state = { page: 1, size: 10, filters: {} };
+    const state = { page: 1, size: 10, filters: { ...(options.initialFilters || {}) } };
     let optionsLoaded = false;
 
     const actions = (cfg.actions || []).map((a, i) =>
@@ -112,11 +113,11 @@ export function renderScreen(screenKey) {
 
     const grid = createDataGrid(view.querySelector('#grid'), {
       columnDefs: columns,
-      onRowClicked: (row) => openRecordModal({
+      onRowClicked: (row) => options.directOpen && cfg.open ? go(cfg.open(row, state.filters), options.onNavigate) : openRecordModal({
         title: cfg.title,
         subtitle: String(row.title || row.name || row.username || row.userid || row.code || ''),
         fields: recordFields(cfg.columns, row),
-        onEdit: cfg.open ? () => go(cfg.open(row, state.filters)) : undefined,
+        onEdit: cfg.open ? () => go(cfg.open(row, state.filters), options.onNavigate) : undefined,
       }),
       gridOptions: cfg.rowHeight ? { rowHeight: cfg.rowHeight } : {},
       onPage: (p) => { state.page = p; load(); },
@@ -130,8 +131,8 @@ export function renderScreen(screenKey) {
 
     view.querySelectorAll('[data-action]').forEach((b) => b.addEventListener('click', () => {
       const a = cfg.actions[Number(b.dataset.action)];
-      if (a.route) go({ route: typeof a.route === 'function' ? a.route(state.filters) : a.route });
-      else go(typeof a.legacy === 'function' ? a.legacy(state.filters) : a.legacy);
+      if (a.route) go({ route: typeof a.route === 'function' ? a.route(state.filters) : a.route }, options.onNavigate);
+      else go(typeof a.legacy === 'function' ? a.legacy(state.filters) : a.legacy, options.onNavigate);
     }));
 
     if (form) {
@@ -151,6 +152,7 @@ export function renderScreen(screenKey) {
       cfg.filters.filter((f) => f.type === 'select').forEach((f) => {
         const select = form.elements[f.name];
         optionPairs(f, lists).forEach(([value, label]) => select.append(el(`<option value="${esc(value)}">${esc(label)}</option>`)));
+        if (state.filters[f.name]) select.value = state.filters[f.name];
       });
       optionsLoaded = true;
     }

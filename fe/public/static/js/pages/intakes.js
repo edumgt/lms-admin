@@ -58,7 +58,7 @@ export function renderIntakes(view) {
       rowNumberCol(() => (state.page - 1) * state.size),
       { headerName: '접수일시', field: 'createdAt', minWidth: 150, valueFormatter: (p) => kst(p.value) },
       { headerName: '종류', field: 'kind', minWidth: 100, valueFormatter: (p) => KIND[p.value] || p.value },
-      { headerName: '학생 · 온라인 아이디', field: 'studentName', minWidth: 210, cellClass: 'cell-link', cellRenderer: (p) => studentIdentityHtml(p.value, p.data.onlineId) },
+      { headerName: '학생 · 온라인 아이디', field: 'studentName', minWidth: 210, cellClass: 'cell-link', cellRenderer: (p) => studentIdentityHtml(p.value, p.data.onlineId), valueFormatter: (p) => studentIdentityText(p.value, p.data.onlineId) },
       { headerName: '학년', field: 'studentGrade', minWidth: 80, valueFormatter: (p) => dash(p.value) },
       { headerName: '학교', field: 'studentSchool', minWidth: 120, valueFormatter: (p) => dash(p.value) },
       { headerName: '보호자', field: 'guardianName', minWidth: 100, valueFormatter: (p) => dash(p.value) },
@@ -148,6 +148,7 @@ export function renderIntakes(view) {
       const created = await api.post('/api/intakes', { ...rest, preferredAt: preferredDate ? `${preferredDate}T${preferredTime || '00:00'}` : null });
       state.page = 1;
       refresh();
+      window.dispatchEvent(new Event('lms:consultations-changed'));
       openIntakeModal(created.sn, refresh);
     } catch (err) { await confirmModal('등록 실패', err.message, { submitLabel: '확인' }); }
   });
@@ -211,6 +212,7 @@ export async function openIntakeModal(sn, onChange = () => {}) {
       const d = await fn();
       changed = true;
       onChange();
+      window.dispatchEvent(new Event('lms:consultations-changed'));
       render(d);
     } catch (err) {
       error.textContent = err.message;
@@ -239,7 +241,7 @@ export async function openIntakeModal(sn, onChange = () => {}) {
           <button type="button" class="btn btn-primary" data-act="level-test" ${!d.studentSn || d.status === 'CANCELLED' ? 'disabled' : ''} title="${d.studentSn ? '학생에게 보낼 레벨테스트 응시 링크를 만듭니다 (열린 링크가 있으면 재사용).' : '먼저 학생으로 전환해야 합니다.'}">레벨테스트 링크 발급</button>
         </div>
         <h3>레벨테스트 <small>${(d.attempts || []).length}건</small></h3>
-        ${(d.attempts || []).length ? `<div class="intake-timeline"><table class="score-table"><thead><tr><th>발급</th><th>시험</th><th>상태</th><th>점수</th><th></th></tr></thead><tbody>${d.attempts.map((a) => `<tr><td>${esc(kst(a.createdAt))}</td><td title="${esc(a.testTitle)}">${esc(a.testTitle)}</td><td>${pill(ATTEMPT_STATUS, a.status)}</td><td>${a.totalScore === null || a.totalScore === undefined ? '-' : `${a.totalScore} / ${a.maxScore}`}</td><td class="intake-modal__row" style="margin:0;flex-wrap:nowrap"><button type="button" class="btn btn-neutral" data-copy="${esc(a.accessToken)}">링크</button><a class="btn btn-neutral" href="#/level-tests?sn=${a.sn}">응시</a>${a.diagnosisSn ? `<a class="btn btn-neutral" href="#/diagnoses?sn=${a.diagnosisSn}">진단서</a>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="hint">발급된 레벨테스트가 없습니다.</p>'}
+        ${(d.attempts || []).length ? `<div class="intake-timeline intake-modal__attempts"><table class="score-table"><thead><tr><th>발급</th><th>시험</th><th>상태</th><th>점수</th><th>관리</th></tr></thead><tbody>${d.attempts.map((a) => `<tr><td data-label="발급">${esc(kst(a.createdAt))}</td><td data-label="시험" title="${esc(a.testTitle)}">${esc(a.testTitle)}</td><td data-label="상태">${pill(ATTEMPT_STATUS, a.status)}</td><td data-label="점수">${a.totalScore === null || a.totalScore === undefined ? '-' : `${a.totalScore} / ${a.maxScore}`}</td><td data-label="관리" class="intake-modal__row intake-modal__attempt-actions" style="margin:0;flex-wrap:nowrap"><button type="button" class="btn btn-neutral" data-copy="${esc(a.accessToken)}">링크</button><a class="btn btn-neutral" href="#/level-tests?sn=${a.sn}">응시</a>${a.diagnosisSn ? `<a class="btn btn-neutral" href="#/diagnoses?sn=${a.diagnosisSn}">진단서</a>` : ''}</td></tr>`).join('')}</tbody></table></div>` : '<p class="hint">발급된 레벨테스트가 없습니다.</p>'}
       </section>
       <section class="intake-modal__col">
         <h3>처리 상태</h3>

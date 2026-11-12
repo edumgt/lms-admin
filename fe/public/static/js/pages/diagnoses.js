@@ -37,7 +37,7 @@ export function renderDiagnoses(view, query = {}) {
     columnDefs: [
       rowNumberCol(() => (state.page - 1) * state.size),
       { headerName: '생성일시', field: 'createdAt', minWidth: 150, valueFormatter: (p) => kst(p.value) },
-      { headerName: '학생 · 온라인 아이디', field: 'studentName', minWidth: 210, cellClass: 'cell-link', cellRenderer: (p) => studentIdentityHtml(p.value, p.data.onlineId) },
+      { headerName: '학생 · 온라인 아이디', field: 'studentName', minWidth: 210, cellClass: 'cell-link', cellRenderer: (p) => studentIdentityHtml(p.value, p.data.onlineId), valueFormatter: (p) => studentIdentityText(p.value, p.data.onlineId) },
       { headerName: '학년', field: 'studentGrade', minWidth: 80, valueFormatter: (p) => dash(p.value) },
       { headerName: '점수', field: 'totalScore', minWidth: 110, valueFormatter: (p) => (p.value === null || p.value === undefined ? '-' : `${num(p.value)} / ${num(p.data.maxScore)}`) },
       { headerName: '권장 레벨', field: 'recommendLevel', minWidth: 100, valueFormatter: (p) => dash(p.value) },

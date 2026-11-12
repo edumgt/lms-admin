@@ -6,13 +6,14 @@ import { createDataGrid, rowNumberCol } from '../grid.js';
 import { confirmModal, openFormModal } from '../modal.js';
 import { AREA_LABEL, kst, myRole } from './levelTests.js';
 import { STUDENT_STATUS } from './lmsStudents.js';
-import { onlineAccountBadge, onlineAccountText, studentIdentityHtml } from '../studentIdentity.js';
+import { onlineAccountBadge, onlineAccountText, studentIdentityHtml, studentIdentityText } from '../studentIdentity.js';
 
 const SESSION = { PLANNED: { label: '예정', pill: 'pill-received' }, HELD: { label: '진행', pill: 'pill-done' }, CANCELLED: { label: '휴강', pill: 'pill-cancelled' } };
 export const ATT = { PRESENT: '출석', LATE: '지각', ABSENT: '결석', EXCUSED: '공결' };
 const DAY = { MON: '월', TUE: '화', WED: '수', THU: '목', FRI: '금', SAT: '토', SUN: '일' };
 const dash = (v) => (v === null || v === undefined || v === '' ? '-' : String(v));
 const hm = (t) => (t ? String(t).slice(0, 5) : '');
+const lessonTime = (s) => s.startTime ? `${hm(s.startTime)}${s.endTime ? `~${hm(s.endTime)}` : ''}` : '시간 미등록';
 const days = (w) => (w ? String(w).split(',').filter(Boolean).map((d) => DAY[d] || d).join('') : '-');
 const pillOf = (map, s) => `<span class="pill ${map[s]?.pill || 'pill-cancelled'}">${esc(map[s]?.label || s || '-')}</span>`;
 const ym = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -132,8 +133,8 @@ export async function openClassModal(sn, onChange = () => {}) {
           <button type="button" class="btn btn-primary" data-act="generate" title="반 요일 규칙으로 이 달 수업일을 만듭니다">이 달 회차 생성</button>
           <button type="button" class="btn btn-neutral" data-act="add">회차 추가</button>
         </div>
-        <div class="intake-timeline" style="max-height:420px"><table class="score-table"><thead><tr><th>#</th><th>날짜</th><th>상태</th><th>출결</th><th>테스트</th><th>주제</th><th></th></tr></thead><tbody>
-          ${sessions.map((x) => `<tr><td>${x.sessionNo}</td><td>${esc(x.sessionDate)}</td><td>${pillOf(SESSION, x.status)}</td><td>${x.recorded ? `출 ${x.present} · 지 ${x.late} · 결 ${x.absent} · 공 ${x.excused}` : '<span class="hint">미입력</span>'}</td><td>${x.dailyTests || '-'}</td><td title="${esc(x.topic || '')}">${esc(dash(x.topic))}</td><td><button type="button" class="btn btn-primary" data-session="${x.sn}">출석부</button></td></tr>`).join('') || '<tr><td colspan="7" class="hint">이 달 회차가 없습니다. "이 달 회차 생성" 을 누르세요.</td></tr>'}
+        <div class="intake-timeline" style="max-height:420px"><table class="score-table"><thead><tr><th>#</th><th>날짜·시간</th><th>상태</th><th>출결</th><th>테스트</th><th>주제</th><th></th></tr></thead><tbody>
+          ${sessions.map((x) => `<tr><td>${x.sessionNo}</td><td>${esc(x.sessionDate)}<small class="hint" style="display:block">${esc(lessonTime(x))}</small></td><td>${pillOf(SESSION, x.status)}</td><td>${x.recorded ? `출 ${x.present} · 지 ${x.late} · 결 ${x.absent} · 공 ${x.excused}` : '<span class="hint">미입력</span>'}</td><td>${x.dailyTests || '-'}</td><td title="${esc(x.topic || '')}">${esc(dash(x.topic))}</td><td><button type="button" class="btn btn-primary" data-session="${x.sn}">출석부</button></td></tr>`).join('') || '<tr><td colspan="7" class="hint">이 달 회차가 없습니다. "이 달 회차 생성" 을 누르세요.</td></tr>'}
         </tbody></table></div>
       </section>`;
     body.querySelectorAll('a').forEach((a) => a.addEventListener('click', close));
@@ -145,7 +146,7 @@ export async function openClassModal(sn, onChange = () => {}) {
       run(async () => { const res = await api.post(`/api/classes/${sn}/sessions/generate`, r); if (!res.created) error.textContent = '새로 만들 회차가 없습니다 (요일 규칙·기존 회차 확인).'; });
     });
     body.querySelector('[data-act="add"]').addEventListener('click', async () => {
-      const v = await openFormModal({ title: '회차 추가 (보강 등)', fields: [{ name: 'sessionDate', label: '날짜', type: 'date', required: true, value: `${month}-01` }, { name: 'topic', label: '주제' }, { name: 'material', label: '교재·범위' }, { name: 'homeworkPlan', label: '숙제 계획' }] });
+      const v = await openFormModal({ title: '회차 추가 (보강 등)', fields: [{ name: 'sessionDate', label: '날짜', type: 'date', required: true, value: `${month}-01` }, { name: 'startTime', label: '시작', type: 'time', value: hm(d.startTime) }, { name: 'endTime', label: '종료', type: 'time', value: hm(d.endTime) }, { name: 'topic', label: '주제' }, { name: 'material', label: '교재·범위' }, { name: 'homeworkPlan', label: '숙제 계획' }] });
       if (!v) return;
       run(() => api.post(`/api/classes/${sn}/sessions`, v));
     });
@@ -215,7 +216,7 @@ export async function openAttendanceModal(sessionSn, onChange = () => {}) {
   }
   function render(d) {
     head.querySelector('h2').textContent = `출석부 · ${d.className} ${d.sessionNo}회차`;
-    head.querySelector('p').textContent = `${d.sessionDate} ${hm(d.startTime)}${d.startTime ? `~${hm(d.endTime)}` : ''} · ${SESSION[d.status]?.label || d.status}${d.topic ? ` · ${d.topic}` : ''}`;
+    head.querySelector('p').textContent = `${d.sessionDate} ${lessonTime(d)} · ${SESSION[d.status]?.label || d.status}${d.topic ? ` · ${d.topic}` : ''}`;
     const tests = {};
     (d.dailyTests || []).forEach((t) => { (tests[t.testName] ||= { areaCode: t.areaCode, maxScore: t.maxScore, rows: {} }).rows[t.studentSn] = t.score; });
     const testNames = Object.keys(tests);
@@ -224,8 +225,8 @@ export async function openAttendanceModal(sessionSn, onChange = () => {}) {
       <section class="intake-modal__col">
         <h3>출결 <small>${d.students.filter((s) => s.status).length} / ${d.students.length} 입력</small></h3>
         <form data-form="att">
-          <div class="intake-timeline" style="max-height:440px"><table class="score-table att-table"><thead><tr><th>이름</th><th>학년</th>${Object.entries(ATT).map(([k, l]) => `<th>${l}</th>`).join('')}<th>비고</th></tr></thead><tbody>
-            ${d.students.map((s) => `<tr><td>${studentIdentityHtml(s.name, s.onlineId)}</td><td>${esc(dash(s.grade))}</td>${Object.keys(ATT).map((k) => `<td><input type="radio" name="st-${s.studentSn}" value="${k}" ${s.status === k ? 'checked' : ''} ${cancelled ? 'disabled' : ''} aria-label="${esc(s.name)} ${ATT[k]}"></td>`).join('')}<td><input class="input" name="note-${s.studentSn}" value="${esc(s.note || '')}" maxlength="200" placeholder="비고" style="height:28px;min-width:90px" ${cancelled ? 'disabled' : ''}></td></tr>`).join('') || '<tr><td colspan="7" class="hint">이 날짜에 반에 속한 학생이 없습니다.</td></tr>'}
+          <div class="intake-timeline" style="max-height:440px"><table class="score-table att-table"><thead><tr><th>이름</th><th>학년</th>${Object.entries(ATT).map(([k, l]) => `<th>${l}</th>`).join('')}<th>입력 시각</th><th>비고</th></tr></thead><tbody>
+            ${d.students.map((s) => `<tr><td>${studentIdentityHtml(s.name, s.onlineId)}</td><td>${esc(dash(s.grade))}</td>${Object.keys(ATT).map((k) => `<td><input type="radio" name="st-${s.studentSn}" value="${k}" ${s.status === k ? 'checked' : ''} ${cancelled ? 'disabled' : ''} aria-label="${esc(s.name)} ${ATT[k]}"></td>`).join('')}<td>${esc(kst(s.recordedAt))}</td><td><input class="input" name="note-${s.studentSn}" value="${esc(s.note || '')}" maxlength="200" placeholder="비고" style="height:28px;min-width:90px" ${cancelled ? 'disabled' : ''}></td></tr>`).join('') || '<tr><td colspan="8" class="hint">이 날짜에 반에 속한 학생이 없습니다.</td></tr>'}
           </tbody></table></div>
           ${cancelled ? '<p class="hint">휴강 처리된 회차입니다.</p>' : `<div class="intake-modal__row"><button type="button" class="btn btn-neutral" data-act="all-present">전원 출석</button><span class="grow"></span><button type="submit" class="btn btn-primary">출결 저장</button></div>`}
         </form>
@@ -278,7 +279,7 @@ export async function openAttendanceModal(sessionSn, onChange = () => {}) {
       run(() => api.patch(`/api/sessions/${sessionSn}`, { status: next }).then(() => api.get(`/api/sessions/${sessionSn}/attendance`)));
     });
     body.querySelector('[data-act="topic"]').addEventListener('click', async () => {
-      const v = await openFormModal({ title: '회차 정보', fields: [{ name: 'topic', label: '주제', value: d.topic || '' }, { name: 'material', label: '교재·범위', value: d.material || '' }, { name: 'homeworkPlan', label: '숙제 계획', type: 'textarea', value: d.homeworkPlan || '' }] });
+      const v = await openFormModal({ title: '회차 정보', fields: [{ name: 'startTime', label: '시작', type: 'time', value: hm(d.startTime) }, { name: 'endTime', label: '종료', type: 'time', value: hm(d.endTime) }, { name: 'topic', label: '주제', value: d.topic || '' }, { name: 'material', label: '교재·범위', value: d.material || '' }, { name: 'homeworkPlan', label: '숙제 계획', type: 'textarea', value: d.homeworkPlan || '' }] });
       if (!v) return;
       run(() => api.patch(`/api/sessions/${sessionSn}`, v).then(() => api.get(`/api/sessions/${sessionSn}/attendance`)));
     });
@@ -286,49 +287,152 @@ export async function openAttendanceModal(sessionSn, onChange = () => {}) {
   try { render(await api.get(`/api/sessions/${sessionSn}/attendance`)); } catch (err) { body.innerHTML = `<p class="error-box">${esc(err.message)}</p>`; }
 }
 
-/** 강사 첫 화면: 오늘 수업 목록 → 출석부. Route: #/attendance[?date=] */
+const attendanceToday = () => new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
+const attendanceDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value || '') && !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) ? value : attendanceToday();
+const shiftAttendanceDay = (value, days) => new Date(Date.parse(`${value}T00:00:00Z`) + days * 86400000).toISOString().slice(0, 10);
+const shiftAttendanceMonth = (value, months) => {
+  const d = new Date(`${value.slice(0, 7)}-01T00:00:00Z`);
+  d.setUTCMonth(d.getUTCMonth() + months);
+  return d.toISOString().slice(0, 10);
+};
+const attendanceRange = (mode, date) => {
+  if (mode === 'day') return { from: date, to: date };
+  if (mode === 'month') return monthRange(date.slice(0, 7));
+  const monday = shiftAttendanceDay(date, -((new Date(`${date}T00:00:00Z`).getUTCDay() + 6) % 7));
+  return { from: monday, to: shiftAttendanceDay(monday, 6) };
+};
+
+/** 기간별 출석부. URL의 mode/date/classSn으로 과거 화면을 다시 열 수 있다. */
 export function renderAttendance(view, query = {}) {
-  let date = query.date || new Date(new Date().getTime() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+  let mode = ['day', 'week', 'month'].includes(query.mode) ? query.mode : 'day';
+  let date = attendanceDate(query.date);
+  let classSn = Number(query.classSn) || 0;
+  let viewKind = query.view === 'students' ? 'students' : 'sessions';
+  let requestId = 0;
+  let sessionRows = [];
+  let studentRows = [];
   view.innerHTML = `
     <div class="page-head">
-      <div><h1>출석부</h1><p>오늘 수업의 출결과 데일리 테스트 점수를 입력합니다. 회차가 없으면 반 운영에서 회차를 먼저 만드세요.</p></div>
+      <div><h1>출석부</h1><p>일·주·월별 출결을 확인하고 회차를 눌러 학생별 기록을 입력합니다. 과거 날짜도 조회할 수 있습니다.</p></div>
       <div class="intake-kpis" aria-live="polite"></div>
     </div>
     <div class="card">
-      <form class="toolbar intake-toolbar"><button type="button" class="btn btn-neutral" data-day="-1">◀</button><input class="input" type="date" name="date" value="${esc(date)}"><button type="button" class="btn btn-neutral" data-day="1">▶</button><button type="button" class="btn btn-neutral" data-day="0">오늘</button><span class="grow"></span><a class="btn btn-neutral" href="#/classes">반 운영</a></form>
+      <div class="attendance-controls">
+        <div class="attendance-modes" role="tablist" aria-label="조회 단위">
+          <button type="button" data-mode="day" role="tab">일별</button><button type="button" data-mode="week" role="tab">주별</button><button type="button" data-mode="month" role="tab">월별</button>
+        </div>
+        <div class="attendance-nav"><button type="button" class="btn btn-neutral" data-shift="-1" aria-label="이전 기간">◀</button><input class="input" type="date" aria-label="조회 날짜"><button type="button" class="btn btn-neutral" data-shift="1" aria-label="다음 기간">▶</button><button type="button" class="btn btn-neutral" data-today>오늘</button></div>
+        <label class="attendance-class-filter">반 <select class="select" aria-label="반 필터"><option value="0">전체 반</option></select></label>
+        <span class="grow"></span><a class="btn btn-neutral" href="#/classes">반 운영</a>
+      </div>
+      <div class="attendance-period" aria-live="polite"></div>
+      <div class="attendance-days" aria-label="수업일 바로가기" hidden></div>
+      <div class="attendance-modes attendance-view-modes" role="tablist" aria-label="출석부 보기"><button type="button" data-view="sessions" role="tab">회차별</button><button type="button" data-view="students" role="tab">학생별</button></div>
       <div id="grid"></div>
     </div>`;
-  const form = view.querySelector('form');
+  const controls = view.querySelector('.attendance-controls');
+  const dateInput = controls.querySelector('input');
+  const classSelect = controls.querySelector('select');
+  const period = view.querySelector('.attendance-period');
+  const dayStrip = view.querySelector('.attendance-days');
   const kpis = view.querySelector('.intake-kpis');
+  const viewModes = view.querySelector('.attendance-view-modes');
+  const sessionColumns = [
+    rowNumberCol(() => 0),
+    { headerName: '수업일', field: 'sessionDate', minWidth: 115 },
+    { headerName: '시간', field: 'startTime', minWidth: 120, valueFormatter: (p) => lessonTime(p.data) },
+    { headerName: '반', field: 'className', minWidth: 180, cellClass: 'cell-link' },
+    { headerName: '회차', field: 'sessionNo', minWidth: 70 },
+    { headerName: '강사', field: 'teacherName', minWidth: 110, valueFormatter: (p) => p.value || p.data.teacherUserid || '-' },
+    { headerName: '당시 인원', field: 'members', minWidth: 90 },
+    { headerName: '출결 입력', field: 'recorded', minWidth: 110, cellRenderer: (p) => (p.data.status === 'CANCELLED' ? '<span class="pill pill-cancelled">휴강</span>' : Number(p.value) >= Number(p.data.members) && Number(p.data.members) > 0 ? '<span class="pill pill-done">완료</span>' : `<span class="pill pill-reserved">${p.value} / ${p.data.members}</span>`) },
+    { headerName: '출석 현황', minWidth: 230, valueGetter: (p) => p.data.status === 'CANCELLED' ? '휴강' : `출석 ${p.data.present} · 지각 ${p.data.late} · 결석 ${p.data.absent} · 공결 ${p.data.excused}` },
+    { headerName: '주제', field: 'topic', minWidth: 150, valueFormatter: (p) => dash(p.value) },
+  ];
+  const studentColumns = [
+    { ...rowNumberCol(() => 0), colId: 'studentRow' },
+    { headerName: '학생', field: 'name', colId: 'studentName', minWidth: 240, cellRenderer: (p) => studentIdentityHtml(p.data.name, p.data.onlineId), valueFormatter: (p) => studentIdentityText(p.data.name, p.data.onlineId) },
+    { headerName: '반', field: 'className', colId: 'studentClass', minWidth: 190 },
+    { headerName: '대상 회차', field: 'sessions', colId: 'studentSessions', minWidth: 90 },
+    { headerName: '입력', field: 'recorded', colId: 'studentRecorded', minWidth: 80 },
+    { headerName: '출석', field: 'present', colId: 'studentPresent', minWidth: 80 },
+    { headerName: '지각', field: 'late', colId: 'studentLate', minWidth: 80 },
+    { headerName: '결석', field: 'absent', colId: 'studentAbsent', minWidth: 80 },
+    { headerName: '공결', field: 'excused', colId: 'studentExcused', minWidth: 80 },
+    { headerName: '출석률', colId: 'studentRate', minWidth: 90, valueGetter: (p) => { const s = p.data; const n = Number(s.present) + Number(s.late) + Number(s.absent); return n ? `${Math.round((Number(s.present) + Number(s.late)) * 100 / n)}%` : '–'; } },
+  ];
   const grid = createDataGrid(view.querySelector('#grid'), {
-    columnDefs: [
-      rowNumberCol(() => 0),
-      { headerName: '시간', field: 'startTime', minWidth: 120, valueFormatter: (p) => (p.value ? `${hm(p.value)}~${hm(p.data.endTime)}` : '-') },
-      { headerName: '반', field: 'className', minWidth: 180, cellClass: 'cell-link' },
-      { headerName: '회차', field: 'sessionNo', minWidth: 70 },
-      { headerName: '강사', field: 'teacherName', minWidth: 110, valueFormatter: (p) => p.value || p.data.teacherUserid || '-' },
-      { headerName: '인원', field: 'members', minWidth: 70 },
-      { headerName: '출결 입력', field: 'recorded', minWidth: 110, cellRenderer: (p) => (p.data.status === 'CANCELLED' ? '<span class="pill pill-cancelled">휴강</span>' : Number(p.value) >= Number(p.data.members) && Number(p.data.members) > 0 ? '<span class="pill pill-done">완료</span>' : `<span class="pill pill-reserved">${p.value} / ${p.data.members}</span>`) },
-      { headerName: '주제', field: 'topic', minWidth: 200, valueFormatter: (p) => dash(p.value) },
-    ],
-    onRowClicked: (row) => openAttendanceModal(row.sn, load),
+    columnDefs: sessionColumns,
+    onRowClicked: (row) => { if (viewKind === 'sessions') openAttendanceModal(row.sn, load); },
     clientPaging: true,
   });
+  const renderGrid = () => {
+    viewModes.querySelectorAll('[data-view]').forEach((b) => { b.classList.toggle('active', b.dataset.view === viewKind); b.setAttribute('aria-selected', String(b.dataset.view === viewKind)); });
+    grid.api.setGridOption('columnDefs', viewKind === 'sessions' ? sessionColumns : studentColumns);
+    grid.api.resetColumnState();
+    grid.api.sizeColumnsToFit();
+    const all = viewKind === 'sessions' ? sessionRows : studentRows;
+    const rows = classSn ? all.filter((s) => Number(s.classSn) === classSn) : all;
+    grid.setData(rows, { page: 1, totalPages: 1, totalItems: rows.length });
+  };
+  const updateUrl = () => {
+    const params = new URLSearchParams({ mode, date, view: viewKind });
+    if (classSn) params.set('classSn', String(classSn));
+    history.replaceState(null, '', `${location.pathname}${location.search}#/attendance?${params}`);
+  };
+  const refreshControls = () => {
+    controls.querySelectorAll('[data-mode]').forEach((b) => { b.classList.toggle('active', b.dataset.mode === mode); b.setAttribute('aria-selected', String(b.dataset.mode === mode)); });
+    dateInput.type = mode === 'month' ? 'month' : 'date';
+    dateInput.value = mode === 'month' ? date.slice(0, 7) : date;
+    const range = attendanceRange(mode, date);
+    period.textContent = mode === 'day' ? `${range.from} 수업` : mode === 'week' ? `${range.from} ~ ${range.to} 수업` : `${date.slice(0, 4)}년 ${Number(date.slice(5, 7))}월 수업`;
+    updateUrl();
+    return range;
+  };
   async function load() {
+    const current = ++requestId;
+    const range = refreshControls();
     grid.loading();
     try {
-      const rows = await api.get('/api/sessions', { date });
-      grid.setData(rows, { page: 1, totalPages: 1, totalItems: rows.length });
-      const pending = rows.filter((s) => s.status !== 'CANCELLED' && Number(s.recorded) < Number(s.members)).length;
-      kpis.innerHTML = `<span class="intake-kpi"><small>${esc(date)} 수업</small><b>${rows.length}</b></span><span class="intake-kpi ${pending ? 'is-warn' : ''}"><small>출결 미입력</small><b>${pending}</b></span>`;
-    } catch (err) { grid.showMessage(err.message); }
+      const [all, students] = await Promise.all([api.get('/api/sessions', range), api.get('/api/sessions/students', range)]);
+      if (current !== requestId) return;
+      sessionRows = all;
+      studentRows = students;
+      renderGrid();
+      const rows = classSn ? all.filter((s) => Number(s.classSn) === classSn) : all;
+      const valid = rows.filter((s) => s.status !== 'CANCELLED');
+      const complete = valid.filter((s) => Number(s.members) > 0 && Number(s.recorded) >= Number(s.members)).length;
+      const pending = valid.filter((s) => Number(s.members) > 0 && Number(s.recorded) < Number(s.members)).length;
+      const total = (key) => valid.reduce((n, s) => n + Number(s[key] || 0), 0);
+      const present = total('present');
+      const late = total('late');
+      const absent = total('absent');
+      const excused = total('excused');
+      const rate = present + late + absent ? `${Math.round((present + late) * 100 / (present + late + absent))}%` : '–';
+      kpis.innerHTML = `<span class="intake-kpi"><small>기간 수업</small><b>${fmt.number(rows.length)}</b></span><span class="intake-kpi"><small>입력 완료</small><b>${fmt.number(complete)}</b></span><span class="intake-kpi ${pending ? 'is-warn' : ''}"><small>출결 미입력</small><b>${fmt.number(pending)}</b></span><span class="intake-kpi"><small>출석률</small><b>${rate}</b></span>`;
+      period.textContent += ` · 출석 ${fmt.number(present)} · 지각 ${fmt.number(late)} · 결석 ${fmt.number(absent)} · 공결 ${fmt.number(excused)}${rows.some((s) => s.status === 'CANCELLED') ? ` · 휴강 ${rows.filter((s) => s.status === 'CANCELLED').length}` : ''}`;
+      const byDate = new Map();
+      rows.forEach((s) => { const d = String(s.sessionDate).slice(0, 10); const v = byDate.get(d) || { sessions: 0, recorded: 0, members: 0 }; v.sessions++; if (s.status !== 'CANCELLED') { v.recorded += Number(s.recorded); v.members += Number(s.members); } byDate.set(d, v); });
+      dayStrip.hidden = mode === 'day' || byDate.size === 0;
+      dayStrip.innerHTML = [...byDate].map(([d, v]) => `<button type="button" class="attendance-day ${v.recorded < v.members ? 'is-warn' : ''}" data-date="${esc(d)}"><b>${esc(d.slice(5))}</b><span>${fmt.number(v.sessions)}회 수업</span><small>출결 ${fmt.number(v.recorded)} / ${fmt.number(v.members)}</small></button>`).join('');
+    } catch (err) { if (current === requestId) { grid.showMessage(err.message); dayStrip.hidden = true; } }
   }
-  form.date.addEventListener('change', () => { if (form.date.value) { date = form.date.value; load(); } });
-  form.querySelectorAll('[data-day]').forEach((b) => b.addEventListener('click', () => {
-    const n = Number(b.dataset.day);
-    const d = n === 0 ? new Date(new Date().getTime() + 9 * 3600 * 1000) : new Date(new Date(`${date}T00:00:00Z`).getTime() + n * 86400000);
-    date = d.toISOString().slice(0, 10); form.date.value = date; load();
+  api.get('/api/classes').then((classes) => {
+    classSelect.innerHTML = `<option value="0">전체 반</option>${classes.map((c) => `<option value="${Number(c.sn)}">${esc(c.name)}${c.status === 'CLOSED' ? ' (종료)' : ''}</option>`).join('')}`;
+    classSelect.value = String(classSn);
+    if (classSelect.selectedIndex < 0) { classSn = 0; classSelect.value = '0'; }
+  }).catch(() => {});
+  controls.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { mode = b.dataset.mode; if (mode === 'month') date = `${date.slice(0, 7)}-01`; load(); }));
+  dateInput.addEventListener('change', () => { if (dateInput.value) { date = mode === 'month' ? `${dateInput.value}-01` : dateInput.value; load(); } });
+  controls.querySelectorAll('[data-shift]').forEach((b) => b.addEventListener('click', () => {
+    const n = Number(b.dataset.shift);
+    date = mode === 'month' ? shiftAttendanceMonth(date, n) : shiftAttendanceDay(date, mode === 'week' ? n * 7 : n);
+    load();
   }));
+  controls.querySelector('[data-today]').addEventListener('click', () => { date = attendanceToday(); load(); });
+  classSelect.addEventListener('change', () => { classSn = Number(classSelect.value); load(); });
+  viewModes.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => { viewKind = b.dataset.view; updateUrl(); renderGrid(); }));
+  dayStrip.addEventListener('click', (event) => { const d = event.target.closest('[data-date]')?.dataset.date; if (d) { mode = 'day'; date = d; load(); } });
   load();
-  return () => grid.destroy();
+  return () => { requestId++; grid.destroy(); };
 }

@@ -2,6 +2,7 @@
 import { api, auth } from '../api.js';
 import { esc } from '../dom.js';
 import { confirmModal, openFormModal } from '../modal.js';
+import { openIntakeModal } from './intakes.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 const HOURS = Array.from({ length: 11 }, (_, i) => [String(10 + i), `${10 + i}시`]);
@@ -10,7 +11,7 @@ const MINUTES = ['00', '10', '20', '30', '40', '50'].map((m) => [m, `${m}분`]);
 export async function renderCalendar(view) {
   view.innerHTML = `
     <div class="page-head">
-      <div><h1>일정 관리</h1><p>날짜를 클릭하면 일정을 등록하고, 일정을 클릭하면 수정·삭제합니다.</p></div>
+      <div><h1>일정 관리</h1><p>상담 접수에서 확정한 예약은 자동으로 표시됩니다. 상담을 클릭하면 접수 상세가 열리고, 빈 날짜를 클릭하면 일반 일정을 등록합니다.</p></div>
       <button class="btn btn-primary" type="button" data-new>일정 등록</button>
     </div>
     <div class="card" id="cal-card"><div id="calendar"></div></div>`;
@@ -19,14 +20,26 @@ export async function renderCalendar(view) {
   const el = view.querySelector('#calendar');
   if (!FC) { el.innerHTML = '<div class="error-box">달력 라이브러리를 불러오지 못했습니다.</div>'; return () => {}; }
 
-  // Legacy rows carry a day offset from today (ddd) and the time (hh:mi); rebuild real dates.
-  async function loadEvents() {
-    const data = await api.get('/api/screens/calendar');
+  // Legacy rows carry a day offset from today (ddd); consultation events use the intake's real reserved_at.
+  async function loadEvents(info) {
+    const [data, consultations] = await Promise.all([
+      api.get('/api/screens/calendar'),
+      api.get('/api/intakes/calendar', { from: info.startStr.slice(0, 10), to: info.endStr.slice(0, 10) })
+        .catch((error) => { if (error.status === 403) return []; throw error; }),
+    ]);
     const today = new Date();
-    return (data.lists.listview || []).map((r) => {
+    const general = (data.lists.listview || []).map((r) => {
       const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + (Number(r.ddd) || 0), Number(r.hh) || 0, Number(r.mi) || 0);
       return { id: String(r.sn), title: r.title || r.cuhp || '(제목 없음)', start: d, color: Number(r.prgcode) > 999 ? '#2A8156' : '#cc7468', extendedProps: { sn: r.sn } };
     });
+    const booked = consultations.map((r) => ({
+      id: `consult-${r.sn}`,
+      title: `${Number(r.demo) ? '시연 ' : ''}상담 · ${r.studentName || '학생'}${r.guardianName ? ` / ${r.guardianName}` : ''}`,
+      start: String(r.reservedAt).replace(' ', 'T'),
+      classNames: ['calendar-consult', r.status === 'DONE' ? 'calendar-consult--done' : 'calendar-consult--reserved'],
+      extendedProps: { sn: r.sn, consultation: true, status: r.status },
+    }));
+    return [...general, ...booked];
   }
 
   async function editEvent(sn) {
@@ -82,16 +95,26 @@ export async function renderCalendar(view) {
     headerToolbar: { left: 'prev,next today', center: 'title', right: 'dayGridMonth,timeGridWeek,listMonth' },
     buttonText: { today: '오늘', month: '월', week: '주', list: '목록' },
     dayMaxEvents: true,
-    events: (_info, success, failure) => loadEvents().then(success).catch(failure),
+    events: (info, success, failure) => loadEvents(info).then(success).catch(failure),
     dateClick: (info) => newEvent(info.dateStr),
     eventClick: async (info) => {
       info.jsEvent.preventDefault();
       const sn = info.event.extendedProps.sn;
+      if (info.event.extendedProps.consultation) {
+        await openIntakeModal(sn, () => {
+          calendar.refetchEvents();
+        });
+        return;
+      }
       const action = await openFormModal({ title: info.event.title, message: info.event.start.toLocaleString('ko-KR'), fields: [], submitLabel: '수정' });
       if (action === null) return;
       await editEvent(sn);
     },
     eventDidMount: (info) => {
+      if (info.event.extendedProps.consultation) {
+        info.el.title = `${info.event.title} · ${info.event.extendedProps.status === 'DONE' ? '완료' : '예약 확정'}`;
+        return;
+      }
       // right-click (or long press) deletes
       info.el.addEventListener('contextmenu', async (e) => {
         e.preventDefault();

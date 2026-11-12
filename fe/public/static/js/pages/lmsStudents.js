@@ -44,7 +44,7 @@ export function renderLmsStudents(view, query = {}) {
   const grid = createDataGrid(view.querySelector('#grid'), {
     columnDefs: [
       rowNumberCol(() => (state.page - 1) * state.size),
-      { headerName: '이름 · 온라인 아이디', field: 'name', minWidth: 210, cellClass: 'cell-link', cellRenderer: (p) => studentIdentityHtml(p.value, p.data.onlineId) },
+      { headerName: '이름 · 온라인 아이디', field: 'name', minWidth: 210, cellClass: 'cell-link', cellRenderer: (p) => studentIdentityHtml(p.value, p.data.onlineId), valueFormatter: (p) => studentIdentityText(p.value, p.data.onlineId) },
       { headerName: '학년', field: 'grade', minWidth: 80, valueFormatter: (p) => dash(p.value) },
       { headerName: '학교', field: 'school', minWidth: 120, valueFormatter: (p) => dash(p.value) },
       { headerName: '상태', field: 'status', minWidth: 90, cellRenderer: (p) => pill(STUDENT_STATUS, p.value) },

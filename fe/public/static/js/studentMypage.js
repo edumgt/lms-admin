@@ -6,6 +6,7 @@ const HW = { ASSIGNED: '풀기 전', SUBMITTED: '제출됨', REVIEWED: '검토 �
 const AREA = { VOCAB: '어휘', GRAMMAR: '문법', READING: '독해', LISTENING: '듣기', WRITING: '쓰기' };
 const REPORT = { DRAFT: '초안', APPROVED: '승인', SENT: '발송', FAILED: '발송 실패' };
 const DAY = { MON: '월', TUE: '화', WED: '수', THU: '목', FRI: '금', SAT: '토', SUN: '일' };
+const lessonTime = (session) => session.startTime ? `${String(session.startTime).slice(0, 5)}${session.endTime ? `~${String(session.endTime).slice(0, 5)}` : ''}` : '시간 미등록';
 
 const value = (v) => esc(v === null || v === undefined || v === '' ? '-' : v);
 const present = (v) => v !== null && v !== undefined;
@@ -41,7 +42,7 @@ function overview(data) {
         <div class="student-mypage__meta">${[diagnosis.testTitle, diagnosis.takenAt && `응시 ${fmt.date(diagnosis.takenAt)}`, diagnosis.confirmedAt && `확정 ${fmt.date(diagnosis.confirmedAt)}`].filter(Boolean).map(esc).join(' · ')}</div>
         ${areas.length ? `<div class="student-mypage__areas">${areas.map((area) => `<div><span>${esc(area.label || AREA[area.area] || area.area || '-')}</span><b>${value(area.pct)}%</b><small>레벨 ${value(area.level)}</small></div>`).join('')}</div>` : ''}` : empty('확정된 진단서가 없습니다.')}</section>
       <section class="student-mypage__card"><h3>최근 출결 · 데일리 테스트</h3>
-        ${recentSessions.length || tests.length ? `<ul class="student-mypage__list">${recentSessions.map((session) => `<li><span>${value(session.sessionDate)} · ${value(session.topic || session.className)}</span>${badge(ATT[session.status] || session.status)}${session.note ? `<small>${value(session.note)}</small>` : ''}</li>`).join('')}${tests.map((test) => `<li><span>${value(test.takenAt)} · ${value(test.testName)} (${esc(AREA[test.areaCode] || test.areaCode || '-')})</span><b>${value(test.score)} / ${value(test.maxScore)}</b></li>`).join('')}</ul>` : empty('출결·테스트 기록이 없습니다.')}</section>
+        ${recentSessions.length || tests.length ? `<ul class="student-mypage__list">${recentSessions.map((session) => `<li><span>${value(session.sessionDate)} ${value(lessonTime(session))} · ${value(session.topic || session.className)}${session.recordedAt ? `<small> · 입력 ${value(fmt.datetime(session.recordedAt))}</small>` : ''}</span>${badge(ATT[session.status] || session.status)}${session.note ? `<small>${value(session.note)}</small>` : ''}</li>`).join('')}${tests.map((test) => `<li><span>${value(test.takenAt)} · ${value(test.testName)} (${esc(AREA[test.areaCode] || test.areaCode || '-')})</span><b>${value(test.score)} / ${value(test.maxScore)}</b></li>`).join('')}</ul>` : empty('출결·테스트 기록이 없습니다.')}</section>
     </div>
     <section class="student-mypage__card"><h3>학습 리포트 <small>${reports.length}건</small></h3>
       ${reports.length ? reports.map((report) => `<details class="student-mypage__details"><summary><span>${value(report.periodFrom)} ~ ${value(report.periodTo)}</span>${badge(REPORT[report.status] || report.status)}<small>생성 ${value(fmt.date(report.createdAt))}</small></summary><div class="student-mypage__detail-body">${report.finalText ? `<p>${value(report.finalText)}</p>` : empty('확정된 본문이 없습니다.')}${report.approvedAt ? `<small>승인 ${value(fmt.datetime(report.approvedAt))}</small>` : ''}${report.viewedAt ? `<small> · 열람 ${value(fmt.datetime(report.viewedAt))}</small>` : ''}</div></details>`).join('') : empty('학습 리포트가 없습니다.')}
@@ -55,7 +56,7 @@ function attendance(data) {
   const months = [...new Set([String(data.today || '').slice(0, 7), ...sessions.map((x) => String(x.sessionDate).slice(0, 7)), ...tests.map((x) => String(x.takenAt).slice(0, 7))].filter(Boolean))].sort().reverse();
   const row = (session) => {
     const state = session.sessionStatus === 'CANCELLED' ? '휴강' : session.status ? ATT[session.status] || session.status : session.sessionDate > data.today ? '수업 예정' : '기록 전';
-    return `<li><div><strong>${value(session.sessionDate)} · ${value(session.className)} ${value(session.sessionNo)}회차</strong><p>${value(session.topic || '수업 주제 없음')}</p>${session.material ? `<small>교재·범위: ${value(session.material)}</small>` : ''}${session.homeworkPlan ? `<small>숙제 계획: ${value(session.homeworkPlan)}</small>` : ''}${session.note ? `<small>출결 메모: ${value(session.note)}</small>` : ''}</div>${badge(state)}</li>`;
+    return `<li><div><strong>${value(session.sessionDate)} ${value(lessonTime(session))} · ${value(session.className)} ${value(session.sessionNo)}회차</strong><p>${value(session.topic || '수업 주제 없음')}</p>${session.material ? `<small>교재·범위: ${value(session.material)}</small>` : ''}${session.homeworkPlan ? `<small>숙제 계획: ${value(session.homeworkPlan)}</small>` : ''}${session.note ? `<small>출결 메모: ${value(session.note)}</small>` : ''}${session.recordedAt ? `<small>출결 입력: ${value(fmt.datetime(session.recordedAt))}</small>` : ''}</div>${badge(state)}</li>`;
   };
   return `<div class="student-mypage">${months.map((month, index) => {
     const group = sessions.filter((x) => String(x.sessionDate).startsWith(month));

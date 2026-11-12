@@ -24,7 +24,8 @@ import jakarta.servlet.http.HttpServletRequest;
 
 /**
  * 회차·출석부 (요구사항 2-4 강사 화면). TEACHER 는 자기 반만.
- * GET   /api/sessions?date=YYYY-MM-DD[&mine=true]   그날 회차 (출결 입력 여부)
+ * GET   /api/sessions?date=YYYY-MM-DD[&mine=true] 또는 ?from=YYYY-MM-DD&to=YYYY-MM-DD   회차·출결 집계
+ * GET   /api/sessions/students?from=YYYY-MM-DD&to=YYYY-MM-DD   기간별 학생 출결
  * GET   /api/sessions/{sn}/attendance               출석부 (학생·출결·데일리 테스트)
  * PUT   /api/sessions/{sn}/attendance {items:[{studentSn,status,note?}]}
  * PUT   /api/sessions/{sn}/daily-tests {testName, areaCode?, maxScore, items:[{studentSn, score}]}
@@ -72,11 +73,27 @@ public class SessionApiController {
     }
 
     @GetMapping
-    public List<Map<String, Object>> on(HttpServletRequest request, @RequestParam(required = false) String date, @RequestParam(defaultValue = "false") boolean mine) {
+    public List<Map<String, Object>> on(HttpServletRequest request, @RequestParam(required = false) String date,
+            @RequestParam(required = false) String from, @RequestParam(required = false) String to,
+            @RequestParam(defaultValue = "false") boolean mine) {
         LmsRole role = api.requireRole(request, LmsRole.COUNSELOR, LmsRole.TEACHER);
-        LocalDate d = date == null || date.isBlank() ? LocalDate.now() : ClassService.parseDate(date, "date");
         String teacher = mine || role == LmsRole.TEACHER ? api.claims(request).getSubject() : null;
+        if ((from != null && !from.isBlank()) || (to != null && !to.isBlank())) {
+            if (from == null || from.isBlank() || to == null || to.isBlank()) {
+                throw new ResponseStatusException(org.springframework.http.HttpStatus.BAD_REQUEST, "from과 to를 함께 지정하세요.");
+            }
+            return classes.sessionsBetween(ClassService.parseDate(from, "from"), ClassService.parseDate(to, "to"), teacher);
+        }
+        LocalDate d = date == null || date.isBlank() ? LocalDate.now() : ClassService.parseDate(date, "date");
         return classes.sessionsOn(d, teacher);
+    }
+
+    @GetMapping("/students")
+    public List<Map<String, Object>> students(HttpServletRequest request, @RequestParam String from, @RequestParam String to,
+            @RequestParam(defaultValue = "false") boolean mine) {
+        LmsRole role = api.requireRole(request, LmsRole.COUNSELOR, LmsRole.TEACHER);
+        String teacher = mine || role == LmsRole.TEACHER ? api.claims(request).getSubject() : null;
+        return classes.attendanceByStudent(ClassService.parseDate(from, "from"), ClassService.parseDate(to, "to"), teacher);
     }
 
     @GetMapping("/{sn}/attendance")

@@ -101,7 +101,7 @@ public class HomeworkService {
             where.append(" AND h.title LIKE ?");
             args.add("%" + q.strip() + "%");
         }
-        int safeSize = Math.max(5, Math.min(size, 100));
+        int safeSize = Math.max(1, Math.min(size, 100));
         int safePage = Math.max(1, page);
         String from = " FROM lms_homework h LEFT JOIN lms_ai_job j ON j.sn = h.ai_job_sn";
         Integer total = jdbc.queryForObject("SELECT COUNT(*)" + from + where, Integer.class, args.toArray());
@@ -390,7 +390,7 @@ public class HomeworkService {
             where.append(" AND a.status = ?");
             args.add(status.toUpperCase());
         }
-        int safeSize = Math.max(5, Math.min(size, 100));
+        int safeSize = Math.max(1, Math.min(size, 100));
         int safePage = Math.max(1, page);
         Integer total = jdbc.queryForObject("SELECT COUNT(*)" + ASSIGN_FROM + where, Integer.class, args.toArray());
         args.add(safeSize);

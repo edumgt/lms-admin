@@ -98,6 +98,7 @@ export const FORMS = {
     apiResource: 'courses', apiId: (r) => r.sn,
     save: 'courseSave',
     remove: { url: 'csDelHj', confirm: '강좌를 삭제하시겠습니까? 강의/과제 정보에 영향을 줄 수 있습니다.' },
+    extra: [{ label: '연결 강의·과제', only: 'edit', route: (r) => `/content/courses?tab=chapters&code2=${q(r.leccode)}` }],
     // the legacy JS copied each checkbox into ck* hidden fields ("on"/"off"); the other ck* were sent empty
     hidden: (r) => ({ sn: r.sn ?? '', cknewsign: '', cksale: '', ckexperi: '' }),
     fields: [
@@ -154,7 +155,7 @@ export const FORMS = {
       { name: 'cosimg1file', label: '소배너', type: 'file', accept: 'image/*', preview: img('data/prdimg', 'testimg_r') },
       { name: 'cosimg2file', label: '대배너', type: 'file', accept: 'image/*', preview: img('data/prdimg', 'testimg_l1') },
     ],
-    extra: [{ label: '문항 관리', only: 'edit', route: (r) => `/s/surveypoolList` }],
+    extra: [{ label: '시험지 문항', only: 'edit', route: (r) => `/content/exams?tab=pool&svyno=${q(`${r.testcode}_${r.idx}`)}` }],
   },
 
   classes: {
