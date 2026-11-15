@@ -220,10 +220,15 @@ public class HomeworkService {
                     }
                 }
             }
-            m.put("type", choices.isEmpty() ? "TEXT" : "MCQ");
+            // 서술형·논술(ESSAY)은 보기·정답 없이 강사가 첨삭한다. explanation 은 채점 기준·모범 답안으로 쓴다.
+            boolean essay = "ESSAY".equalsIgnoreCase(String.valueOf(r.get("type")));
+            if (essay) {
+                choices.clear();
+            }
+            m.put("type", essay ? "ESSAY" : choices.isEmpty() ? "TEXT" : "MCQ");
             m.put("question", q.length() > 2000 ? q.substring(0, 2000) : q);
             m.put("choices", choices);
-            m.put("answer", r.get("answer") == null || String.valueOf(r.get("answer")).isBlank() ? null : String.valueOf(r.get("answer")).strip());
+            m.put("answer", essay || r.get("answer") == null || String.valueOf(r.get("answer")).isBlank() ? null : String.valueOf(r.get("answer")).strip());
             if (r.get("explanation") != null && !String.valueOf(r.get("explanation")).isBlank()) {
                 m.put("explanation", String.valueOf(r.get("explanation")).strip());
             }
@@ -413,7 +418,119 @@ public class HomeworkService {
         }
         Map<String, Object> a = decorateAssignment(rows.get(0));
         a.put("items", find(((Number) a.get("homeworkSn")).longValue()).map(h -> h.get("items")).orElse(List.of()));
+        a.put("files", LmsRows.normalize(jdbc.queryForList("SELECT sn, role, parent_sn AS parentSn, file_name AS fileName, content_type AS contentType, size_bytes AS sizeBytes, "
+                + "uploaded_by AS uploadedBy, uploaded_at AS uploadedAt FROM lms_homework_file WHERE assignment_sn = ? ORDER BY sn", sn)));
+        a.put("corrections", LmsRows.normalize(jdbc.queryForList("SELECT target_type AS targetType, target_no AS targetNo, corrected_text AS correctedText, comment, score, "
+                + "corrected_by AS correctedBy, corrected_at AS correctedAt FROM lms_homework_correction WHERE assignment_sn = ? ORDER BY target_type DESC, target_no", sn)));
         return a;
+    }
+
+    // ------------------------------------------------------------------ 첨부파일 · 첨삭
+
+    public static final long MAX_FILE_BYTES = 10L * 1024 * 1024;
+    public static final List<String> FILE_EXTENSIONS = List.of("pdf", "jpg", "jpeg", "png", "gif", "webp", "doc", "docx", "hwp", "hwpx", "ppt", "pptx", "xls", "xlsx", "txt");
+
+    /** 파일 한 건(본문 포함). 다른 배포 건의 파일 번호로는 열 수 없다. */
+    public Map<String, Object> file(long assignmentSn, long fileSn) {
+        List<Map<String, Object>> rows = jdbc.queryForList("SELECT file_name AS fileName, content_type AS contentType, data FROM lms_homework_file WHERE sn = ? AND assignment_sn = ?", fileSn, assignmentSn);
+        if (rows.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "파일이 없습니다.");
+        }
+        return rows.get(0);
+    }
+
+    /** 제출됐고 아직 완료(피드백 발행)되지 않은 숙제만 첨삭할 수 있다. */
+    private void requireCorrectable(Map<String, Object> a) {
+        if ("ASSIGNED".equals(a.get("status"))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "아직 제출되지 않은 숙제입니다.");
+        }
+        if ("COMPLETED".equals(a.get("status"))) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "피드백이 발행되어 완료된 숙제는 첨삭을 바꿀 수 없습니다.");
+        }
+    }
+
+    /** 강사 첨삭본 파일 올리기. parentSn 을 주면 그 학생 제출 파일을 첨삭한 파일로 묶인다. */
+    @Transactional
+    public Map<String, Object> addCorrectionFile(long assignmentSn, Long parentSn, String fileName, String contentType, byte[] data, String actor) {
+        requireCorrectable(assignment(assignmentSn));
+        String name = fileName == null ? "" : fileName.replaceAll("[\\\\/\\r\\n\\t\"]", "_").strip();
+        int dot = name.lastIndexOf('.');
+        if (name.isEmpty() || !FILE_EXTENSIONS.contains(dot < 0 ? "" : name.substring(dot + 1).toLowerCase())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "올릴 수 없는 파일 형식입니다. (" + String.join(", ", FILE_EXTENSIONS) + ")");
+        }
+        if (data == null || data.length == 0 || data.length > MAX_FILE_BYTES) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "파일은 10MB 이하만 올릴 수 있습니다.");
+        }
+        if (parentSn != null) {
+            Integer ok = jdbc.queryForObject("SELECT COUNT(*) FROM lms_homework_file WHERE sn = ? AND assignment_sn = ? AND role = 'SUBMISSION'", Integer.class, parentSn, assignmentSn);
+            if (ok == null || ok == 0) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "첨삭 대상 파일이 이 숙제의 제출 파일이 아닙니다.");
+            }
+        }
+        jdbc.update("INSERT INTO lms_homework_file (assignment_sn, role, parent_sn, file_name, content_type, size_bytes, data, uploaded_by) VALUES (?, 'CORRECTION', ?, ?, ?, ?, ?, ?)",
+                assignmentSn, parentSn, name.length() > 200 ? name.substring(name.length() - 200) : name, contentType == null || contentType.isBlank() ? "application/octet-stream" : contentType, data.length, data, actor);
+        log.info("assignment {} correction file added by {} ({} bytes)", assignmentSn, actor, data.length);
+        return assignment(assignmentSn);
+    }
+
+    @Transactional
+    public Map<String, Object> deleteCorrectionFile(long assignmentSn, long fileSn, String actor) {
+        requireCorrectable(assignment(assignmentSn));
+        int n = jdbc.update("DELETE FROM lms_homework_file WHERE sn = ? AND assignment_sn = ? AND role = 'CORRECTION'", fileSn, assignmentSn);
+        if (n == 0) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "지울 첨삭 파일이 없습니다. (학생 제출 파일은 지울 수 없습니다)");
+        }
+        log.info("assignment {} correction file {} deleted by {}", assignmentSn, fileSn, actor);
+        return assignment(assignmentSn);
+    }
+
+    /**
+     * 첨삭 저장. targetType ITEM 은 문항 번호(서술형·논술 답안), FILE 은 학생 제출 파일 번호가 대상이다.
+     * 첨삭본·코멘트·점수가 모두 비면 그 첨삭을 지운다.
+     */
+    @Transactional
+    @SuppressWarnings("unchecked")
+    public Map<String, Object> saveCorrection(long assignmentSn, Map<String, Object> b, String actor) {
+        Map<String, Object> a = assignment(assignmentSn);
+        requireCorrectable(a);
+        String type = upper(req(b.get("targetType"), "첨삭 대상", 10));
+        if (b.get("targetNo") == null || !String.valueOf(b.get("targetNo")).matches("\\d+")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "첨삭 대상 번호가 필요합니다.");
+        }
+        long no = Long.parseLong(String.valueOf(b.get("targetNo")));
+        if ("ITEM".equals(type)) {
+            if (((List<Map<String, Object>>) a.get("items")).stream().noneMatch(i -> ((Number) i.get("no")).longValue() == no)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "없는 문항입니다.");
+            }
+        } else if ("FILE".equals(type)) {
+            if (((List<Map<String, Object>>) a.get("files")).stream().noneMatch(f -> ((Number) f.get("sn")).longValue() == no && "SUBMISSION".equals(f.get("role")))) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "이 숙제의 제출 파일이 아닙니다.");
+            }
+        } else {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "첨삭 대상은 ITEM 또는 FILE 입니다.");
+        }
+        String text = opt(b.get("correctedText"), "첨삭본", 20000);
+        String comment = opt(b.get("comment"), "코멘트", 4000);
+        BigDecimal score = null;
+        if (b.get("score") != null && !String.valueOf(b.get("score")).isBlank()) {
+            try {
+                score = new BigDecimal(String.valueOf(b.get("score"))).setScale(2, RoundingMode.HALF_UP);
+            } catch (NumberFormatException e) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "점수는 숫자로 입력하세요.");
+            }
+            if (score.signum() < 0 || score.compareTo(BigDecimal.valueOf(1000)) > 0) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "점수 범위를 확인하세요.");
+            }
+        }
+        if (text == null && comment == null && score == null) {
+            jdbc.update("DELETE FROM lms_homework_correction WHERE assignment_sn = ? AND target_type = ? AND target_no = ?", assignmentSn, type, no);
+        } else {
+            jdbc.update("INSERT INTO lms_homework_correction (assignment_sn, target_type, target_no, corrected_text, comment, score, corrected_by, corrected_at) VALUES (?, ?, ?, ?, ?, ?, ?, NOW()) "
+                    + "ON DUPLICATE KEY UPDATE corrected_text = VALUES(corrected_text), comment = VALUES(comment), score = VALUES(score), corrected_by = VALUES(corrected_by), corrected_at = NOW()",
+                    assignmentSn, type, no, text, comment, score, actor);
+        }
+        log.info("assignment {} correction {} {} saved by {}", assignmentSn, type, no, actor);
+        return assignment(assignmentSn);
     }
 
     private Map<String, Object> decorateAssignment(Map<String, Object> row) {
@@ -534,7 +651,12 @@ public class HomeworkService {
         }
         long correct = answers.stream().filter(m -> Boolean.TRUE.equals(m.get("correct"))).count();
         BigDecimal score = b.get("score") != null && !String.valueOf(b.get("score")).isBlank() ? new BigDecimal(String.valueOf(b.get("score"))).setScale(2, RoundingMode.HALF_UP) : BigDecimal.valueOf(correct);
-        jdbc.update("UPDATE lms_homework_assignment SET status = 'REVIEWED', answers = ?, score = ? WHERE sn = ?", toJson(answers), score, assignmentSn);
+        // 서술형·논술처럼 문항 수와 만점이 다른 숙제는 강사가 만점을 직접 정한다. 비우면 기존 만점을 유지한다.
+        BigDecimal maxScore = b.get("maxScore") != null && !String.valueOf(b.get("maxScore")).isBlank() ? new BigDecimal(String.valueOf(b.get("maxScore"))).setScale(2, RoundingMode.HALF_UP) : null;
+        if (maxScore != null && (maxScore.signum() <= 0 || score.compareTo(maxScore) > 0)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "만점은 0보다 크고 점수 이상이어야 합니다.");
+        }
+        jdbc.update("UPDATE lms_homework_assignment SET status = 'REVIEWED', answers = ?, score = ?, max_score = COALESCE(?, max_score) WHERE sn = ?", toJson(answers), score, maxScore, assignmentSn);
         log.info("assignment {} reviewed by {} score {}", assignmentSn, actor, score);
         return assignment(assignmentSn);
     }

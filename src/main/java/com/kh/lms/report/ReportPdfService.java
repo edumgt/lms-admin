@@ -293,14 +293,159 @@ public class ReportPdfService {
 
                 // ── 바닥글
                 c.line(M, 46, W - M, 46, 0.5f, GRID);
-                c.text("수치는 학원 학습관리 시스템(LMS)의 출결·숙제·테스트 기록을 집계한 값입니다. 기록이 없는 항목은 '기록 없음'으로 표시합니다.", M, 34, 7.5f, false, INK_3);
+                c.text("수치는 학원 학습관리 시스템(LMS)의 출결·숙제·테스트·구매 기록을 집계한 값입니다. 상세 원장은 다음 쪽에 이어집니다.", M, 34, 7.5f, false, INK_3);
             }
+            // 요약에 그치지 않고, 보호자가 판단에 필요한 원본 이력까지 PDF 안에서 확인할 수 있게 부록을 붙인다.
+            appendDetailPages(doc, regular, bold, report, metrics);
             doc.save(out);
             return out.toByteArray();
         } catch (IOException e) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "PDF 를 만들지 못했습니다: " + e.getMessage());
         }
     }
+
+    @SuppressWarnings("unchecked")
+    private void appendDetailPages(PDDocument doc, PDFont regular, PDFont bold, Map<String, Object> report, Map<String, Object> metrics) throws IOException {
+        Map<String, Object> att = metrics.get("attendance") instanceof Map<?, ?> a ? (Map<String, Object>) a : Map.of();
+        Map<String, Object> hw = metrics.get("homework") instanceof Map<?, ?> h ? (Map<String, Object>) h : Map.of();
+        Map<String, Object> ach = metrics.get("achievement") instanceof Map<?, ?> a ? (Map<String, Object>) a : Map.of();
+        Map<String, Object> purchases = metrics.get("purchases") instanceof Map<?, ?> p ? (Map<String, Object>) p : Map.of();
+        List<Map<String, Object>> attendance = rows(att.get("records"));
+        List<Map<String, Object>> homework = rows(hw.get("items"));
+        List<Map<String, Object>> tests = rows(ach.get("tests"));
+        List<Map<String, Object>> trend = rows(ach.get("trend"));
+        List<Map<String, Object>> questions = rows(metrics.get("questionResults"));
+        List<Map<String, Object>> paid = rows(purchases.get("items"));
+
+        addTablePages(doc, regular, bold, report, "출결 상세", "기간 내 수업별 출결·기록 시각", attendance,
+                new String[] { "날짜", "수업", "출결", "기록" }, new float[] { 86, 235, 65, 130 },
+                r -> new String[] { str(r.get("sessionDate")), join(" ", str(r.get("startTime")), str(r.get("topic"))), attendanceStatus(r.get("status")), str(r.get("recordedAt")) });
+        addAttendanceCalendarPages(doc, regular, bold, report, metrics, attendance);
+        addTablePages(doc, regular, bold, report, "학습·숙제 상세", "배포·제출·채점 이력", homework,
+                new String[] { "과제", "영역", "상태", "마감 / 제출", "점수" }, new float[] { 175, 55, 65, 130, 91 },
+                r -> new String[] { str(r.get("title")), areaLabel(r.get("areaCode")), homeworkStatus(r.get("status")), join(" / ", str(r.get("dueAt")), str(r.get("submittedAt"))), score(r.get("score"), r.get("maxScore")) });
+        addTablePages(doc, regular, bold, report, "문항별 정오답", "제출한 모든 숙제 문항의 문제·제출 답·정답", questions,
+                new String[] { "번호", "결과", "문제", "제출 답", "정답", "과제" }, new float[] { 35, 45, 170, 75, 70, 120 },
+                r -> new String[] { String.valueOf(r.get("no")), Boolean.TRUE.equals(r.get("correct")) ? "정답" : "오답", str(r.get("question")), str(r.get("answer")), str(r.get("correctAnswer")), str(r.get("homeworkTitle")) });
+        addTablePages(doc, regular, bold, report, "학습 평가 상세", "데일리 테스트별 성취도", tests,
+                new String[] { "날짜", "테스트", "영역", "점수", "정답률" }, new float[] { 85, 215, 70, 70, 76 },
+                r -> { Double score = num(r.get("score")); Double max = num(r.get("maxScore")); return new String[] { str(r.get("takenAt")), str(r.get("testName")), areaLabel(r.get("areaCode")), score(score, max), score == null || max == null || max == 0 ? "-" : pct(score * 100 / max) }; });
+        addTrendPage(doc, regular, bold, report, trend);
+        String purchaseSub = "전체 구매 " + fmt(num(purchases.get("count"))) + "건 · 합계 " + money(purchases.get("totalAmount"));
+        addTablePages(doc, regular, bold, report, "구매·수강 이력", purchaseSub, paid,
+                new String[] { "구분", "구매일", "상품 / 강좌", "결제금액", "상태" }, new float[] { 55, 80, 240, 85, 56 },
+                r -> new String[] { str(r.get("type")), str(r.get("date")), str(r.get("name")), money(r.get("price")), str(r.get("status")) });
+    }
+
+    private interface RowText { String[] values(Map<String, Object> row); }
+
+    /** 출결을 표와 달력 두 방식으로 보여 준다. 날짜별 상태를 색으로 읽고 수업명·시간도 셀 안에서 바로 확인한다. */
+    @SuppressWarnings("unchecked")
+    private void addAttendanceCalendarPages(PDDocument doc, PDFont regular, PDFont bold, Map<String, Object> report, Map<String, Object> metrics, List<Map<String, Object>> attendance) throws IOException {
+        if (!(metrics.get("period") instanceof Map<?, ?> period) || period.get("from") == null || period.get("to") == null) return;
+        LocalDate cursor = LocalDate.parse(str(period.get("from"))).withDayOfMonth(1);
+        LocalDate last = LocalDate.parse(str(period.get("to"))).withDayOfMonth(1);
+        Map<String, Map<String, Object>> byDate = new LinkedHashMap<>();
+        for (Map<String, Object> row : attendance) byDate.put(str(row.get("sessionDate")), row);
+        while (!cursor.isAfter(last)) {
+            PDPage page = new PDPage(PDRectangle.A4); doc.addPage(page);
+            try (PDPageContentStream cs = new PDPageContentStream(doc, page)) {
+                Canvas c = new Canvas(cs, regular, bold); float y = H - M;
+                c.text("학부모 종합 리포트 · 출결 캘린더", M, y - 16, 16, true, INK);
+                c.textRight(str(report.get("studentName")) + " 학생 · " + cursor.getYear() + "년 " + cursor.getMonthValue() + "월", W - M, y - 12, 9, false, INK_2);
+                c.text("● 출석  ● 지각  ● 결석  ● 공결  · 각 셀에 수업 시간과 주제가 표시됩니다.", M, y - 34, 8.5f, false, INK_2);
+                String[] days = { "월", "화", "수", "목", "금", "토", "일" }; float cw = CW / 7f; float top = y - 60; float ch = 94;
+                for (int i = 0; i < 7; i++) c.text(days[i], M + i * cw + 7, top, 9, true, i >= 5 ? PREVIOUS : INK_2);
+                LocalDate day = cursor; int offset = day.getDayOfWeek().getValue() - 1;
+                for (int slot = 0; slot < offset + cursor.lengthOfMonth(); slot++) {
+                    int col = slot % 7, row = slot / 7; float x = M + col * cw, cy = top - 10 - row * ch;
+                    c.roundRect(x + 1, cy - ch + 5, cw - 3, ch - 4, 4, TILE);
+                    if (slot < offset) continue;
+                    LocalDate d = cursor.plusDays(slot - offset); Map<String, Object> record = byDate.get(d.toString());
+                    int color = record == null ? INK_3 : switch (str(record.get("status"))) { case "PRESENT" -> 0x13795b; case "LATE" -> 0xc77700; case "ABSENT" -> 0xc2413b; default -> 0x4169a8; };
+                    c.text(String.valueOf(d.getDayOfMonth()), x + 8, cy - 12, 10, true, record == null ? INK_2 : color);
+                    if (record != null) {
+                        c.text(attendanceStatus(record.get("status")) + " · " + str(record.get("startTime")), x + 8, cy - 29, 8.5f, true, color);
+                        c.text(c.fit(str(record.get("topic")), 8, cw - 16), x + 8, cy - 44, 8, false, INK);
+                        if (!str(record.get("note")).isBlank()) c.text(c.fit(str(record.get("note")), 7.5f, cw - 16), x + 8, cy - 58, 7.5f, false, INK_2);
+                    }
+                }
+                c.line(M, 46, W - M, 46, .5f, GRID); c.text("출결 캘린더는 리포트 생성 시점의 기록입니다.", M, 34, 7.5f, false, INK_3);
+            }
+            cursor = cursor.plusMonths(1);
+        }
+    }
+
+    /** 여러 강좌·반을 거친 학생도 평가별 점수 흐름을 한 선 그래프에서 비교한다. */
+    private void addTrendPage(PDDocument doc, PDFont regular, PDFont bold, Map<String, Object> report, List<Map<String, Object>> trend) throws IOException {
+        if (trend.isEmpty()) return;
+        PDPage page = new PDPage(PDRectangle.A4); doc.addPage(page);
+        try (PDPageContentStream cs = new PDPageContentStream(doc, page)) {
+            Canvas c = new Canvas(cs, regular, bold); float y = H - M;
+            c.text("학부모 종합 리포트 · 성적 추이", M, y - 16, 16, true, INK);
+            c.textRight(str(report.get("studentName")) + " 학생 · 최근 평가 " + trend.size() + "건", W - M, y - 12, 9, false, INK_2);
+            c.text("여러 반·강좌의 데일리 테스트를 날짜 순으로 연결한 정답률입니다.", M, y - 34, 9, false, INK_2);
+            float left = M + 42, right = W - M - 12, bottom = 210, top = H - 125;
+            for (int p = 0; p <= 4; p++) { float yy = bottom + (top - bottom) * p / 4f; c.line(left, yy, right, yy, .5f, GRID); c.textRight((p * 25) + "%", left - 7, yy - 3, 7.5f, false, INK_3); }
+            int begin = Math.max(0, trend.size() - 24); int count = trend.size() - begin; float px = count <= 1 ? 0 : (right - left) / (count - 1);
+            Float prevX = null, prevY = null;
+            for (int i = begin; i < trend.size(); i++) { Map<String, Object> r = trend.get(i); Double sc = num(r.get("score")), max = num(r.get("maxScore")); if (sc == null || max == null || max == 0) continue; float x = left + (i - begin) * px, py = bottom + (top - bottom) * (float) Math.max(0, Math.min(100, sc * 100 / max)) / 100f; if (prevX != null) c.line(prevX, prevY, x, py, 1.6f, CURRENT); c.dot(x, py, 2.3f, CURRENT); prevX = x; prevY = py; }
+            for (int i = begin; i < trend.size(); i += Math.max(1, count / 6)) { Map<String, Object> r = trend.get(i); float x = left + (i - begin) * px; c.text(c.fit(str(r.get("takenAt")), 7.5f, 55), x - 12, bottom - 15, 7.5f, false, INK_3); }
+            y = 175; c.text("평가 상세", M, y, 11, true, INK); y -= 18;
+            for (int i = begin; i < trend.size() && y > 62; i++) { Map<String, Object> r = trend.get(i); Double sc = num(r.get("score")), max = num(r.get("maxScore")); c.text(str(r.get("takenAt")), M, y, 8.5f, false, INK_2); c.text(c.fit(str(r.get("className")), 8.5f, 120), M + 80, y, 8.5f, false, INK_2); c.text(c.fit(str(r.get("testName")), 8.5f, 185), M + 205, y, 8.5f, false, INK); c.textRight(sc == null || max == null || max == 0 ? "-" : pct(sc * 100 / max), W - M, y, 8.5f, true, INK); y -= 12; }
+            c.line(M, 46, W - M, 46, .5f, GRID); c.text("선은 평가 시점의 정답률이며, 강좌가 바뀌어도 동일 축(0~100%)으로 비교합니다.", M, 34, 7.5f, false, INK_3);
+        }
+    }
+
+    /** 긴 이력은 동일한 머리글을 반복해 페이지를 나눠, 어떤 길이의 이력도 누락·겹침 없이 출력한다. */
+    private void addTablePages(PDDocument doc, PDFont regular, PDFont bold, Map<String, Object> report, String title, String subtitle,
+            List<Map<String, Object>> source, String[] heads, float[] widths, RowText text) throws IOException {
+        int chunk = 31;
+        int pageCount = Math.max(1, (source.size() + chunk - 1) / chunk);
+        for (int pageNo = 0; pageNo < pageCount; pageNo++) {
+            PDPage page = new PDPage(PDRectangle.A4);
+            doc.addPage(page);
+            try (PDPageContentStream cs = new PDPageContentStream(doc, page)) {
+                Canvas c = new Canvas(cs, regular, bold);
+                float y = H - M;
+                c.text("학부모 종합 리포트 · " + title, M, y - 16, 16, true, INK);
+                c.textRight(str(report.get("studentName")) + " 학생 · " + str(report.get("periodFrom")) + " ~ " + str(report.get("periodTo")), W - M, y - 12, 8.5f, false, INK_2);
+                c.text(subtitle + (pageCount > 1 ? "  (" + (pageNo + 1) + "/" + pageCount + ")" : ""), M, y - 32, 9, false, INK_2);
+                y -= 48;
+                float x = M;
+                for (int i = 0; i < heads.length; i++) { c.text(heads[i], x + 4, y, 8, true, INK_2); x += widths[i]; }
+                y -= 6; c.line(M, y, W - M, y, 0.6f, GRID);
+                int from = pageNo * chunk, to = Math.min(source.size(), from + chunk);
+                if (source.isEmpty()) {
+                    c.text("기록이 없습니다.", M, y - 18, 9, false, INK_3);
+                }
+                for (int row = from; row < to; row++) {
+                    y -= 17; x = M; String[] values = text.values(source.get(row));
+                    for (int col = 0; col < values.length; col++) { c.text(c.fit(values[col], 8.2f, widths[col] - 8), x + 4, y, 8.2f, false, col == 2 ? INK : INK_2); x += widths[col]; }
+                    c.line(M, y - 5, W - M, y - 5, 0.35f, TRACK);
+                }
+                c.line(M, 46, W - M, 46, 0.5f, GRID);
+                c.text("A I LMS · 학습·출결·과제·평가·구매 이력", M, 34, 7.5f, false, INK_3);
+            }
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static List<Map<String, Object>> rows(Object value) {
+        return value instanceof List<?> list ? (List<Map<String, Object>>) list : List.of();
+    }
+
+    private static String attendanceStatus(Object value) {
+        return switch (str(value)) { case "PRESENT" -> "출석"; case "LATE" -> "지각"; case "ABSENT" -> "결석"; case "EXCUSED" -> "공결"; default -> str(value); };
+    }
+    private static String homeworkStatus(Object value) {
+        return switch (str(value)) { case "ASSIGNED" -> "미제출"; case "SUBMITTED" -> "제출"; case "REVIEWED" -> "검토"; case "COMPLETED" -> "완료"; default -> str(value); };
+    }
+    private static String areaLabel(Object value) {
+        String area = str(value); int at = java.util.Arrays.asList(AREA_ORDER).indexOf(area); return at < 0 ? (area.isBlank() ? "기타" : area) : AREA_LABEL[at];
+    }
+    private static String score(Object score, Object max) { return fmt(num(score)) + " / " + fmt(num(max)); }
+    private static String money(Object value) { Double n = num(value); return n == null ? "-" : String.format("%,.0f원", n); }
 
     /** 5축 방사형. 격자·축은 뒤로 물러나고, 직전 기간(얇게) 위에 이번 기간(굵게)을 그린다. 값은 축 라벨에 글자로 함께 쓴다. */
     private void radar(Canvas c, float cx, float cy, float r, Map<String, Object> now, Map<String, Object> prev) throws IOException {

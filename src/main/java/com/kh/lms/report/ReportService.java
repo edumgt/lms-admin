@@ -96,6 +96,18 @@ public class ReportService {
         long studentSn = ((Number) r.get("studentSn")).longValue();
         LocalDate from = LocalDate.parse(String.valueOf(r.get("periodFrom")).substring(0, 10));
         LocalDate to = LocalDate.parse(String.valueOf(r.get("periodTo")).substring(0, 10));
+        // 고도화 전 생성된 리포트도 PDF를 다시 열면 캘린더·문항별 정오답·성적 추이를 볼 수 있게 읽기 시점에 누락 부록만 보충한다.
+        // 기존 요약 수치와 코멘트는 생성 당시 스냅샷을 그대로 유지한다.
+        if (r.get("metrics") instanceof Map<?, ?> raw) {
+            @SuppressWarnings("unchecked") Map<String, Object> stored = (Map<String, Object>) raw;
+            Map<String, Object> current = buildMetrics(studentSn, from, to);
+            if (!stored.containsKey("questionResults")) stored.put("questionResults", current.get("questionResults"));
+            if (stored.get("achievement") instanceof Map<?, ?> a && current.get("achievement") instanceof Map<?, ?> now) {
+                @SuppressWarnings("unchecked") Map<String, Object> achievement = (Map<String, Object>) a;
+                if (!achievement.containsKey("trend")) achievement.put("trend", ((Map<?, ?>) now).get("trend"));
+                if (!achievement.containsKey("courseTrend")) achievement.put("courseTrend", ((Map<?, ?>) now).get("courseTrend"));
+            }
+        }
         boolean monthly = isMonthly(from, to);
         LocalDate prevTo = from.minusDays(1);
         LocalDate prevFrom = monthly ? prevTo.withDayOfMonth(1) : from.minusDays(java.time.temporal.ChronoUnit.DAYS.between(from, to) + 1);
@@ -149,6 +161,8 @@ public class ReportService {
         int sessions = att.values().stream().mapToInt(v -> (Integer) v).sum();
         att.put("sessions", sessions);
         att.put("rate", sessions == 0 ? null : pct(((Integer) att.get("PRESENT")) + ((Integer) att.get("LATE")), sessions));
+        // PDF 부록과 보호자 화면에서 같은 출결 근거를 볼 수 있도록, 기간 내 회차를 함께 보존한다.
+        att.put("records", LmsRows.normalize(jdbc.queryForList("SELECT x.session_date AS sessionDate, TIME_FORMAT(x.start_time, '%H:%i') AS startTime, TIME_FORMAT(x.end_time, '%H:%i') AS endTime, c.name AS className, x.topic, a.status, a.note, a.recorded_at AS recordedAt FROM lms_attendance a JOIN lms_class_session x ON x.sn = a.session_sn LEFT JOIN lms_class c ON c.sn = x.class_sn WHERE a.student_sn = ? AND x.session_date BETWEEN ? AND ? ORDER BY x.session_date, x.start_time, x.sn", studentSn, from, to)));
         m.put("attendance", att);
         // 데일리 테스트 (영역별)
         Map<String, Object> byArea = new LinkedHashMap<>();
@@ -168,6 +182,9 @@ public class ReportService {
         double ts = tests.stream().mapToDouble(t -> ((Number) t.get("score")).doubleValue()).sum();
         double tm = tests.stream().mapToDouble(t -> ((Number) t.get("maxScore")).doubleValue()).sum();
         ach.put("overallPct", tm == 0 ? null : pct(ts, tm));
+        // 여러 반·강좌를 수강했을 때도 성적 흐름을 한 번에 보여 준다. 리포트 기간과 무관하게 최근 60개 평가를 스냅샷으로 남긴다.
+        ach.put("trend", LmsRows.normalize(jdbc.queryForList("SELECT r.taken_at AS takenAt, c.name AS className, r.test_name AS testName, r.area_code AS areaCode, r.score, r.max_score AS maxScore FROM lms_daily_test_result r LEFT JOIN lms_class_session x ON x.sn = r.session_sn LEFT JOIN lms_class c ON c.sn = x.class_sn WHERE r.student_sn = ? ORDER BY r.taken_at, r.sn LIMIT 60", studentSn)));
+        ach.put("courseTrend", LmsRows.normalize(jdbc.queryForList("SELECT COALESCE(c.name, '기타 학습') AS className, COUNT(*) AS count, SUM(r.score) AS score, SUM(r.max_score) AS maxScore FROM lms_daily_test_result r LEFT JOIN lms_class_session x ON x.sn = r.session_sn LEFT JOIN lms_class c ON c.sn = x.class_sn WHERE r.student_sn = ? GROUP BY COALESCE(c.name, '기타 학습') ORDER BY MAX(r.taken_at)", studentSn)));
         m.put("achievement", ach);
         // 숙제
         Map<String, Object> hw = new LinkedHashMap<>();
@@ -183,6 +200,7 @@ public class ReportService {
         double hs = hrow.get("score") == null ? 0 : ((Number) hrow.get("score")).doubleValue();
         double hm = hrow.get("max") == null ? 0 : ((Number) hrow.get("max")).doubleValue();
         hw.put("scorePct", hm == 0 ? null : pct(hs, hm));
+        hw.put("items", LmsRows.normalize(jdbc.queryForList("SELECT h.title, h.area_code AS areaCode, a.status, a.assigned_at AS assignedAt, a.due_at AS dueAt, a.submitted_at AS submittedAt, a.score, a.max_score AS maxScore FROM lms_homework_assignment a JOIN lms_homework h ON h.sn = a.homework_sn WHERE a.student_sn = ? AND a.assigned_at BETWEEN ? AND ? ORDER BY a.assigned_at, a.sn", studentSn, from.atStartOfDay(), to.plusDays(1).atStartOfDay())));
         m.put("homework", hw);
         // 오답 (숙제 답안 JSON 에서 영역별 오답 수)
         Map<String, int[]> wrongByArea = new LinkedHashMap<>();
@@ -215,14 +233,49 @@ public class ReportService {
         });
         mistakes.sort((a, b) -> Integer.compare((Integer) b.get("wrong"), (Integer) a.get("wrong")));
         m.put("mistakes", mistakes);
+        // 문항별 정오답은 보호자가 "무엇을" 복습해야 하는지 알 수 있는 원본이다. 정답·제출답·문제 문구를 함께 보존한다.
+        List<Map<String, Object>> questionResults = new ArrayList<>();
+        for (Map<String, Object> r : jdbc.queryForList("SELECT h.title, h.area_code AS area, h.content, a.answers FROM lms_homework_assignment a JOIN lms_homework h ON h.sn = a.homework_sn WHERE a.student_sn = ? AND a.answers IS NOT NULL AND a.assigned_at BETWEEN ? AND ? ORDER BY a.assigned_at, a.sn", studentSn, from.atStartOfDay(), to.plusDays(1).atStartOfDay())) {
+            try {
+                Map<Integer, Map<String, Object>> items = new LinkedHashMap<>();
+                Map<String, Object> content = json.readValue(String.valueOf(r.get("content")), MAP);
+                Object rawItems = content.get("items");
+                if (rawItems instanceof List<?> list) {
+                    for (Object raw : list) {
+                        if (raw instanceof Map<?, ?> item && item.get("no") instanceof Number no) {
+                            @SuppressWarnings("unchecked") Map<String, Object> typed = (Map<String, Object>) item;
+                            items.put(no.intValue(), typed);
+                        }
+                    }
+                }
+                for (Map<String, Object> answer : json.readValue(String.valueOf(r.get("answers")), new TypeReference<List<Map<String, Object>>>() {})) {
+                    int no = answer.get("no") instanceof Number n ? n.intValue() : 0;
+                    Map<String, Object> item = items.getOrDefault(no, Map.of());
+                    Map<String, Object> out = new LinkedHashMap<>();
+                    out.put("homeworkTitle", r.get("title")); out.put("areaCode", r.get("area")); out.put("no", no);
+                    out.put("question", item.get("question")); out.put("answer", answer.get("answer")); out.put("correctAnswer", item.get("answer")); out.put("correct", answer.get("correct"));
+                    questionResults.add(out);
+                }
+            } catch (Exception ignored) { /* malformed legacy content does not block a report */ }
+        }
+        m.put("questionResults", questionResults);
         // 다음 과제: 미제출 숙제 + 다가오는 수업
         Map<String, Object> next = new LinkedHashMap<>();
         next.put("pendingHomework", LmsRows.normalize(jdbc.queryForList("SELECT h.title, a.due_at AS dueAt FROM lms_homework_assignment a JOIN lms_homework h ON h.sn = a.homework_sn WHERE a.student_sn = ? AND a.status = 'ASSIGNED' ORDER BY a.due_at IS NULL, a.due_at LIMIT 5", studentSn)));
         next.put("upcomingSessions", LmsRows.normalize(jdbc.queryForList("SELECT x.session_date AS sessionDate, TIME_FORMAT(x.start_time, '%H:%i') AS startTime, TIME_FORMAT(x.end_time, '%H:%i') AS endTime, x.topic, x.homework_plan AS homeworkPlan FROM lms_class_session x JOIN lms_student s ON s.class_sn = x.class_sn WHERE s.sn = ? AND x.session_date > ? AND x.status = 'PLANNED' ORDER BY x.session_date, x.start_time LIMIT 4", studentSn, to)));
         m.put("nextTasks", next);
         // 레벨·반 (참고)
-        Map<String, Object> st = jdbc.queryForMap("SELECT s.level_code AS levelCode, c.name AS className FROM lms_student s LEFT JOIN lms_class c ON c.sn = s.class_sn WHERE s.sn = ?", studentSn);
+        Map<String, Object> st = jdbc.queryForMap("SELECT s.userid, s.level_code AS levelCode, c.name AS className, c.weekdays, TIME_FORMAT(c.start_time, '%H:%i') AS startTime, TIME_FORMAT(c.end_time, '%H:%i') AS endTime, w.name AS teacherName FROM lms_student s LEFT JOIN lms_class c ON c.sn = s.class_sn LEFT JOIN wiz_admin w ON w.id = c.teacher_userid WHERE s.sn = ?", studentSn);
         m.put("student", st);
+        // 구매 이력은 수강생 앱 마이페이지와 동일한 원본을 사용한다. 기간에 묶지 않아 보호자가 이용 중인 상품과 전체 결제 이력을 함께 확인할 수 있다.
+        String userid = st.get("userid") == null ? "" : String.valueOf(st.get("userid"));
+        List<Map<String, Object>> purchases = new ArrayList<>();
+        purchases.addAll(LmsRows.normalize(jdbc.queryForList("SELECT '강좌' AS type, a.attcode AS orderId, a.lecname AS name, COALESCE(a.total_price, a.lec_price, 0) AS price, DATE_FORMAT(COALESCE(a.pay_date, a.order_date), '%Y-%m-%d') AS date, a.status FROM wiz_lecatt a WHERE a.memid = ?", userid)));
+        purchases.addAll(LmsRows.normalize(jdbc.queryForList("SELECT '시험' AS type, CAST(t.orderid AS CHAR) AS orderId, t.testname AS name, COALESCE(t.total_price, t.test_price, 0) AS price, LEFT(COALESCE(t.pay_date, t.order_date), 10) AS date, t.status FROM wiz_test_order t WHERE t.memid = ?", userid)));
+        purchases.addAll(LmsRows.normalize(jdbc.queryForList("SELECT '교재' AS type, b.orderid AS orderId, b.prdname AS name, COALESCE(b.prdprice, 0) * COALESCE(b.amount, 1) AS price, DATE_FORMAT(b.wdate, '%Y-%m-%d') AS date, b.status FROM wiz_basket b WHERE b.opttitle7 = ? AND b.prdtype = 'P' AND b.userdel = 'N'", userid)));
+        purchases.sort((a, b) -> String.valueOf(b.getOrDefault("date", "")).compareTo(String.valueOf(a.getOrDefault("date", ""))));
+        double purchaseTotal = purchases.stream().mapToDouble(p -> p.get("price") instanceof Number n ? n.doubleValue() : 0).sum();
+        m.put("purchases", Map.of("count", purchases.size(), "totalAmount", purchaseTotal, "items", purchases));
         return m;
     }
 

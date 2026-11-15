@@ -230,7 +230,7 @@ function openTutorialVideo(opener, onClose) {
         <div><span class="tutorial-video-modal__eyebrow">AI LMS GUIDE</span><h2 id="tutorial-video-title">사용법 영상</h2></div>
         <button class="tutorial-video-modal__close" type="button" data-close aria-label="영상 닫기">×</button>
       </header>
-      <video class="tutorial-video-modal__player" controls playsinline preload="metadata" tabindex="0" aria-label="상담부터 학부모 리포트까지 사용법 영상">
+      <video class="tutorial-video-modal__player" controls playsinline preload="metadata" tabindex="0" aria-label="AI LMS 사용법 영상">
         <source src="${TUTORIAL_VIDEO_URL}" type="video/mp4">
         브라우저에서 동영상을 재생할 수 없습니다.
       </video>

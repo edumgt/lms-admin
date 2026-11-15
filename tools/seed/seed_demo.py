@@ -6,7 +6,7 @@
   python3 tools/seed/seed_demo.py --sql-only # SQL 파일만 다시 만들기 (적용 안 함)
 
 구성
-  1단계(SQL, tools/seed/seed-demo-data.sql): 강사 계정 6, 학습 계정 10, 보호자·학생·반·접수·상담·응시 답안·
+  1단계(SQL, tools/seed/seed-demo-data.sql): 강사 계정 6, 학습 계정 24, 보호자·학생·반·접수·상담·응시 답안·
       회차·출결·데일리 테스트·숙제·배포·리포트 일정을 sn 1001~ 고정 번호로 넣는다. 다시 실행해도 같은 결과(멱등).
   2단계(API): 채점 → 진단서 → 반 배정 확정 → AI 보충 숙제 → 오답 피드백 → 학부모 리포트 생성·승인·발송을
       실제 서비스 코드로 만든다. 그래서 점수·영역별 성취도·리포트 집계는 운영 로직이 계산한 값이다.
@@ -195,7 +195,8 @@ def student_plan():
         else:
             status, class_sn, level, grade = "WITHDRAWN", None, "C", "중1"
         plan.append({"i": i, "sn": sn, "name": STUDENT_NAMES[i], "status": status, "class_sn": class_sn, "level": level, "grade": grade,
-                     "school": SCHOOLS[i % 3], "userid": "lmsdemo%02d" % (i + 1) if i < 10 else None})
+                     # 재원생 모두 계정을 연결해 PDF의 강좌·시험·교재 구매 이력을 학생별로 다르게 보여 준다.
+                     "school": SCHOOLS[i % 3], "userid": "lmsdemo%02d" % (i + 1) if i < 24 else None})
     return plan
 
 
@@ -238,6 +239,30 @@ def build_sql():
     s.append(insert("wiz_member", ["id", "passwd", "name", "hphone", "email", "addinfo3", "addinfo4"],
                     [(st["userid"], "@@pw", st["name"], "0105551%04d" % (1001 + st["i"]), st["userid"] + "@example.com", st["school"][:30], st["grade"])
                      for st in students if st["userid"]]).replace("'@@pw'", "@pw"))
+
+    # --- 구매·수강 이력: 종합 PDF의 구매 부록을 실제처럼 풍부하게 보이게 한다.
+    # 각 재원생은 2~5개의 서로 다른 강좌·시험·교재 구매를 가지며, 리포트 생성 시 서비스가 이 원본을 스냅샷으로 보존한다.
+    courses, tests, books = [], [], []
+    course_names = ["내신 완성 문법", "어휘 집중 트레이닝", "서술형 독해 마스터", "듣기·말하기 실전"]
+    test_names = ["주간 성취도 진단", "문법 단원평가", "독해 실력 점검"]
+    book_names = ["중등 영문법 워크북", "필수 어휘 1800", "내신 독해 훈련", "서술형 대비 노트"]
+    for st in students[:24]:
+        i, sn, uid = st["i"], st["sn"], st["userid"]
+        for n in range(1 + i % 2):
+            bought = START - timedelta(days=35 - i - n * 9)
+            price = 98000 + (i % 4) * 12000 + n * 7000
+            courses.append(("DEMO-L-%d-%d" % (sn, n + 1), uid, "DL%04d%02d" % (sn, n + 1), bought, course_names[(i + n) % len(course_names)], st["name"], price, price, "OY", bought + timedelta(days=90), at(bought, 10), at(bought, 10, 3)))
+        if i % 3 != 1:
+            bought = START - timedelta(days=18 - i % 9)
+            price = 18000 + (i % 3) * 4000
+            tests.append(("DT%04d" % sn, uid, test_names[i % len(test_names)], "D-TEST-%d" % sn, at(bought, 11), st["name"], price, price, "OY", at(bought, 10)))
+        for n in range(1 + (i + 1) % 2):
+            bought = START - timedelta(days=28 - i - n * 6)
+            price = 14000 + ((i + n) % 4) * 2500
+            books.append(("DEMO-B-%d-%d" % (sn, n + 1), "DB%04d%02d" % (sn, n + 1), book_names[(i + n) % len(book_names)], price, uid, n + 1, at(bought, 14), "OY", "P", "N"))
+    s.append(insert("wiz_lecatt", ["attcode", "memid", "leccode", "sdate", "lecname", "name", "lec_price", "total_price", "status", "edate", "order_date", "pay_date"], courses))
+    s.append(insert("wiz_test_order", ["testcode", "memid", "testname", "tno", "pay_date", "name", "test_price", "total_price", "status", "order_date"], tests))
+    s.append(insert("wiz_basket", ["orderid", "prdcode", "prdname", "prdprice", "opttitle7", "amount", "wdate", "status", "prdtype", "userdel"], books))
 
     # --- 보호자
     rows = []
@@ -485,6 +510,9 @@ def cleanup_sql():
         "DELETE FROM lms_class WHERE sn %s;" % r,
         "DELETE FROM lms_staff_role WHERE userid LIKE 'tch0__';",
         "DELETE FROM wiz_admin WHERE id LIKE 'tch0__';",
+        "DELETE FROM wiz_lecatt WHERE memid LIKE 'lmsdemo__';",
+        "DELETE FROM wiz_test_order WHERE memid LIKE 'lmsdemo__';",
+        "DELETE FROM wiz_basket WHERE opttitle7 LIKE 'lmsdemo__';",
         "DELETE FROM wiz_member WHERE id LIKE 'lmsdemo__';",
         "SET FOREIGN_KEY_CHECKS = 1;",
     ])
@@ -571,9 +599,18 @@ def phase2(students):
         elif n < 24:
             owner.call("PUT", "/api/homework/assignments/%d/feedback" % a["sn"], {"finalText": text, "publish": False})
 
-    print("2-5 학부모 리포트 30건 (생성 → 승인 → 발송)", flush=True)
+    print("2-5 학부모 리포트 76건 (주간·격주·월간 / 생성 → 승인 → 발송)", flush=True)
     last_from, last_to = THIS_MON - timedelta(days=7), THIS_MON - timedelta(days=1)
-    targets = [(sn, last_from, last_to) for sn in range(1001, 1025)] + [(sn, last_from - timedelta(days=7), last_to - timedelta(days=7)) for sn in range(1001, 1007)]
+    previous_from, previous_to = last_from - timedelta(days=7), last_to - timedelta(days=7)
+    # 월간 PDF는 직전 달 1일~말일을 정확히 덮어야 주차별 흐름과 충분한 출결·학습 원장이 보인다.
+    month_end = THIS_MON.replace(day=1) - timedelta(days=1)
+    month_start = month_end.replace(day=1)
+    targets = (
+        [(sn, last_from, last_to) for sn in range(1001, 1025)] +
+        [(sn, previous_from, previous_to) for sn in range(1001, 1025)] +
+        [(sn, previous_from - timedelta(days=7), previous_to - timedelta(days=7)) for sn in range(1001, 1017)] +
+        [(sn, month_start, month_end) for sn in range(1001, 1013)]
+    )
     reports = []
     for sn, f, t in targets:
         reports.append((sn, counselor.call("POST", "/api/reports/generate", {"studentSn": sn, "from": f.isoformat(), "to": t.isoformat()})["sn"]))

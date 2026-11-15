@@ -16,7 +16,7 @@ import org.springframework.stereotype.Component;
 public class LmsSchemaCheck {
 
     /** 이 빌드의 코드가 기대하는 lms_schema_version 최소값. 스키마가 올라가면 함께 올린다. */
-    public static final int REQUIRED_VERSION = 2;
+    public static final int REQUIRED_VERSION = 5;
 
     private static final Logger log = LoggerFactory.getLogger(LmsSchemaCheck.class);
 

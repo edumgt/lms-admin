@@ -113,6 +113,19 @@ export const api = {
     }
   },
   form: (method, path, formData) => formRequest(method, path, formData),
+  /** Authenticated binary GET saved as a file (homework attachments …). */
+  async download(path, fileName) {
+    const res = await fetch(new URL(path, window.location.origin), { headers: auth.token ? { Authorization: `Bearer ${auth.token}` } : {}, credentials: 'same-origin' });
+    if (!res.ok) {
+      let message = `요청에 실패했습니다. (${res.status})`;
+      try { message = (await res.json()).message || message; } catch { /* not json */ }
+      throw new ApiError(res.status, message);
+    }
+    const url = URL.createObjectURL(await res.blob());
+    const link = Object.assign(document.createElement('a'), { href: url, download: fileName || 'download' });
+    document.body.append(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  },
 
   async login(userid, userpw) {
     const data = await request('POST', '/api/auth/login', { body: { userid, userpw } });

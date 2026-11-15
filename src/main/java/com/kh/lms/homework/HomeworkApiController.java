@@ -3,7 +3,13 @@ package com.kh.lms.homework;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -181,6 +187,48 @@ public class HomeworkApiController {
     public Map<String, Object> finalizeFeedback(HttpServletRequest request, @PathVariable long sn, @RequestBody(required = false) FeedbackRequest body) {
         guard(request, sn);
         return homework.finalizeFeedback(sn, body == null ? null : body.finalText(), body != null && Boolean.TRUE.equals(body.publish()), actor(request));
+    }
+
+    /** 제출·첨삭 파일 내려받기. */
+    @GetMapping("/assignments/{sn}/files/{fileSn}")
+    public ResponseEntity<byte[]> downloadFile(HttpServletRequest request, @PathVariable long sn, @PathVariable long fileSn) {
+        guard(request, sn);
+        Map<String, Object> f = homework.file(sn, fileSn);
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentDisposition(ContentDisposition.attachment().filename(String.valueOf(f.get("fileName")), java.nio.charset.StandardCharsets.UTF_8).build());
+        headers.set("X-Content-Type-Options", "nosniff");
+        MediaType type;
+        try {
+            type = MediaType.parseMediaType(String.valueOf(f.get("contentType")));
+        } catch (RuntimeException e) {
+            type = MediaType.APPLICATION_OCTET_STREAM;
+        }
+        return ResponseEntity.ok().headers(headers).contentType(type).body((byte[]) f.get("data"));
+    }
+
+    /** 강사 첨삭본 파일 올리기 (parentSn = 첨삭한 학생 제출 파일, 선택). */
+    @PostMapping("/assignments/{sn}/files")
+    public Map<String, Object> uploadCorrectionFile(HttpServletRequest request, @PathVariable long sn, @RequestParam("file") MultipartFile file,
+            @RequestParam(required = false) Long parentSn) {
+        guard(request, sn);
+        try {
+            return homework.addCorrectionFile(sn, parentSn, file.getOriginalFilename(), file.getContentType(), file.getBytes(), actor(request));
+        } catch (java.io.IOException e) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "파일을 저장하지 못했습니다.");
+        }
+    }
+
+    @DeleteMapping("/assignments/{sn}/files/{fileSn}")
+    public Map<String, Object> deleteCorrectionFile(HttpServletRequest request, @PathVariable long sn, @PathVariable long fileSn) {
+        guard(request, sn);
+        return homework.deleteCorrectionFile(sn, fileSn, actor(request));
+    }
+
+    /** 서술형·논술 답안 또는 첨부파일에 대한 첨삭(첨삭본·코멘트·점수) 저장. */
+    @PutMapping("/assignments/{sn}/corrections")
+    public Map<String, Object> saveCorrection(HttpServletRequest request, @PathVariable long sn, @RequestBody Map<String, Object> body) {
+        guard(request, sn);
+        return homework.saveCorrection(sn, body == null ? Map.of() : body, actor(request));
     }
 
     private void guard(HttpServletRequest request, long assignmentSn) {

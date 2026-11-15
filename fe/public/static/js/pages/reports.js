@@ -47,6 +47,11 @@ export function renderReports(view, query = {}) {
       rowNumberCol(() => (state.page - 1) * state.size),
       { headerName: '생성', field: 'createdAt', minWidth: 140, valueFormatter: (p) => kst(p.value) },
       { headerName: '학생', field: 'studentName', minWidth: 100, cellClass: 'cell-link' },
+      { headerName: 'PDF', minWidth: 92, maxWidth: 104, sortable: false, suppressExcelExport: true, cellRenderer: (p) => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-neutral'; b.textContent = 'PDF 보기'; b.style.cssText = 'min-height:28px;padding:3px 8px;font-size:11px;white-space:nowrap';
+        b.addEventListener('click', async (e) => { e.stopPropagation(); try { await api.openBlob(`/api/reports/${p.data.sn}/pdf`); } catch (err) { await confirmModal('PDF 열기 실패', err.message, { submitLabel: '확인' }); } });
+        return b;
+      } },
       { headerName: '반', field: 'className', minWidth: 140, valueFormatter: (p) => dash(p.value) },
       { headerName: '기간', field: 'periodFrom', minWidth: 190, valueFormatter: (p) => `${p.value} ~ ${p.data.periodTo}` },
       { headerName: '상태', field: 'status', minWidth: 90, cellRenderer: (p) => pillOf(ST, p.value) },
@@ -105,7 +110,7 @@ export function renderReports(view, query = {}) {
 
 export function metricsHtml(m) {
   if (!m) return '<p class="hint">집계 없음</p>';
-  const att = m.attendance || {}; const ach = m.achievement || {}; const hw = m.homework || {}; const next = m.nextTasks || {};
+  const att = m.attendance || {}; const ach = m.achievement || {}; const hw = m.homework || {}; const next = m.nextTasks || {}; const purchases = m.purchases || {}; const profile = m.student || {};
   const areas = Object.entries(ach.byArea || {});
   return `
     <dl class="record-modal__fields intake-modal__fields">
@@ -113,9 +118,12 @@ export function metricsHtml(m) {
       <dt>성취도</dt><dd>${ach.overallPct !== null && ach.overallPct !== undefined ? `데일리 테스트 ${(ach.tests || []).length}회 · 평균 ${ach.overallPct}%` : '데일리 테스트 없음'}</dd>
       <dt>숙제</dt><dd>${hw.assigned ? `배포 ${hw.assigned} · 제출 ${hw.submitted} (${hw.submitRate}%)${hw.overdue ? ` · 마감 지남 ${hw.overdue}` : ''}${hw.scorePct !== null && hw.scorePct !== undefined ? ` · 정답률 ${hw.scorePct}%` : ''}` : '숙제 없음'}</dd>
       <dt>오답</dt><dd>${(m.mistakes || []).length ? m.mistakes.map((x) => `${x.label} ${x.wrong}/${x.graded}`).join(' · ') : '-'}</dd>
+      <dt>수강 정보</dt><dd>${[profile.className, profile.teacherName && `담당 ${profile.teacherName}`, profile.weekdays && `${profile.weekdays} ${profile.startTime || ''}~${profile.endTime || ''}`].filter(Boolean).map(esc).join(' · ') || '-'}</dd>
+      <dt>구매 이력</dt><dd>${purchases.count ? `전체 ${purchases.count}건 · 합계 ${fmt.number(purchases.totalAmount || 0)}원` : '구매 이력 없음'} <small>PDF에는 항목별 이력이 포함됩니다.</small></dd>
       <dt>다음 과제</dt><dd style="white-space:normal">${[...(next.pendingHomework || []).map((h) => `숙제 「${esc(h.title)}」${h.dueAt ? ` (마감 ${kst(h.dueAt)})` : ''}`), ...(next.upcomingSessions || []).map((s) => `${esc(s.sessionDate)} 수업${s.topic ? ` · ${esc(s.topic)}` : ''}`)].join('<br>') || '-'}</dd>
     </dl>
-    ${areas.length ? `<table class="score-table" style="margin-top:8px"><thead><tr><th>영역</th><th>회</th><th>점수</th><th>정답률</th></tr></thead><tbody>${areas.map(([k, a]) => `<tr><td>${esc(a.label || AREA_LABEL[k] || k)}</td><td>${a.count}</td><td class="num">${a.score} / ${a.max}</td><td><div class="bar"><i style="width:${Math.min(100, Number(a.pct) || 0)}%"></i><span>${a.pct}%</span></div></td></tr>`).join('')}</tbody></table>` : ''}`;
+    ${areas.length ? `<table class="score-table" style="margin-top:8px"><thead><tr><th>영역</th><th>회</th><th>점수</th><th>정답률</th></tr></thead><tbody>${areas.map(([k, a]) => `<tr><td>${esc(a.label || AREA_LABEL[k] || k)}</td><td>${a.count}</td><td class="num">${a.score} / ${a.max}</td><td><div class="bar"><i style="width:${Math.min(100, Number(a.pct) || 0)}%"></i><span>${a.pct}%</span></div></td></tr>`).join('')}</tbody></table>` : ''}
+    ${(purchases.items || []).length ? `<details style="margin-top:10px"><summary>구매·수강 이력 ${purchases.items.length}건</summary><table class="score-table" style="margin-top:8px"><thead><tr><th>구분</th><th>구매일</th><th>상품 / 강좌</th><th>금액</th><th>상태</th></tr></thead><tbody>${purchases.items.map((p) => `<tr><td>${esc(p.type)}</td><td>${esc(dash(p.date))}</td><td>${esc(dash(p.name))}</td><td class="num">${fmt.number(p.price || 0)}원</td><td>${esc(dash(p.status))}</td></tr>`).join('')}</tbody></table></details>` : ''}`;
 }
 
 export async function openReportModal(sn, onChange = () => {}) {
